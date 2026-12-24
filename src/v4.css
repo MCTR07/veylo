@@ -1,0 +1,540 @@
+:root {
+  --cream: #efe6d5;
+  --sea: #9dbeb7;
+  --red: #e73213;
+  --coal: #191c22;
+}
+.auth {
+  background: #faf8f3;
+  color: var(--coal);
+}
+.splash {
+  background: var(--cream);
+  color: var(--coal);
+  padding: 7% 11%;
+  gap: 24px;
+}
+.print {
+  width: 100%;
+  height: auto;
+  max-height: 56vh;
+  align-self: center;
+}
+.splash h1,
+.daily h1,
+.intro h2,
+.auth h2 {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.05em;
+  margin: 0;
+}
+.splash h1 {
+  font-size: clamp(34px, 4.1vw, 80px);
+}
+.auth form {
+  --line: #d9d5cb;
+  --muted: #46514e;
+  --ink: var(--coal);
+  --bg: #fffefb;
+}
+.auth button {
+  color: #33534e;
+}
+.auth .continue,
+.solid,
+.shell .primary {
+  background: var(--coal);
+  color: white;
+}
+.auth .continue:hover,
+.solid:hover,
+.shell .primary:hover {
+  background: #334c46;
+}
+.auth .provider {
+  border-color: #c7c6bf;
+}
+.auth h2 {
+  font-size: 39px;
+}
+.auth p {
+  background: var(--cream);
+}
+.shell {
+  --bg: #fdfcf8;
+  --ink: var(--coal);
+  --shade: #f5f2ea;
+  --line: #e2dfd6;
+  --muted: #616763;
+  --green: #315b52;
+  --accent: #325b53;
+  --soft: #dfece7;
+}
+.shell.night {
+  --bg: var(--coal);
+  --ink: #f9f4e9;
+  --shade: #23282c;
+  --line: #38403e;
+  --muted: #bbc5bf;
+  --soft: #2c403e;
+  --accent: var(--sea);
+  --green: var(--sea);
+}
+.shell aside {
+  background: var(--shade);
+}
+.shell .word {
+  color: var(--ink);
+}
+.shell aside .on,
+.daily .active,
+.night .solid {
+  background: var(--ink);
+  color: var(--bg);
+}
+.shell aside .on svg,
+.shell aside .on b {
+  color: inherit;
+}
+.shell .hero,
+.mast {
+  background: var(--sea);
+  color: var(--coal);
+}
+.shell .hero * {
+  color: var(--coal);
+}
+.shell .hero .waves {
+  opacity: 0.18;
+}
+.daily {
+  max-width: 1540px;
+}
+.mast,
+.strip,
+.tourart,
+.daily form.quick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mast {
+  padding: 26px 32px;
+  justify-content: space-between;
+  border-radius: 16px;
+  position: relative;
+  overflow: hidden;
+}
+.mast:before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 5px;
+  background: linear-gradient(90deg, var(--red) 0 9%, var(--cream) 9% 100%);
+}
+.mast small {
+  font: 600 10px system-ui;
+  letter-spacing: 0.16em;
+}
+.mast h1 {
+  font-size: clamp(38px, 4vw, 67px);
+  line-height: 1.18;
+  margin: 4px 0 7px;
+}
+.mast span,
+.daytitle span,
+.intro p,
+.daily p {
+  font-size: 13px;
+  line-height: 1.55;
+}
+.dial,
+.dial b {
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+}
+.dial b {
+  width: 76px;
+  height: 76px;
+  background: var(--sea);
+  font-size: 19px;
+  font-weight: 500;
+}
+.daily button,
+.strip a,
+.intro button {
+  font: 550 13px system-ui;
+  padding: 9px 12px;
+}
+.tabs {
+  padding: 17px 0;
+  border-bottom: 1px solid var(--line);
+  gap: 4px;
+}
+.dates {
+  padding: 16px 0;
+  gap: 5px;
+}
+.dates button,
+.dates input,
+.actions button,
+.toolkit button,
+.toolkit a,
+.focus select,
+.toolkit input {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+  min-height: 37px;
+}
+.dates button[title] {
+  margin-left: auto;
+}
+.dayblock,
+.sheet {
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  overflow: hidden;
+  margin-bottom: 18px;
+}
+.daytitle,
+.daily details,
+.actions,
+.toolkit,
+.focus,
+.dayblock:has(.cal),
+.dayblock:has(progress) {
+  padding: 15px 18px;
+}
+.daytitle button,
+.tourart span {
+  margin-left: auto;
+}
+.daytitle span,
+.daily summary,
+.daily p,
+.intro p {
+  color: var(--muted);
+}
+.sheet {
+  overflow: auto;
+}
+.dayblock .sheet {
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+}
+.daily table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  font-size: 13px;
+}
+.daily th,
+.daily td {
+  border-bottom: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  padding: 6px 10px;
+  text-align: left;
+}
+.daily th {
+  background: var(--shade);
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.daily th button {
+  font-size: 12px;
+  padding: 6px 0;
+  width: 100%;
+  justify-content: flex-start;
+}
+.daily td:first-child,
+.daily th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 64px;
+  background: var(--shade);
+}
+.daily td:last-child,
+.daily th:last-child {
+  position: sticky;
+  right: 0;
+  background: var(--bg);
+  border-left: 1px solid var(--line);
+  padding: 5px;
+}
+.daily td input:not([type="checkbox"]),
+.daily td select {
+  width: 100%;
+  padding: 7px 3px;
+  border-radius: 6px;
+}
+.daily td select {
+  cursor: pointer;
+}
+.daily td button {
+  padding: 6px;
+}
+.daily td input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+}
+.daily tr:hover {
+  background: var(--shade);
+}
+.daily :focus-visible,
+.intro :focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+}
+.daily .priority0 {
+  background: #ffe3dc;
+  color: #9d210e;
+}
+.daily .status3 {
+  background: var(--sea);
+  color: var(--coal);
+}
+.finished td:nth-child(3) input {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.daily form.quick {
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.quick input {
+  background: transparent;
+  flex: 1;
+  border: 0;
+}
+.quick button {
+  background: var(--soft);
+  color: var(--green);
+}
+.daily summary {
+  cursor: pointer;
+  font-size: 13px;
+}
+.daily textarea {
+  margin-top: 10px;
+}
+.cal {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  text-align: center;
+}
+.cal b {
+  font-size: 12px;
+  padding: 12px 0;
+}
+.cal button {
+  background: var(--shade);
+  height: 64px;
+  flex-direction: column;
+  gap: 1px;
+}
+.cal small {
+  color: var(--green);
+}
+.cal .active small {
+  color: inherit;
+}
+.focus {
+  text-align: center;
+}
+.focus h1 {
+  font-size: 80px;
+  margin: 32px auto;
+}
+.focus .strip {
+  justify-content: center;
+}
+.focus select {
+  max-width: 100%;
+}
+.daily h2 {
+  font-size: 18px;
+  letter-spacing: -0.03em;
+}
+.toolkit h2:not(:first-child) {
+  margin-top: 28px;
+}
+.toolkit .strip {
+  margin: 12px 0;
+}
+.toolkit a {
+  color: var(--green);
+  text-decoration: none;
+}
+.daily progress {
+  accent-color: var(--green);
+  margin: 10px 0;
+}
+.tourart {
+  background: var(--sea);
+  color: var(--coal);
+  margin: -24px -24px 28px;
+  padding: 26px;
+  font-size: 20px;
+  font-weight: 650;
+}
+.tourart span {
+  font-size: 13px;
+}
+.intro h2 {
+  font-size: 33px;
+}
+.intro p {
+  margin: 15px 0 24px;
+  font-size: 15px;
+}
+.intro .solid {
+  margin-left: auto;
+}
+@media (max-width: 800px) {
+  .print {
+    display: none;
+  }
+  .splash {
+    padding: 18px 24px;
+  }
+  .mast {
+    padding: 20px;
+  }
+  .dial {
+    width: 65px;
+    height: 65px;
+  }
+  .dial b {
+    width: 55px;
+    height: 55px;
+    font-size: 14px;
+  }
+  .tabs {
+    flex-wrap: nowrap;
+    overflow: auto;
+  }
+  .daily button {
+    padding: 9px;
+  }
+  .dates button[title] {
+    margin: 0;
+  }
+  .dates input {
+    max-width: 146px;
+  }
+  .daily td input {
+    font-size: 16px;
+  }
+  .daily td:first-child,
+  .daily th:first-child {
+    min-width: 52px;
+    padding: 5px;
+  }
+  .daily td:nth-child(3),
+  .daily th:nth-child(3) {
+    min-width: 174px !important;
+  }
+  .daily td:last-child {
+    padding: 0;
+  }
+  .daily .daytitle {
+    padding: 10px;
+    gap: 6px;
+  }
+  .daytitle span {
+    font-size: 11px;
+  }
+  .daily form.quick {
+    padding: 8px;
+  }
+  .daily form.quick input {
+    font-size: 14px;
+  }
+  .daily h2 {
+    font-size: 16px;
+  }
+  .cal button {
+    padding: 4px;
+  }
+}
+@media print {
+  aside,
+  header,
+  .tabs,
+  .dates,
+  .quick,
+  .daytitle button,
+  .sheet button {
+    display: none !important;
+  }
+  .shell main {
+    margin: 0;
+  }
+  .sheet {
+    overflow: visible;
+  }
+  .daily th {
+    min-width: 0 !important;
+  }
+  .dayblock {
+    break-inside: avoid;
+  }
+}
+.daily .tabs button {
+  flex-shrink: 0;
+}
+.daily .tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+.actions label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.daily .actions strong,
+.daily .toolkit strong,
+.daily .toolkit button {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.daily .dayblock input[type="number"] {
+  border: 1px solid var(--line);
+  padding: 6px;
+  border-radius: 6px;
+}
+.shell .profile span {
+  background: var(--sea);
+  color: var(--coal);
+}
+@media (max-width: 800px) {
+  .daily .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+  }
+  .daily .tabs button {
+    flex-direction: column;
+    gap: 5px;
+    font-size: 12px;
+    padding: 7px 2px;
+  }
+  .daily .tabs button svg {
+    width: 16px;
+    height: 16px;
+  }
+  .daily .tab {
+    min-width: 0;
+  }
+}

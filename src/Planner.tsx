@@ -1,157 +1,1672 @@
-import {db,readBoard,writeBoard} from './client'
-import {useState,useEffect,useRef} from 'react'
-import {ChevronLeft,CalendarDays,CalendarRange,LayoutList,Columns3Cog,Repeat2,Tickets,SquareCheckBig,Star,Archive,Plus,Search,TableProperties,Columns3,Settings2,Undo2,Download,ChevronDown,ChevronRight,GripVertical,Calendar,SlidersHorizontal,X,Check,Ellipsis,Menu,ArrowUpDown,ArrowUp,ArrowDown,ArrowLeft,ArrowRight,Tag,CheckCircle2,CircleDashed,CircleDot,Clock3,Moon,Sun,Layers3,PanelLeft,CloudCheck,Pencil,Folder,Inbox} from 'lucide-react'
-const periods=['All dates','Daily','Weekly','Monthly']
-function dayKey(d:Date){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
-function offset(date:string,amount:number,month=false){
- let d=new Date(date+'T12:00')
- if(month){const original=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+amount);d.setDate(Math.min(original,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))}
- else d.setDate(d.getDate()+amount)
- return dayKey(d)
+import { defaults, prepare } from "./dailyModel";
+import Daily from "./Daily";
+import { Redo2, BookOpen } from "lucide-react";
+import { db, readBoard, writeBoard } from "./client";
+import { useState, useEffect, useRef } from "react";
+import {
+  ChevronLeft,
+  CalendarDays,
+  CalendarRange,
+  LayoutList,
+  Columns3Cog,
+  Repeat2,
+  Tickets,
+  SquareCheckBig,
+  Star,
+  Archive,
+  Plus,
+  Search,
+  TableProperties,
+  Columns3,
+  Settings2,
+  Undo2,
+  Download,
+  ChevronDown,
+  ChevronRight,
+  GripVertical,
+  Calendar,
+  SlidersHorizontal,
+  X,
+  Check,
+  Ellipsis,
+  Menu,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  Tag,
+  CheckCircle2,
+  CircleDashed,
+  CircleDot,
+  Clock3,
+  Moon,
+  Sun,
+  Layers3,
+  PanelLeft,
+  CloudCheck,
+  Pencil,
+  Folder,
+  Inbox,
+} from "lucide-react";
+const periods = ["All dates", "Daily", "Weekly", "Monthly"];
+function dayKey(d: Date) {
+  return [
+    d.getFullYear(),
+    String(d.getMonth() + 1).padStart(2, "0"),
+    String(d.getDate()).padStart(2, "0"),
+  ].join("-");
 }
-function span(day:string,i:number){
- const d=new Date(day+'T12:00')
- const start=i===3?day.slice(0,7)+'-01':i===2?offset(day,-((d.getDay()+6)%7)):day
- return [start,i===3?offset(start,1,true):offset(start,i===2?7:1)]
+function offset(date: string, amount: number, month = false) {
+  let d = new Date(date + "T12:00");
+  if (month) {
+    const original = d.getDate();
+    d.setDate(1);
+    d.setMonth(d.getMonth() + amount);
+    d.setDate(
+      Math.min(
+        original,
+        new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(),
+      ),
+    );
+  } else d.setDate(d.getDate() + amount);
+  return dayKey(d);
 }
-const fmt=(d:string,opts:Intl.DateTimeFormatOptions)=>new Date(d+'T12:00').toLocaleDateString('en-US',opts)
-const stages=['To do','In progress','Review','Done'],levels=['Critical','High','Medium','Low'],tones=['#078771','#e48b34','#7370dc','#d25570','#3890ba']
-const defaults={name:'My workspace',prefix:'VY',counter:13,height:54,fields:['status','priority','owner','date','tags'],titles:{title:'Ticket',status:'Status',priority:'Priority',owner:'Assignee',date:'Due date',tags:'Labels'},sizes:{},groups:[
-{id:'g1',name:'Product',color:tones[0],keywords:'prototype, feedback, feature, product',tags:''},
-{id:'g2',name:'Creative',color:tones[1],keywords:'video, design, photo, copy',tags:''},
-{id:'g3',name:'Planning',color:tones[2],keywords:'plan, budget, meeting',tags:''}],
-items:[
-['Map out the customer journey',1,1,'Me','Research'],['Test the mobile prototype',0,2,'Riya Shah','Testing'],['Review feature requests',2,1,'Dev Rao','Feedback'],['Draft product launch brief',3,3,'Me','Launch'],
-['Edit the campaign video',1,0,'Zara Ali','Video'],['Design social templates',2,2,'Me','Social'],['Select cover photography',0,3,'Riya Shah','Photo'],['Write newsletter copy',3,1,'Dev Rao','Content'],
-['Plan quarterly workshop',0,2,'Me','Events'],['Prepare the budget',1,1,'Dev Rao','Finance'],['Book the meeting room',3,3,'Zara Ali','Events'],['Confirm launch schedule',0,1,'Me','Launch']
-].map(([title,status,priority,owner,tags],i)=>({title,status,priority,owner,tags,id:12-i,type:i%3?'Ticket':'Task',group:'g'+(1+Math.floor(i/4)),date:new Date(Date.now()+86400000*(1+i)).toISOString().slice(0,10)}))}
-const split=(s='')=>s.split(',').map(x=>x.trim()).filter(Boolean)
-function badge(i:number){const Icon=[CircleDashed,Clock3,CircleDot,CheckCircle2][i];return <span className={'pill s'+i}><Icon/>{stages[i]}</span>}
-function initials(s:string){return s.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase()}
-export default function Planner({owner,email}:{owner:string,email:string}){
-const draftKey='veylo.draft.'+owner
-async function logout(){
- await tail.current
- const {error}=await db!.auth.signOut({scope:'local'})
- if(error)alert('Could not sign out. Check your connection and retry.')
+function span(day: string, i: number) {
+  const d = new Date(day + "T12:00");
+  const start =
+    i === 3
+      ? day.slice(0, 7) + "-01"
+      : i === 2
+        ? offset(day, -((d.getDay() + 6) % 7))
+        : day;
+  return [
+    start,
+    i === 3 ? offset(start, 1, true) : offset(start, i === 2 ? 7 : 1),
+  ];
 }
-const [b,set]=useState<any>(defaults),[sync,report]=useState('Connecting…'),[page,go]=useState('All work'),[board,mode]=useState(false),[q,search]=useState(''),[filter,F]=useState<any>({}),[dialog,open]=useState<any>(),[fold,collapse]=useState<string[]>([]),[picked,pick]=useState<number[]>([]),[night,dark]=useState(false),[mobile,menu]=useState(false),[past,history]=useState<any[]>([]),[sizes,resize]=useState<any>({})
-const [period,periodSet]=useState(0),[anchor,anchorSet]=useState(()=>dayKey(new Date())),[heights,stretch]=useState<any>({})
-const today=dayKey(new Date())
-const [start,end]=span(anchor,period)
-function periodGo(i:number,day=anchor){periodSet(i);anchorSet(day);pick([]);collapse([])}
-const shift=(n:number)=>periodGo(period,offset(anchor,n*(period===2?7:1),period===3))
-const short={month:'short',day:'numeric'} as const
-const rangeText=period===3?fmt(anchor,{month:'long',year:'numeric'}):period===2?fmt(start,short)+' – '+fmt(offset(end,-1),{...short,year:'numeric'}):fmt(anchor,{weekday:'short',...short,year:'numeric'})
-const version=useRef(0),connected=useRef(false),tail=useRef(Promise.resolve()),drag=useRef<any>(null),current=useRef<any>(defaults),box=useRef<HTMLDialogElement>(null)
-useEffect(()=>{dark(localStorage.veyloTheme==='night')
-async function load(){try{
-const obj=await readBoard(owner);version.current=obj.version;connected.current=true
-const pending=localStorage[draftKey]&&JSON.parse(localStorage[draftKey])
-if(pending){current.current=pending;set(pending);connected.current=false;report('Device draft');return}
-if(obj.board){set(obj.board);current.current=obj.board}report('Cloud ready')
-}catch{let local=localStorage[draftKey];if(local)set(current.current=JSON.parse(local));report('This device only')}}
-load()},[])
-useEffect(()=>{if(dialog)box.current?.showModal();else box.current?.close()},[dialog])
-function save(next:any,undo=false){const before=current.current;if(!undo)history(h=>[...h.slice(-24),before]);set(next);current.current=next
-localStorage[draftKey]=JSON.stringify(next)
-if(!connected.current)return
-report('Saving…');tail.current=tail.current.then(async()=>{if(!connected.current)return
-try{await writeBoard(owner,next,version.current);version.current++;if(current.current===next){localStorage.removeItem(draftKey);report('Saved')}}catch{connected.current=false;report('Device draft')}})}
-function update(fn:(x:any)=>void){
- let n=structuredClone(current.current);fn(n)
- for(const r of [...n.items]){
- if(!r.repeat||!r.date||r.status!==3||r.nextId||current.current.items.find((x:any)=>x.id===r.id)?.status===3)continue
- const id=n.counter++
- n.items.unshift({...r,id,status:0,date:offset(r.date,r.repeat==='Weekly'?7:1,r.repeat==='Monthly'),archived:false})
- r.nextId=id
- }
- save(n)
+const fmt = (d: string, opts: Intl.DateTimeFormatOptions) =>
+  new Date(d + "T12:00").toLocaleDateString("en-US", opts);
+const stages = ["To do", "In progress", "Review", "Done"],
+  levels = ["Critical", "High", "Medium", "Low"],
+  tones = ["#9dbeb7", "#e73213", "#ad9270", "#345651", "#968e86"];
+const split = (s = "") =>
+  s
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
+function badge(i: number) {
+  const Icon = [CircleDashed, Clock3, CircleDot, CheckCircle2][i];
+  return (
+    <span className={"pill s" + i}>
+      <Icon />
+      {stages[i]}
+    </span>
+  );
 }
-function change(id:number,v:any){update(n=>Object.assign(n.items.find((r:any)=>r.id===id),v))}
-function nav(p:string){go(p);search('');F({});collapse([]);pick([]);menu(false)}
-const group=(id:string)=>b.groups.find((g:any)=>g.id===id),tags=(r:any)=>Array.from(new Set([...split(r.tags),...split(group(r.group)?.tags)])),automatic=(t:string)=>b.groups.find((g:any)=>split(g.keywords).some(k=>t.toLowerCase().includes(k.toLowerCase())))||b.groups[0]
-const base=b.items.filter((r:any)=>(page==='Archive'?r.archived:!r.archived)&&(page==='Starred'?r.star:page==='Tasks'?r.type==='Task':page==='Assigned to me'?r.owner==='Me':group(page)?r.group===page:true)&&[r.title,r.sub,r.owner,...tags(r),group(r.group)?.name,b.prefix+'-'+r.id,r.notes].join(' ').toLowerCase().includes(q.toLowerCase())&&['status','priority','type'].every(k=>!filter[k]||r[k]==filter[k]))
-const within=(i:number)=>{const [a,z]=span(anchor,i);return base.filter((r:any)=>!i||(r.date>=a&&r.date<z))}
-const filtered=within(period)
-if(filter.sort)filtered.sort((a:any,z:any)=>filter.sort==='priority'?a.priority-z.priority:(a.date||'z').localeCompare(z.date||'z'))
-const groups=board?stages.map((name,i)=>({name,id:String(i),color:['#8b95a3','#338bd3','#a066d4','#079876'][i]})):b.groups.filter((g:any)=>!group(page)||g.id===page)
-function edit(r?:any,g?:string){open({kind:'item',value:r||{title:'',date:period?anchor:today,type:page==='Tasks'?'Task':'Ticket',group:!board&&g?g:group(page)?page:'auto',priority:2,status:board&&g?+g:0,owner:'Me',star:page==='Starred'}})}
-function setup(g?:any){open({kind:'group',value:g||{name:'',color:tones[b.groups.length%5]}})}
-function reorder(key:string,from:any,to:any,g?:string){if(from==null||from===to)return
-update(n=>{if(key==='order')n.order=sequence.slice();let arr=n[key],i=arr.findIndex((v:any)=>(v.id??v)===from),j=arr.findIndex((v:any)=>(v.id??v)===to);if(i<0)return
-let [v]=arr.splice(i,1);if(g!==undefined){if(board)v.status=+g;else v.group=g}arr.splice(j<0?arr.length:j,0,v)});F({...filter,sort:''})}
-const allFields=['title',...b.fields]
-const sequence=[...(b.order||[]).filter((k:string)=>allFields.includes(k)),...allFields.filter(k=>!b.order?.includes(k))]
-const cols=sequence.filter(k=>!b.hidden?.includes(k)),width=(k:string)=>sizes[k]||b.sizes[k]||({title:295,status:142,priority:108,owner:138,date:113,tags:120} as any)[k]||140
-const grid=cols.map(k=>k==='title'&&!b.sizes[k]&&!sizes[k]?'minmax('+width(k)+'px,1fr)':width(k)+'px').join(' ')+' 44px'
-function exportFile(){const table=[['ID','Category','Subcategory','Type',...cols.map(k=>b.titles[k]),'Notes'],...filtered.map((r:any)=>[b.prefix+'-'+r.id,group(r.group).name,r.sub,r.type,...cols.map(k=>k==='status'?stages[r.status]:k==='priority'?levels[r.priority]:k==='tags'?tags(r).join(', '):r[k]),r.notes])]
-const a=document.createElement('a');a.download='Veylo.csv';a.href=URL.createObjectURL(new Blob([table.map(row=>row.map((v:any)=>'"'+String(v??'').replace(/^(?=\s*[=+@-])/,"'").replaceAll('"','""')+'"').join(',')).join('\n')],{type:'text/csv'}));a.click()}
-const v=dialog?.value||{},kind=dialog?.kind,field=dialog?.key
-const patch=(k:string,val:any)=>open({...dialog,value:{...v,[k]:val}})
-const input=(name:string,k:string,type='text',required=false)=><label key={k}>{name}<input type={type} required={required} pattern={required&&type==='text'?'.*[^ ].*':undefined} value={v[k]??''} onChange={e=>patch(k,e.target.value)}/></label>
-const select=(name:string,k:string,options:any[])=><label>{name}<select value={v[k]??''} onChange={e=>patch(k,e.target.value)}>{options.map((opt,i)=><option key={i} value={Array.isArray(opt)?opt[0]:i}>{Array.isArray(opt)?opt[1]:opt}</option>)}</select></label>
-const choices=b.groups.map((g:any)=>[g.id,g.name])
-function submit(e:any){e.preventDefault()
-if(kind==='item'){const item={...v,title:v.title.trim(),status:+v.status,priority:+v.priority,group:v.group==='auto'?automatic(v.title).id:v.group}
-if(v.id)change(v.id,item);else{update(n=>n.items.unshift({...item,id:n.counter++}));nav('All work');if(period)periodGo(item.date?period:0,item.date||today)}}
-if(kind==='group')update(n=>{if(v.id)n.groups[n.groups.findIndex((g:any)=>g.id===v.id)]=v;else n.groups.push({...v,id:crypto.randomUUID()})})
-if(kind==='layout')update(n=>{n.hidden=v.hidden;n.height=v.height;if(v.reset){n.sizes={};n.order=[];n.items.forEach((r:any)=>delete r.height)}})
-if(kind==='settings')update(n=>Object.assign(n,v))
-if(kind==='column')update(n=>{let k=field||'custom'+Date.now();if(!field)n.fields.push(k);n.titles[k]=v.name;if(v.width)n.sizes[k]=+v.width})
-if(kind==='filter'){F(v);pick([])}
-if(kind==='bulk'){update(n=>{for(let item of n.items)if(picked.includes(item.id))for(let k of ['status','priority','group'])if(v[k])item[k]=k==='group'?v[k]:+v[k]});pick([])}
-open(null)}
-function move(key:string,seq:any[],id:any,d:number){let target=seq[seq.indexOf(id)+d];if(target!=null)reorder(key,id,target);open(null)}
-const arrows=(key:string,seq:any[],id:any)=><div className="pair">{[-1,1].map(d=><button type="button" key={d} disabled={seq[seq.indexOf(id)+d]==null} onClick={()=>move(key,seq,id,d)}>{key==='items'?(d<0?<ArrowUp/>:<ArrowDown/>):(d<0?<ArrowLeft/>:<ArrowRight/>)}Move {key==='items'?(d<0?'up':'down'):(d<0?'left':'right')}</button>)}</div>
-function toggle(id:number){pick(picked.includes(id)?picked.filter(i=>i!==id):[...picked,id])}
-const layout=()=>open({kind:'layout',value:{hidden:b.hidden||[],height:b.height}})
-const done=filtered.filter((r:any)=>r.status===3).length
-return <div className={'shell '+(night?'night ':'')+(mobile?'toggle':'')}>
-<aside inert={sync==="Connecting…"}><div className="word"><img src="/favicon.svg" alt="" width="35"/>Veylo<button className="phone" onClick={()=>menu(false)}><X/></button></div>
-<small>Workspace</small>
-{[['All work',Layers3],['Assigned to me',Inbox],['Tasks',SquareCheckBig],['Starred',Star],['Archive',Archive]].map(([label,Icon]:any)=><button key={label} className={page===label?'on':''} onClick={()=>nav(label)}><Icon/>{label}{label==='All work'&&<b>{b.items.filter((r:any)=>!r.archived).length}</b>}</button>)}
-<small>Categories<button aria-label="Add category" onClick={()=>setup()}><Plus/></button></small>
-{b.groups.map((g:any)=><div className="side" key={g.id}><button className={page===g.id?'on':''} onClick={()=>nav(g.id)}><i style={{background:g.color}}/>{g.name}</button><button aria-label={'Edit '+g.name} onClick={()=>setup(g)}><Ellipsis/></button></div>)}
-<div className="bottom"><button onClick={()=>{dark(!night);localStorage.veyloTheme=night?'day':'night'}}>{night?<Sun/>:<Moon/>}{night?'Light':'Dark'} mode</button><button onClick={()=>open({kind:'settings',value:{name:b.name,height:b.height,prefix:b.prefix}})}><Settings2/>Workspace settings</button><button className="profile" onClick={()=>open({kind:"sync"})}><span>{email[0].toUpperCase()}</span><div>{email}<p>Account &amp; sign out</p></div></button></div></aside>
-<main inert={sync==="Connecting…"}><header><button aria-label="Toggle menu" onClick={()=>menu(!mobile)}><PanelLeft/></button><span>{b.name}</span><ChevronRight/><strong>{group(page)?.name||page}</strong><div className="push"/><button title="Storage details" onClick={()=>open({kind:'sync'})}><CloudCheck/>{sync}</button><button title="Undo" disabled={!past.length} onClick={()=>{save(past.at(-1),true);history(past.slice(0,-1))}}><Undo2/></button><button title="Download CSV" onClick={exportFile}><Download/></button></header>
-<article><section className="hero">
-<svg className="waves" viewBox="0 0 760 160" preserveAspectRatio="none" aria-hidden="true">{Array.from({length:32},(_,i)=><path key={i} d={'M 0 '+(190+i*3)+' Q 166 '+(194-i*6)+' 310 '+(118-i*3)+' T 570 '+(80+i*3)+' T 830 '+(-110+i*5)} fill="none" stroke="currentColor" strokeWidth="1"/>)}</svg>
-<div className="info"><h1>{page==='All work'?'Task planner':group(page)?.name||page}</h1><div className="datebar">
-{period>0&&<button title="Previous period" onClick={()=>shift(-1)}><ChevronLeft/></button>}
-<label className="datepick"><CalendarDays/>{rangeText}<input type="date" aria-label="Jump to date" value={anchor} onClick={e=>e.currentTarget.showPicker?.()} onChange={e=>e.target.value&&periodGo(period||1,e.target.value)}/></label>
-{period>0&&<><button title="Next period" onClick={()=>shift(1)}><ChevronRight/></button><button className="now" onClick={()=>periodGo(period,today)}>Today</button></>}</div></div>
-<div className="meter"><div className="ring" style={{background:'conic-gradient(#97f3cc '+done/(filtered.length||1)*360+'deg,#ffffff38 0deg)'}}><strong>{Math.round(100*done/(filtered.length||1))}%</strong></div><div><b>{done} / {filtered.length}</b><span>Completed</span></div></div>
-</section>
-<div className="periods">{periods.map((p,i)=>{const Icon=[LayoutList,Calendar,CalendarRange,CalendarDays][i];return <button key={p} className={period===i?'chosen':''} aria-pressed={period===i} onClick={()=>periodGo(i)}><Icon/>{p}<em>{within(i).length}</em></button>})}<div className="push"/><button className="primary" disabled={sync==='Connecting…'} onClick={()=>edit()}><Plus/>New ticket</button></div>
-<div className="tools line"><button className="border layout" title="Adjust rows and columns" onClick={layout}><Columns3Cog/>Layout</button><button className={!board?'active':''} onClick={()=>mode(false)}><TableProperties/>List</button><button className={board?'active':''} onClick={()=>mode(true)}><Columns3/>Board</button><div className="push"/><label className="search"><Search/><input placeholder="Search work…" value={q} onChange={e=>{search(e.target.value);pick([])}}/></label><button className="border" onClick={()=>open({kind:'filter',value:filter})}><SlidersHorizontal/>Filter{Object.values(filter).some(Boolean)?' •':''}</button><button className="border" onClick={()=>F({...filter,sort:!filter.sort?'priority':filter.sort==='priority'?'date':''})}><ArrowUpDown/>{filter.sort==='priority'?'Priority':filter.sort?'Due date':'Sort'}</button></div>
-{picked.length>0&&<div className="line bulk">{picked.length} selected<button onClick={()=>open({kind:'bulk'})}>Edit selected</button><button onClick={()=>{update(n=>n.items.forEach((r:any)=>{if(picked.includes(r.id))r.archived=page!=='Archive'}));pick([])}}>{page==='Archive'?'Restore':'Archive'}</button><button onClick={()=>pick([])}><X/></button></div>}
-<div className={board?'kanban':'list'}>{groups.map((g:any)=>{
-const rows=filtered.filter((r:any)=>board?r.status===+g.id:r.group===g.id),closed=fold.includes(g.id)
-if(!rows.length&&!board&&(period!==0||page!=='All work'&&!group(page)||q||Object.values(filter).some(Boolean)))return null
-return <section key={g.id} onDragOver={e=>e.preventDefault()} onDrop={e=>{if(drag.current?.row)reorder('items',drag.current.row,undefined,g.id);drag.current=null}}>
-<div className="line group"><button onClick={()=>collapse(closed?fold.filter(x=>x!==g.id):[...fold,g.id])}>{closed?<ChevronRight/>:<ChevronDown/>}<i style={{background:g.color}}/>{g.name}<em>{rows.length}</em></button><div className="push"/><button title="Add here" onClick={()=>edit(null,g.id)}><Plus/></button>{!board&&<button title="Edit category" onClick={()=>setup(g)}><Ellipsis/></button>}</div>
-{!closed&&<div className={board?'cards':'scroll'}>
-{!board&&<div className="row head" style={{gridTemplateColumns:grid}}>{cols.map(k=><div key={k} className={k==="title"?"titleHead":""} draggable={true} onDragStart={()=>drag.current={col:k}} onDragEnd={()=>drag.current=null} onDrop={e=>{e.stopPropagation();if(drag.current?.col)reorder('order',drag.current.col,k);drag.current=null}}>
-{k==='title'&&<input type="checkbox" aria-label="Select category" checked={!!rows.length&&rows.every((r:any)=>picked.includes(r.id))} onChange={e=>pick(e.target.checked?Array.from(new Set([...picked,...rows.map((r:any)=>r.id)])):picked.filter(i=>!rows.some((r:any)=>r.id===i)))}/>}
-<button onClick={()=>open({kind:'column',key:k,value:{name:b.titles[k],width:width(k)}})}>{b.titles[k]}</button>
-<span className="size" onPointerDown={e=>{e.preventDefault();let x=e.clientX,w=Math.round(e.currentTarget.parentElement!.getBoundingClientRect().width),wide=w;document.onpointermove=m=>{wide=Math.min(900,Math.max(k==="title"?210:85,w+m.clientX-x));resize({[k]:wide})};document.onpointerup=()=>{document.onpointermove=document.onpointerup=null;update(n=>n.sizes[k]=wide);resize({})}}}/></div>)}<button title="Add column" onClick={()=>open({kind:'column'})}><Plus/></button></div>}
-{rows.map((r:any)=><div key={r.id} className={board?'card':'row'} style={board?{}:{gridTemplateColumns:grid,height:+(heights[r.id]||r.height||b.height)}} draggable onDragStart={()=>drag.current={row:r.id}} onDragEnd={()=>drag.current=null} onDrop={e=>{e.stopPropagation();if(drag.current?.row)reorder('items',drag.current.row,r.id,g.id);drag.current=null}}>
-{board?<button onClick={()=>edit(r)}><small>{b.prefix}-{r.id} · {group(r.group).name}</small><strong>{r.title}</strong><span>{levels[r.priority]} · {r.owner||'Unassigned'}</span></button>:<>
-{cols.map((k:string)=>k==='title'?<div key={k} className="name"><GripVertical/><input aria-label={'Select '+r.title} type="checkbox" checked={picked.includes(r.id)} onChange={()=>toggle(r.id)}/><button onClick={()=>edit(r)}>{b.prefix}-{r.id}</button><input key={r.title} aria-label="Edit name" defaultValue={r.title} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}} onBlur={e=>{let title=e.target.value.trim();if(title&&title!==r.title)change(r.id,{title});else e.target.value=r.title}}/>{r.repeat&&<Repeat2/>}{r.star&&'★'}</div>:
-<div key={k} className="cell">{k==='status'||k==='priority'?<>{k==='status'?badge(r.status):<span className={'level l'+r.priority}><b/> {levels[r.priority]}</span>}<select aria-label={b.titles[k]} value={r[k]} onChange={e=>change(r.id,{[k]:+e.target.value})}>{(k==='status'?stages:levels).map((s,i)=><option key={s} value={i}>{s}</option>)}</select></>:<button onClick={()=>edit(r)}>{k==='owner'&&r.owner?<><span className={'avatar a'+(r.owner.charCodeAt(0)%4)}>{initials(r.owner)}</span>{r.owner}</>:k==='date'&&r.date?<><Calendar/>{fmt(r.date,short)}</>:k==='tags'&&tags(r).length?tags(r).map(t=><span key={t} className={'tag a'+(t.length%4)}>{t}</span>):r[k]||'—'}</button>}</div>)}
-<span className="rowGrip" title="Drag to resize this row" onPointerDown={e=>{e.preventDefault();let y=e.clientY,h=+(r.height||b.height),height=h;document.onpointermove=m=>{height=Math.min(250,Math.max(40,h+m.clientY-y));stretch({[r.id]:height})};document.onpointerup=()=>{document.onpointermove=document.onpointerup=null;change(r.id,{height});stretch({})}}}/>
-<button title="Open details" onClick={()=>edit(r)}><Ellipsis/></button></>}
-</div>)}</div>}
-</section>})}</div>
-{!filtered.length&&<div className="empty"><CalendarDays/><h3>{period?'No work due this '+['','day','week','month'][period]:'No matching work'}</h3><button className="border" onClick={()=>{nav('All work');periodGo(0,today)}}>Show all work</button></div>}
-{!board&&<button className="add" onClick={()=>setup()}><Plus/>Add category</button>}</article></main>
-<dialog ref={box} onCancel={()=>open(null)}>{dialog&&<form onSubmit={submit}><div className="line"><h2>{kind==='item'?v.id?b.prefix+'-'+v.id:'New ticket':kind==='group'?v.id?'Edit category':'New category':kind==='column'?field?'Edit column':'New text column':kind==='layout'?'Rows & columns':kind==='filter'?'Filter work':kind==='settings'?'Workspace settings':kind==='sync'?sync:'Edit selection'}</h2><div className="push"/><button type="button" onClick={()=>open(null)}><X/></button></div>
-{kind==='item'&&<>{input('Name','title','text',true)}<div className="pair">{select('Type','type',[['Ticket','Ticket'],['Task','Task']])}{select('Category','group',[['auto','Auto by keyword'],...choices])}</div>{v.group==='auto'&&<small>Destination · {automatic(v.title).name} (first category if unmatched)</small>}<div className="pair">{input('Subcategory','sub')}{input('Labels, comma separated','tags')}</div><div className="pair">{select('Status','status',stages)}{select('Priority','priority',levels)}</div><div className="pair">{input('Assignee','owner')}{input('Due date','date','date',!!v.repeat)}</div><div className="pair">{select('Repeat','repeat',[['','Never'],...periods.slice(1).map(p=>[p,p])])}<label>Row height · {v.height||b.height}px<input type="range" min="40" max="250" value={v.height||b.height} onChange={e=>patch('height',+e.target.value)}/></label></div>{v.repeat&&<small>Mark this item done to create the next occurrence from its due date.</small>}{b.fields.filter((x:string)=>x.startsWith('custom')).map((k:string)=>input(b.titles[k],k))}<label>Notes<textarea value={v.notes||''} onChange={e=>patch('notes',e.target.value)}/></label><div className="pair"><button type="button" onClick={()=>patch('star',!v.star)}><Star/>{v.star?'Unstar':'Star'}</button>{v.id&&<button type="button" onClick={()=>{change(v.id,{archived:!v.archived});open(null)}}><Archive/>{v.archived?'Restore':'Archive'}</button>}</div>{v.id&&arrows('items',filtered.filter((r:any)=>r.group===v.group).map((r:any)=>r.id),v.id)}</>}
-{kind==='group'&&<>{input('Category name','name','text',true)}{input('Auto-file keywords, comma separated','keywords')}{input('Labels inherited by every item','tags')}{input('Color','color','color')}{v.id&&b.groups.length>1&&!b.items.some((r:any)=>r.group===v.id)&&<button type="button" onClick={()=>{update(n=>n.groups=n.groups.filter((g:any)=>g.id!==v.id));nav('All work');open(null)}}>Remove empty category</button>}</>}
-{kind==='layout'&&<><label>Default row height · {v.height}px<input type="range" min="40" max="160" value={v.height} onChange={e=>patch('height',+e.target.value)}/></label><strong>Visible columns</strong><div className="options">{sequence.map(k=><label key={k}><input type="checkbox" disabled={k==='title'} checked={!v.hidden.includes(k)} onChange={e=>patch('hidden',e.target.checked?v.hidden.filter((s:string)=>s!==k):[...v.hidden,k])}/>{b.titles[k]}</label>)}</div><button type="button" className="border" onClick={()=>open({kind:'column'})}><Plus/>New column</button><button type="button" onClick={()=>open({kind:'layout',value:{hidden:[],height:54,reset:true}})}>{v.reset?'Save to apply reset':'Reset order and sizes'}</button></>}
-{kind==='settings'&&<>{input('Workspace name','name','text',true)}{input('Ticket prefix','prefix','text',true)}{select('Row spacing','height',[[42,'Compact'],[54,'Standard'],[70,'Spacious']])}<p>Drag rows and columns to reorder them. Drag column edges to resize. On mobile, open a ticket ID or column heading to move it.</p>{b.items.some((r:any)=>r.id<=12)&&<button type="button" onClick={()=>{update(n=>n.items=n.items.filter((r:any)=>r.id>12));open(null);nav('All work')}}>Clear the 12 starter records</button>}</>}
-{kind==='column'&&<>{input('Column title','name','text',true)}<label>Width · {v.width||140}px<input type="range" min={field==='title'?210:85} max={900} value={v.width||140} onChange={e=>patch('width',+e.target.value)}/></label>{field&&arrows('order',sequence,field)}{field?.startsWith('custom')&&<button type="button" onClick={()=>{update(n=>n.fields=n.fields.filter((k:string)=>k!==field));open(null)}}>Remove column</button>}</>}
-{(kind==='filter'||kind==='bulk')&&<>{select('Status','status',[['',kind==='bulk'?'Keep':'Any'],...stages.map((s,i)=>[i,s])])}{select('Priority','priority',[['',kind==='bulk'?'Keep':'Any'],...levels.map((s,i)=>[i,s])])}{kind==='bulk'?select('Category','group',[['','Keep'],...choices]):<>{select('Type','type',[['','Any'],['Ticket','Ticket'],['Task','Task']])}<button type="button" onClick={()=>{F({});open(null)}}>Clear filters</button></>}</>}
-{kind==='sync'?<><p>{connected.current?'Your private workspace saves to its own database.':'This browser holds your draft. Export a CSV before changing devices.'}</p>{!connected.current&&<button type="button" onClick={async()=>{let remote;try{remote=await readBoard(owner)}catch{report('This device only');open(null);return}if(remote.board&&!confirm('Replace the cloud copy with this device draft?'))return;version.current=remote.version;connected.current=true;save(current.current);open(null)}}>Retry cloud save</button>}<button type="button" onClick={logout}>Sign out</button></>:<button className="primary"><Check/>{kind==='item'&&!v.id?'Create':'Save'}</button>}
-</form>}</dialog></div>}
+function initials(s: string) {
+  return s
+    .split(" ")
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+}
+export default function Planner({
+  owner,
+  email,
+}: {
+  owner: string;
+  email: string;
+}) {
+  const draftKey = "veylo.draft." + owner;
+  async function logout() {
+    await tail.current;
+    const { error } = await db!.auth.signOut({ scope: "local" });
+    if (error) alert("Could not sign out. Check your connection and retry.");
+  }
+  const [b, set] = useState<any>(defaults),
+    [sync, report] = useState("Connecting…"),
+    [page, go] = useState("Daily planner"),
+    [board, mode] = useState(false),
+    [q, search] = useState(""),
+    [filter, F] = useState<any>({}),
+    [dialog, open] = useState<any>(),
+    [fold, collapse] = useState<string[]>([]),
+    [picked, pick] = useState<number[]>([]),
+    [night, dark] = useState(false),
+    [mobile, menu] = useState(false),
+    [past, history] = useState<any[]>([]),
+    [sizes, resize] = useState<any>({});
+  const [period, periodSet] = useState(0),
+    [anchor, anchorSet] = useState(() => dayKey(new Date())),
+    [heights, stretch] = useState<any>({});
+  const [future, redo] = useState<any[]>([]),
+    [tour, guide] = useState(-1);
+  const today = dayKey(new Date());
+  const [start, end] = span(anchor, period);
+  function periodGo(i: number, day = anchor) {
+    periodSet(i);
+    anchorSet(day);
+    pick([]);
+    collapse([]);
+  }
+  const shift = (n: number) =>
+    periodGo(period, offset(anchor, n * (period === 2 ? 7 : 1), period === 3));
+  const short = { month: "short", day: "numeric" } as const;
+  const rangeText =
+    period === 3
+      ? fmt(anchor, { month: "long", year: "numeric" })
+      : period === 2
+        ? fmt(start, short) +
+          " – " +
+          fmt(offset(end, -1), { ...short, year: "numeric" })
+        : fmt(anchor, { weekday: "short", ...short, year: "numeric" });
+  const version = useRef(0),
+    connected = useRef(false),
+    tail = useRef(Promise.resolve()),
+    drag = useRef<any>(null),
+    current = useRef<any>(defaults),
+    box = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    dark(localStorage.veyloTheme === "night");
+    async function load() {
+      try {
+        const obj = await readBoard(owner);
+        version.current = obj.version;
+        connected.current = true;
+        const pending =
+          localStorage[draftKey] && JSON.parse(localStorage[draftKey]);
+        if (pending) {
+          current.current = prepare(pending);
+          if (!current.current.v4) guide(0);
+          set(current.current);
+          connected.current = false;
+          report("Device draft");
+          return;
+        }
+        const clean = prepare(obj.board);
+        current.current = clean;
+        set(clean);
+        if (!clean.v4) guide(0);
+        report("Cloud ready");
+      } catch {
+        let local = localStorage[draftKey];
+        if (local) set((current.current = prepare(JSON.parse(local))));
+        report("This device only");
+      }
+    }
+    load();
+  }, []);
+  useEffect(() => {
+    if (dialog) box.current?.showModal();
+    else box.current?.close();
+  }, [dialog]);
+  function save(next: any, undo = false) {
+    const before = current.current;
+    if (!undo) redo([]);
+    if (!undo)
+      history((h) => [
+        ...h.slice(-24),
+        { ...before, v4: before.v4 || next.v4 },
+      ]);
+    set(next);
+    current.current = next;
+    localStorage[draftKey] = JSON.stringify(next);
+    if (!connected.current) return;
+    report("Saving…");
+    tail.current = tail.current.then(async () => {
+      if (!connected.current) return;
+      try {
+        await writeBoard(owner, next, version.current);
+        version.current++;
+        if (current.current === next) {
+          localStorage.removeItem(draftKey);
+          report("Saved");
+        }
+      } catch {
+        connected.current = false;
+        report("Device draft");
+      }
+    });
+  }
+  function update(fn: (x: any) => void) {
+    let n = structuredClone(current.current);
+    fn(n);
+    for (const r of [...n.items]) {
+      if (
+        !r.repeat ||
+        !r.date ||
+        r.status !== 3 ||
+        r.nextId ||
+        current.current.items.find((x: any) => x.id === r.id)?.status === 3
+      )
+        continue;
+      const id = n.counter++;
+      n.items.unshift({
+        ...r,
+        id,
+        status: 0,
+        date: offset(
+          r.date,
+          r.repeat === "Weekly" ? 7 : 1,
+          r.repeat === "Monthly",
+        ),
+        archived: false,
+      });
+      r.nextId = id;
+    }
+    save(n);
+  }
+  function change(id: number, v: any) {
+    update((n) =>
+      Object.assign(
+        n.items.find((r: any) => r.id === id),
+        v,
+      ),
+    );
+  }
+  function nav(p: string) {
+    go(p);
+    search("");
+    F({});
+    collapse([]);
+    pick([]);
+    menu(false);
+  }
+  const group = (id: string) => b.groups.find((g: any) => g.id === id),
+    tags = (r: any) =>
+      Array.from(new Set([...split(r.tags), ...split(group(r.group)?.tags)])),
+    automatic = (t: string) =>
+      b.groups.find((g: any) =>
+        split(g.keywords).some((k) =>
+          t.toLowerCase().includes(k.toLowerCase()),
+        ),
+      ) || b.groups[0];
+  const base = b.items.filter(
+    (r: any) =>
+      (page === "Archive" ? r.archived : !r.archived) &&
+      (page === "Starred"
+        ? r.star
+        : page === "Tasks"
+          ? r.type === "Task"
+          : page === "Assigned to me"
+            ? r.owner === "Me"
+            : group(page)
+              ? r.group === page
+              : true) &&
+      [
+        r.title,
+        r.sub,
+        r.owner,
+        ...tags(r),
+        group(r.group)?.name,
+        b.prefix + "-" + r.id,
+        r.notes,
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(q.toLowerCase()) &&
+      ["status", "priority", "type"].every(
+        (k) => !filter[k] || r[k] == filter[k],
+      ),
+  );
+  const within = (i: number) => {
+    const [a, z] = span(anchor, i);
+    return base.filter((r: any) => !i || (r.date >= a && r.date < z));
+  };
+  const filtered = within(period);
+  if (filter.sort)
+    filtered.sort((a: any, z: any) =>
+      filter.sort === "priority"
+        ? a.priority - z.priority
+        : (a.date || "z").localeCompare(z.date || "z"),
+    );
+  const groups = board
+    ? stages.map((name, i) => ({
+        name,
+        id: String(i),
+        color: ["#8b95a3", "#338bd3", "#a066d4", "#079876"][i],
+      }))
+    : b.groups.filter((g: any) => !group(page) || g.id === page);
+  function edit(r?: any, g?: string) {
+    open({
+      kind: "item",
+      value: r || {
+        title: "",
+        date: period || page === "Daily planner" ? anchor : today,
+        type: page === "Tasks" || page === "Daily planner" ? "Task" : "Ticket",
+        group: !board && g ? g : group(page) ? page : "auto",
+        priority: 2,
+        status: board && g ? +g : 0,
+        owner: "Me",
+        star: page === "Starred",
+      },
+    });
+  }
+  function setup(g?: any) {
+    open({
+      kind: "group",
+      value: g || { name: "", color: tones[b.groups.length % 5] },
+    });
+  }
+  function reorder(key: string, from: any, to: any, g?: string) {
+    if (from == null || from === to) return;
+    update((n) => {
+      if (key === "order") n.order = sequence.slice();
+      let arr = n[key],
+        i = arr.findIndex((v: any) => (v.id ?? v) === from),
+        j = arr.findIndex((v: any) => (v.id ?? v) === to);
+      if (i < 0) return;
+      let [v] = arr.splice(i, 1);
+      if (g !== undefined) {
+        if (board) v.status = +g;
+        else v.group = g;
+      }
+      arr.splice(j < 0 ? arr.length : j, 0, v);
+    });
+    F({ ...filter, sort: "" });
+  }
+  const allFields = ["title", ...b.fields];
+  const sequence = [
+    ...(b.order || []).filter((k: string) => allFields.includes(k)),
+    ...allFields.filter((k) => !b.order?.includes(k)),
+  ];
+  const cols = sequence.filter((k) => !b.hidden?.includes(k)),
+    width = (k: string) =>
+      sizes[k] ||
+      b.sizes[k] ||
+      (
+        {
+          title: 295,
+          status: 142,
+          priority: 108,
+          owner: 138,
+          date: 113,
+          tags: 120,
+        } as any
+      )[k] ||
+      140;
+  const grid =
+    cols
+      .map((k) =>
+        k === "title" && !b.sizes[k] && !sizes[k]
+          ? "minmax(" + width(k) + "px,1fr)"
+          : width(k) + "px",
+      )
+      .join(" ") + " 44px";
+  function exportFile() {
+    const table = [
+      [
+        "ID",
+        "Category",
+        "Subcategory",
+        "Type",
+        ...cols.map((k) => b.titles[k]),
+        "Notes",
+      ],
+      ...filtered.map((r: any) => [
+        b.prefix + "-" + r.id,
+        group(r.group).name,
+        r.sub,
+        r.type,
+        ...cols.map((k) =>
+          k === "status"
+            ? stages[r.status]
+            : k === "priority"
+              ? levels[r.priority]
+              : k === "tags"
+                ? tags(r).join(", ")
+                : r[k],
+        ),
+        r.notes,
+      ]),
+    ];
+    const a = document.createElement("a");
+    a.download = "Veylo.csv";
+    a.href = URL.createObjectURL(
+      new Blob(
+        [
+          table
+            .map((row) =>
+              row
+                .map(
+                  (v: any) =>
+                    '"' +
+                    String(v ?? "")
+                      .replace(/^(?=\s*[=+@-])/, "'")
+                      .replaceAll('"', '""') +
+                    '"',
+                )
+                .join(","),
+            )
+            .join("\n"),
+        ],
+        { type: "text/csv" },
+      ),
+    );
+    a.click();
+  }
+  const v = dialog?.value || {},
+    kind = dialog?.kind,
+    field = dialog?.key;
+  const patch = (k: string, val: any) =>
+    open({ ...dialog, value: { ...v, [k]: val } });
+  const input = (name: string, k: string, type = "text", required = false) => (
+    <label key={k}>
+      {name}
+      <input
+        type={type}
+        min={k === "minutes" ? 0 : undefined}
+        max={k === "minutes" ? 1440 : undefined}
+        required={required}
+        pattern={required && type === "text" ? ".*[^ ].*" : undefined}
+        value={v[k] ?? ""}
+        onChange={(e) => patch(k, e.target.value)}
+      />
+    </label>
+  );
+  const select = (name: string, k: string, options: any[]) => (
+    <label>
+      {name}
+      <select value={v[k] ?? ""} onChange={(e) => patch(k, e.target.value)}>
+        {options.map((opt, i) => (
+          <option key={i} value={Array.isArray(opt) ? opt[0] : i}>
+            {Array.isArray(opt) ? opt[1] : opt}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  const choices = b.groups.map((g: any) => [g.id, g.name]);
+  function submit(e: any) {
+    e.preventDefault();
+    if (kind === "item") {
+      const item = {
+        ...v,
+        title: v.title.trim(),
+        status: +v.status,
+        priority: +v.priority,
+        group: v.group === "auto" ? automatic(v.title).id : v.group,
+      };
+      if (v.id) change(v.id, item);
+      else {
+        update((n) => n.items.push({ ...item, id: n.counter++ }));
+        if (page !== "Daily planner") nav("All work");
+        if (period) periodGo(item.date ? period : 0, item.date || today);
+      }
+    }
+    if (kind === "group")
+      update((n) => {
+        if (v.id) n.groups[n.groups.findIndex((g: any) => g.id === v.id)] = v;
+        else n.groups.push({ ...v, id: crypto.randomUUID() });
+      });
+    if (kind === "layout")
+      update((n) => {
+        n.hidden = v.hidden;
+        n.height = v.height;
+        if (v.reset) {
+          n.sizes = {};
+          n.order = [];
+          n.items.forEach((r: any) => delete r.height);
+        }
+      });
+    if (kind === "settings") update((n) => Object.assign(n, v));
+    if (kind === "column")
+      update((n) => {
+        let k = field || "custom" + Date.now();
+        if (!field) n.fields.push(k);
+        n.titles[k] = v.name;
+        n.types = { ...n.types, [k]: v.format || n.types?.[k] || "text" };
+        if (v.width) n.sizes[k] = +v.width;
+      });
+    if (kind === "filter") {
+      F(v);
+      pick([]);
+    }
+    if (kind === "bulk") {
+      update((n) => {
+        for (let item of n.items)
+          if (picked.includes(item.id))
+            for (let k of ["status", "priority", "group"])
+              if (v[k]) item[k] = k === "group" ? v[k] : +v[k];
+      });
+      pick([]);
+    }
+    open(null);
+  }
+  function move(key: string, seq: any[], id: any, d: number) {
+    let target = seq[seq.indexOf(id) + d];
+    if (target != null) reorder(key, id, target);
+    open(null);
+  }
+  const arrows = (key: string, seq: any[], id: any) => (
+    <div className="pair">
+      {[-1, 1].map((d) => (
+        <button
+          type="button"
+          key={d}
+          disabled={seq[seq.indexOf(id) + d] == null}
+          onClick={() => move(key, seq, id, d)}
+        >
+          {key === "items" ? (
+            d < 0 ? (
+              <ArrowUp />
+            ) : (
+              <ArrowDown />
+            )
+          ) : d < 0 ? (
+            <ArrowLeft />
+          ) : (
+            <ArrowRight />
+          )}
+          Move{" "}
+          {key === "items" ? (d < 0 ? "up" : "down") : d < 0 ? "left" : "right"}
+        </button>
+      ))}
+    </div>
+  );
+  function toggle(id: number) {
+    pick(
+      picked.includes(id) ? picked.filter((i) => i !== id) : [...picked, id],
+    );
+  }
+  const layout = () =>
+    open({
+      kind: "layout",
+      value: { hidden: b.hidden || [], height: b.height },
+    });
+  const done = filtered.filter((r: any) => r.status === 3).length;
+  return (
+    <div
+      className={"shell " + (night ? "night " : "") + (mobile ? "toggle" : "")}
+    >
+      <aside inert={sync === "Connecting…"}>
+        <div className="word">
+          <img src="/favicon.svg" alt="" width="35" />
+          Veylo
+          <button className="phone" onClick={() => menu(false)}>
+            <X />
+          </button>
+        </div>
+        <small>Workspace</small>
+        {[
+          ["Daily planner", CalendarDays],
+          ["All work", Layers3],
+          ["Assigned to me", Inbox],
+          ["Tasks", SquareCheckBig],
+          ["Starred", Star],
+          ["Archive", Archive],
+        ].map(([label, Icon]: any) => (
+          <button
+            key={label}
+            className={page === label ? "on" : ""}
+            onClick={() => nav(label)}
+          >
+            <Icon />
+            {label}
+            {label === "All work" && (
+              <b>{b.items.filter((r: any) => !r.archived).length}</b>
+            )}
+          </button>
+        ))}
+        <small>
+          Categories
+          <button aria-label="Add category" onClick={() => setup()}>
+            <Plus />
+          </button>
+        </small>
+        {b.groups.map((g: any) => (
+          <div className="side" key={g.id}>
+            <button
+              className={page === g.id ? "on" : ""}
+              onClick={() => nav(g.id)}
+            >
+              <i style={{ background: g.color }} />
+              {g.name}
+            </button>
+            <button aria-label={"Edit " + g.name} onClick={() => setup(g)}>
+              <Ellipsis />
+            </button>
+          </div>
+        ))}
+        <div className="bottom">
+          <button
+            onClick={() => {
+              nav("Daily planner");
+              guide(0);
+            }}
+          >
+            <BookOpen />
+            Quick tour
+          </button>
+          <button
+            onClick={() => {
+              dark(!night);
+              localStorage.veyloTheme = night ? "day" : "night";
+            }}
+          >
+            {night ? <Sun /> : <Moon />}
+            {night ? "Light" : "Dark"} mode
+          </button>
+          <button
+            onClick={() =>
+              open({
+                kind: "settings",
+                value: { name: b.name, height: b.height, prefix: b.prefix },
+              })
+            }
+          >
+            <Settings2 />
+            Workspace settings
+          </button>
+          <button className="profile" onClick={() => open({ kind: "sync" })}>
+            <span>{email[0].toUpperCase()}</span>
+            <div>
+              {email}
+              <p>Account &amp; sign out</p>
+            </div>
+          </button>
+        </div>
+      </aside>
+      <main inert={sync === "Connecting…"}>
+        <header>
+          <button aria-label="Toggle menu" onClick={() => menu(!mobile)}>
+            <PanelLeft />
+          </button>
+          <span>{b.name}</span>
+          <ChevronRight />
+          <strong>{group(page)?.name || page}</strong>
+          <div className="push" />
+          <button
+            title="Storage details"
+            onClick={() => open({ kind: "sync" })}
+          >
+            <CloudCheck />
+            {sync}
+          </button>
+          <button
+            title="Undo"
+            disabled={!past.length}
+            onClick={() => {
+              redo([...future, b]);
+              save(past.at(-1), true);
+              history(past.slice(0, -1));
+            }}
+          >
+            <Undo2 />
+          </button>
+          <button
+            title="Redo"
+            disabled={!future.length}
+            onClick={() => {
+              history([...past, b]);
+              save(future.at(-1), true);
+              redo(future.slice(0, -1));
+            }}
+          >
+            <Redo2 />
+          </button>
+          {page !== "Daily planner" && (
+            <button title="Download CSV" onClick={exportFile}>
+              <Download />
+            </button>
+          )}
+        </header>
+        {page === "Daily planner" ? (
+          <Daily
+            {...{
+              b,
+              update,
+              change,
+              open,
+              anchor,
+              anchorSet,
+              layout,
+              setup,
+              nav,
+              today,
+              tour,
+              guide,
+              edit,
+            }}
+          />
+        ) : (
+          <article>
+            <section className="hero">
+              <svg
+                className="waves"
+                viewBox="0 0 760 160"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                {Array.from({ length: 32 }, (_, i) => (
+                  <path
+                    key={i}
+                    d={
+                      "M 0 " +
+                      (190 + i * 3) +
+                      " Q 166 " +
+                      (194 - i * 6) +
+                      " 310 " +
+                      (118 - i * 3) +
+                      " T 570 " +
+                      (80 + i * 3) +
+                      " T 830 " +
+                      (-110 + i * 5)
+                    }
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1"
+                  />
+                ))}
+              </svg>
+              <div className="info">
+                <h1>
+                  {page === "All work"
+                    ? "Task planner"
+                    : group(page)?.name || page}
+                </h1>
+                <div className="datebar">
+                  {period > 0 && (
+                    <button title="Previous period" onClick={() => shift(-1)}>
+                      <ChevronLeft />
+                    </button>
+                  )}
+                  <label className="datepick">
+                    <CalendarDays />
+                    {rangeText}
+                    <input
+                      type="date"
+                      aria-label="Jump to date"
+                      value={anchor}
+                      onClick={(e) => e.currentTarget.showPicker?.()}
+                      onChange={(e) =>
+                        e.target.value && periodGo(period || 1, e.target.value)
+                      }
+                    />
+                  </label>
+                  {period > 0 && (
+                    <>
+                      <button title="Next period" onClick={() => shift(1)}>
+                        <ChevronRight />
+                      </button>
+                      <button
+                        className="now"
+                        onClick={() => periodGo(period, today)}
+                      >
+                        Today
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+              <div className="meter">
+                <div
+                  className="ring"
+                  style={{
+                    background:
+                      "conic-gradient(#97f3cc " +
+                      (done / (filtered.length || 1)) * 360 +
+                      "deg,#ffffff38 0deg)",
+                  }}
+                >
+                  <strong>
+                    {Math.round((100 * done) / (filtered.length || 1))}%
+                  </strong>
+                </div>
+                <div>
+                  <b>
+                    {done} / {filtered.length}
+                  </b>
+                  <span>Completed</span>
+                </div>
+              </div>
+            </section>
+            <div className="periods">
+              {periods.map((p, i) => {
+                const Icon = [
+                  LayoutList,
+                  Calendar,
+                  CalendarRange,
+                  CalendarDays,
+                ][i];
+                return (
+                  <button
+                    key={p}
+                    className={period === i ? "chosen" : ""}
+                    aria-pressed={period === i}
+                    onClick={() => periodGo(i)}
+                  >
+                    <Icon />
+                    {p}
+                    <em>{within(i).length}</em>
+                  </button>
+                );
+              })}
+              <div className="push" />
+              <button
+                className="primary"
+                disabled={sync === "Connecting…"}
+                onClick={() => edit()}
+              >
+                <Plus />
+                New task
+              </button>
+            </div>
+            <div className="tools line">
+              <button
+                className="border layout"
+                title="Adjust rows and columns"
+                onClick={layout}
+              >
+                <Columns3Cog />
+                Layout
+              </button>
+              <button
+                className={!board ? "active" : ""}
+                onClick={() => mode(false)}
+              >
+                <TableProperties />
+                List
+              </button>
+              <button
+                className={board ? "active" : ""}
+                onClick={() => mode(true)}
+              >
+                <Columns3 />
+                Board
+              </button>
+              <div className="push" />
+              <label className="search">
+                <Search />
+                <input
+                  placeholder="Search work…"
+                  value={q}
+                  onChange={(e) => {
+                    search(e.target.value);
+                    pick([]);
+                  }}
+                />
+              </label>
+              <button
+                className="border"
+                onClick={() => open({ kind: "filter", value: filter })}
+              >
+                <SlidersHorizontal />
+                Filter{Object.values(filter).some(Boolean) ? " •" : ""}
+              </button>
+              <button
+                className="border"
+                onClick={() =>
+                  F({
+                    ...filter,
+                    sort: !filter.sort
+                      ? "priority"
+                      : filter.sort === "priority"
+                        ? "date"
+                        : "",
+                  })
+                }
+              >
+                <ArrowUpDown />
+                {filter.sort === "priority"
+                  ? "Priority"
+                  : filter.sort
+                    ? "Due date"
+                    : "Sort"}
+              </button>
+            </div>
+            {picked.length > 0 && (
+              <div className="line bulk">
+                {picked.length} selected
+                <button onClick={() => open({ kind: "bulk" })}>
+                  Edit selected
+                </button>
+                <button
+                  onClick={() => {
+                    update((n) =>
+                      n.items.forEach((r: any) => {
+                        if (picked.includes(r.id))
+                          r.archived = page !== "Archive";
+                      }),
+                    );
+                    pick([]);
+                  }}
+                >
+                  {page === "Archive" ? "Restore" : "Archive"}
+                </button>
+                <button onClick={() => pick([])}>
+                  <X />
+                </button>
+              </div>
+            )}
+            <div className={board ? "kanban" : "list"}>
+              {groups.map((g: any) => {
+                const rows = filtered.filter((r: any) =>
+                    board ? r.status === +g.id : r.group === g.id,
+                  ),
+                  closed = fold.includes(g.id);
+                if (
+                  !rows.length &&
+                  !board &&
+                  (period !== 0 ||
+                    (page !== "All work" && !group(page)) ||
+                    q ||
+                    Object.values(filter).some(Boolean))
+                )
+                  return null;
+                return (
+                  <section
+                    key={g.id}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      if (drag.current?.row)
+                        reorder("items", drag.current.row, undefined, g.id);
+                      drag.current = null;
+                    }}
+                  >
+                    <div className="line group">
+                      <button
+                        onClick={() =>
+                          collapse(
+                            closed
+                              ? fold.filter((x) => x !== g.id)
+                              : [...fold, g.id],
+                          )
+                        }
+                      >
+                        {closed ? <ChevronRight /> : <ChevronDown />}
+                        <i style={{ background: g.color }} />
+                        {g.name}
+                        <em>{rows.length}</em>
+                      </button>
+                      <div className="push" />
+                      <button title="Add here" onClick={() => edit(null, g.id)}>
+                        <Plus />
+                      </button>
+                      {!board && (
+                        <button title="Edit category" onClick={() => setup(g)}>
+                          <Ellipsis />
+                        </button>
+                      )}
+                    </div>
+                    {!closed && (
+                      <div className={board ? "cards" : "scroll"}>
+                        {!board && (
+                          <div
+                            className="row head"
+                            style={{ gridTemplateColumns: grid }}
+                          >
+                            {cols.map((k) => (
+                              <div
+                                key={k}
+                                className={k === "title" ? "titleHead" : ""}
+                                draggable={true}
+                                onDragStart={() => (drag.current = { col: k })}
+                                onDragEnd={() => (drag.current = null)}
+                                onDrop={(e) => {
+                                  e.stopPropagation();
+                                  if (drag.current?.col)
+                                    reorder("order", drag.current.col, k);
+                                  drag.current = null;
+                                }}
+                              >
+                                {k === "title" && (
+                                  <input
+                                    type="checkbox"
+                                    aria-label="Select category"
+                                    checked={
+                                      !!rows.length &&
+                                      rows.every((r: any) =>
+                                        picked.includes(r.id),
+                                      )
+                                    }
+                                    onChange={(e) =>
+                                      pick(
+                                        e.target.checked
+                                          ? Array.from(
+                                              new Set([
+                                                ...picked,
+                                                ...rows.map((r: any) => r.id),
+                                              ]),
+                                            )
+                                          : picked.filter(
+                                              (i) =>
+                                                !rows.some(
+                                                  (r: any) => r.id === i,
+                                                ),
+                                            ),
+                                      )
+                                    }
+                                  />
+                                )}
+                                <button
+                                  onClick={() =>
+                                    open({
+                                      kind: "column",
+                                      key: k,
+                                      value: {
+                                        name: b.titles[k],
+                                        width: width(k),
+                                      },
+                                    })
+                                  }
+                                >
+                                  {b.titles[k]}
+                                </button>
+                                <span
+                                  className="size"
+                                  onPointerDown={(e) => {
+                                    e.preventDefault();
+                                    let x = e.clientX,
+                                      w = Math.round(
+                                        e.currentTarget.parentElement!.getBoundingClientRect()
+                                          .width,
+                                      ),
+                                      wide = w;
+                                    document.onpointermove = (m) => {
+                                      wide = Math.min(
+                                        900,
+                                        Math.max(
+                                          k === "title" ? 210 : 85,
+                                          w + m.clientX - x,
+                                        ),
+                                      );
+                                      resize({ [k]: wide });
+                                    };
+                                    document.onpointerup = () => {
+                                      document.onpointermove =
+                                        document.onpointerup = null;
+                                      update((n) => (n.sizes[k] = wide));
+                                      resize({});
+                                    };
+                                  }}
+                                />
+                              </div>
+                            ))}
+                            <button
+                              title="Add column"
+                              onClick={() => open({ kind: "column" })}
+                            >
+                              <Plus />
+                            </button>
+                          </div>
+                        )}
+                        {rows.map((r: any) => (
+                          <div
+                            key={r.id}
+                            className={board ? "card" : "row"}
+                            style={
+                              board
+                                ? {}
+                                : {
+                                    gridTemplateColumns: grid,
+                                    height: +(
+                                      heights[r.id] ||
+                                      r.height ||
+                                      b.height
+                                    ),
+                                  }
+                            }
+                            draggable
+                            onDragStart={() => (drag.current = { row: r.id })}
+                            onDragEnd={() => (drag.current = null)}
+                            onDrop={(e) => {
+                              e.stopPropagation();
+                              if (drag.current?.row)
+                                reorder("items", drag.current.row, r.id, g.id);
+                              drag.current = null;
+                            }}
+                          >
+                            {board ? (
+                              <button onClick={() => edit(r)}>
+                                <small>
+                                  {b.prefix}-{r.id} · {group(r.group).name}
+                                </small>
+                                <strong>{r.title}</strong>
+                                <span>
+                                  {levels[r.priority]} ·{" "}
+                                  {r.owner || "Unassigned"}
+                                </span>
+                              </button>
+                            ) : (
+                              <>
+                                {cols.map((k: string) =>
+                                  k === "title" ? (
+                                    <div key={k} className="name">
+                                      <GripVertical />
+                                      <input
+                                        aria-label={"Select " + r.title}
+                                        type="checkbox"
+                                        checked={picked.includes(r.id)}
+                                        onChange={() => toggle(r.id)}
+                                      />
+                                      <button onClick={() => edit(r)}>
+                                        {b.prefix}-{r.id}
+                                      </button>
+                                      <input
+                                        key={r.title}
+                                        aria-label="Edit name"
+                                        defaultValue={r.title}
+                                        onKeyDown={(e) => {
+                                          if (e.key === "Enter")
+                                            e.currentTarget.blur();
+                                        }}
+                                        onBlur={(e) => {
+                                          let title = e.target.value.trim();
+                                          if (title && title !== r.title)
+                                            change(r.id, { title });
+                                          else e.target.value = r.title;
+                                        }}
+                                      />
+                                      {r.repeat && <Repeat2 />}
+                                      {r.star && "★"}
+                                    </div>
+                                  ) : (
+                                    <div key={k} className="cell">
+                                      {k === "status" || k === "priority" ? (
+                                        <>
+                                          {k === "status" ? (
+                                            badge(r.status)
+                                          ) : (
+                                            <span
+                                              className={"level l" + r.priority}
+                                            >
+                                              <b /> {levels[r.priority]}
+                                            </span>
+                                          )}
+                                          <select
+                                            aria-label={b.titles[k]}
+                                            value={r[k]}
+                                            onChange={(e) =>
+                                              change(r.id, {
+                                                [k]: +e.target.value,
+                                              })
+                                            }
+                                          >
+                                            {(k === "status"
+                                              ? stages
+                                              : levels
+                                            ).map((s, i) => (
+                                              <option key={s} value={i}>
+                                                {s}
+                                              </option>
+                                            ))}
+                                          </select>
+                                        </>
+                                      ) : (
+                                        <button onClick={() => edit(r)}>
+                                          {k === "owner" && r.owner ? (
+                                            <>
+                                              <span
+                                                className={
+                                                  "avatar a" +
+                                                  (r.owner.charCodeAt(0) % 4)
+                                                }
+                                              >
+                                                {initials(r.owner)}
+                                              </span>
+                                              {r.owner}
+                                            </>
+                                          ) : k === "date" && r.date ? (
+                                            <>
+                                              <Calendar />
+                                              {fmt(r.date, short)}
+                                            </>
+                                          ) : k === "tags" && tags(r).length ? (
+                                            tags(r).map((t) => (
+                                              <span
+                                                key={t}
+                                                className={
+                                                  "tag a" + (t.length % 4)
+                                                }
+                                              >
+                                                {t}
+                                              </span>
+                                            ))
+                                          ) : (
+                                            r[k] || "—"
+                                          )}
+                                        </button>
+                                      )}
+                                    </div>
+                                  ),
+                                )}
+                                <span
+                                  className="rowGrip"
+                                  title="Drag to resize this row"
+                                  onPointerDown={(e) => {
+                                    e.preventDefault();
+                                    let y = e.clientY,
+                                      h = +(r.height || b.height),
+                                      height = h;
+                                    document.onpointermove = (m) => {
+                                      height = Math.min(
+                                        250,
+                                        Math.max(40, h + m.clientY - y),
+                                      );
+                                      stretch({ [r.id]: height });
+                                    };
+                                    document.onpointerup = () => {
+                                      document.onpointermove =
+                                        document.onpointerup = null;
+                                      change(r.id, { height });
+                                      stretch({});
+                                    };
+                                  }}
+                                />
+                                <button
+                                  title="Open details"
+                                  onClick={() => edit(r)}
+                                >
+                                  <Ellipsis />
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                );
+              })}
+            </div>
+            {!filtered.length && (
+              <div className="empty">
+                <CalendarDays />
+                <h3>
+                  {period
+                    ? "No work due this " + ["", "day", "week", "month"][period]
+                    : "No matching work"}
+                </h3>
+                <button
+                  className="border"
+                  onClick={() => {
+                    nav("All work");
+                    periodGo(0, today);
+                  }}
+                >
+                  Show all work
+                </button>
+              </div>
+            )}
+            {!board && (
+              <button className="add" onClick={() => setup()}>
+                <Plus />
+                Add category
+              </button>
+            )}
+          </article>
+        )}
+      </main>
+      <dialog ref={box} onCancel={() => open(null)}>
+        {dialog && (
+          <form onSubmit={submit}>
+            <div className="line">
+              <h2>
+                {kind === "item"
+                  ? v.id
+                    ? b.prefix + "-" + v.id
+                    : "New task"
+                  : kind === "group"
+                    ? v.id
+                      ? "Edit category"
+                      : "New category"
+                    : kind === "column"
+                      ? field
+                        ? "Edit column"
+                        : "New column"
+                      : kind === "layout"
+                        ? "Rows & columns"
+                        : kind === "filter"
+                          ? "Filter work"
+                          : kind === "settings"
+                            ? "Workspace settings"
+                            : kind === "sync"
+                              ? sync
+                              : "Edit selection"}
+              </h2>
+              <div className="push" />
+              <button type="button" onClick={() => open(null)}>
+                <X />
+              </button>
+            </div>
+            {kind === "item" && (
+              <>
+                {input("Name", "title", "text", true)}
+                <div className="pair">
+                  {select("Type", "type", [
+                    ["Ticket", "Ticket"],
+                    ["Task", "Task"],
+                  ])}
+                  {select("Category", "group", [
+                    ["auto", "Auto by keyword"],
+                    ...choices,
+                  ])}
+                </div>
+                {v.group === "auto" && (
+                  <small>
+                    Destination · {automatic(v.title).name} (first category if
+                    unmatched)
+                  </small>
+                )}
+                <div className="pair">
+                  {input("Subcategory", "sub")}
+                  {input("Labels, comma separated", "tags")}
+                </div>
+                <div className="pair">
+                  {select("Status", "status", stages)}
+                  {select("Priority", "priority", levels)}
+                </div>
+                <div className="pair">
+                  {input("Assignee", "owner")}
+                  {input("Due date", "date", "date", !!v.repeat)}
+                </div>
+                <div className="pair">
+                  {input("Start time", "time", "time")}
+                  {input("Minutes", "minutes", "number")}
+                </div>
+                <div className="pair">
+                  {select("Repeat", "repeat", [
+                    ["", "Never"],
+                    ...periods.slice(1).map((p) => [p, p]),
+                  ])}
+                  <label>
+                    Row height · {v.height || b.height}px
+                    <input
+                      type="range"
+                      min="40"
+                      max="250"
+                      value={v.height || b.height}
+                      onChange={(e) => patch("height", +e.target.value)}
+                    />
+                  </label>
+                </div>
+                {v.repeat && (
+                  <small>
+                    Mark this item done to create the next occurrence from its
+                    due date.
+                  </small>
+                )}
+                {b.fields
+                  .filter((x: string) => x.startsWith("custom"))
+                  .map((k: string) => input(b.titles[k], k))}
+                <label>
+                  Notes
+                  <textarea
+                    value={v.notes || ""}
+                    onChange={(e) => patch("notes", e.target.value)}
+                  />
+                </label>
+                <div className="pair">
+                  <button type="button" onClick={() => patch("star", !v.star)}>
+                    <Star />
+                    {v.star ? "Unstar" : "Star"}
+                  </button>
+                  {v.id && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        change(v.id, { archived: !v.archived });
+                        open(null);
+                      }}
+                    >
+                      <Archive />
+                      {v.archived ? "Restore" : "Archive"}
+                    </button>
+                  )}
+                </div>
+                {v.id &&
+                  arrows(
+                    "items",
+                    filtered
+                      .filter((r: any) => r.group === v.group)
+                      .map((r: any) => r.id),
+                    v.id,
+                  )}
+              </>
+            )}
+            {kind === "group" && (
+              <>
+                {input("Category name", "name", "text", true)}
+                {input("Auto-file keywords, comma separated", "keywords")}
+                {input("Labels inherited by every item", "tags")}
+                {input("Color", "color", "color")}
+                {v.id &&
+                  b.groups.length > 1 &&
+                  !b.items.some((r: any) => r.group === v.id) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        update(
+                          (n) =>
+                            (n.groups = n.groups.filter(
+                              (g: any) => g.id !== v.id,
+                            )),
+                        );
+                        nav("All work");
+                        open(null);
+                      }}
+                    >
+                      Remove empty category
+                    </button>
+                  )}
+              </>
+            )}
+            {kind === "layout" && (
+              <>
+                <label>
+                  Default row height · {v.height}px
+                  <input
+                    type="range"
+                    min="40"
+                    max="160"
+                    value={v.height}
+                    onChange={(e) => patch("height", +e.target.value)}
+                  />
+                </label>
+                <strong>Visible columns</strong>
+                <div className="options">
+                  {sequence.map((k) => (
+                    <label key={k}>
+                      <input
+                        type="checkbox"
+                        disabled={k === "title"}
+                        checked={!v.hidden.includes(k)}
+                        onChange={(e) =>
+                          patch(
+                            "hidden",
+                            e.target.checked
+                              ? v.hidden.filter((s: string) => s !== k)
+                              : [...v.hidden, k],
+                          )
+                        }
+                      />
+                      {b.titles[k]}
+                    </label>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className="border"
+                  onClick={() => open({ kind: "column" })}
+                >
+                  <Plus />
+                  New column
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    open({
+                      kind: "layout",
+                      value: { hidden: [], height: 54, reset: true },
+                    })
+                  }
+                >
+                  {v.reset ? "Save to apply reset" : "Reset order and sizes"}
+                </button>
+              </>
+            )}
+            {kind === "settings" && (
+              <>
+                {input("Workspace name", "name", "text", true)}
+                {input("Ticket prefix", "prefix", "text", true)}
+                {select("Row spacing", "height", [
+                  [42, "Compact"],
+                  [54, "Standard"],
+                  [70, "Spacious"],
+                ])}
+                <p>
+                  Drag rows and columns to reorder them. Drag column edges to
+                  resize. On mobile, open a ticket ID or column heading to move
+                  it.
+                </p>
+                {!!b.recovered?.length && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      update((n) => {
+                        for (const g of n.legacyGroups)
+                          if (!n.groups.some((x: any) => x.id === g.id))
+                            n.groups.push(g);
+                        n.items.push(...n.recovered);
+                        n.recovered = [];
+                      });
+                      open(null);
+                    }}
+                  >
+                    Restore hidden starter rows ({b.recovered.length})
+                  </button>
+                )}
+              </>
+            )}
+            {kind === "column" && (
+              <>
+                {input("Column title", "name", "text", true)}
+                {(!field || field.startsWith("custom")) &&
+                  select(
+                    "Daily format",
+                    "format",
+                    [
+                      "text",
+                      "number",
+                      "checkbox",
+                      "time",
+                      "date",
+                      "url",
+                      "progress",
+                    ].map((x) => [x, x]),
+                  )}
+                <label>
+                  Width · {v.width || 140}px
+                  <input
+                    type="range"
+                    min={field === "title" ? 210 : 85}
+                    max={900}
+                    value={v.width || 140}
+                    onChange={(e) => patch("width", +e.target.value)}
+                  />
+                </label>
+                {field && arrows("order", sequence, field)}
+                {field?.startsWith("custom") && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      update(
+                        (n) =>
+                          (n.fields = n.fields.filter(
+                            (k: string) => k !== field,
+                          )),
+                      );
+                      open(null);
+                    }}
+                  >
+                    Remove column
+                  </button>
+                )}
+              </>
+            )}
+            {(kind === "filter" || kind === "bulk") && (
+              <>
+                {select("Status", "status", [
+                  ["", kind === "bulk" ? "Keep" : "Any"],
+                  ...stages.map((s, i) => [i, s]),
+                ])}
+                {select("Priority", "priority", [
+                  ["", kind === "bulk" ? "Keep" : "Any"],
+                  ...levels.map((s, i) => [i, s]),
+                ])}
+                {kind === "bulk" ? (
+                  select("Category", "group", [["", "Keep"], ...choices])
+                ) : (
+                  <>
+                    {select("Type", "type", [
+                      ["", "Any"],
+                      ["Ticket", "Ticket"],
+                      ["Task", "Task"],
+                    ])}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        F({});
+                        open(null);
+                      }}
+                    >
+                      Clear filters
+                    </button>
+                  </>
+                )}
+              </>
+            )}
+            {kind === "sync" ? (
+              <>
+                <p>
+                  {connected.current
+                    ? "Your private workspace saves to its own database."
+                    : "This browser holds your draft. Export a CSV before changing devices."}
+                </p>
+                {!connected.current && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      let remote;
+                      try {
+                        remote = await readBoard(owner);
+                      } catch {
+                        report("This device only");
+                        open(null);
+                        return;
+                      }
+                      if (
+                        remote.board &&
+                        !confirm(
+                          "Replace the cloud copy with this device draft?",
+                        )
+                      )
+                        return;
+                      version.current = remote.version;
+                      connected.current = true;
+                      save(current.current);
+                      open(null);
+                    }}
+                  >
+                    Retry cloud save
+                  </button>
+                )}
+                <button type="button" onClick={logout}>
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <button className="primary">
+                <Check />
+                {kind === "item" && !v.id ? "Create" : "Save"}
+              </button>
+            )}
+          </form>
+        )}
+      </dialog>
+    </div>
+  );
+}

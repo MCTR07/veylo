@@ -2,7 +2,7 @@
 
 Veylo task planner with Supabase authentication
 
-This independent Vite build uses the Veylo planner interface and a dedicated Supabase backend. It does not access the private hosted edition, import its records or require any existing repository. New accounts see sample data that can be cleared from workspace settings.
+This independent Vite build uses the Veylo planner interface and a dedicated Supabase backend. It does not access the private hosted edition, import its records or require any existing repository. V4 opens on an empty daily planner with a skippable tour. Matching legacy sample rows are moved out of the active board on load. Workspace settings can restore them. Rows changed only by date may also match, so the originals are retained. No bulk database changes are required.
 
 ## Development
 
@@ -17,3 +17,9 @@ Enable Google in Supabase with the dedicated OAuth client and configure its auth
 ## Release checks
 
 Before production, verify signup, email confirmation, login, reset, provider return paths, logout, account switching and cloud reloads in two browsers. Use the Vite preset and set the two VITE_ variables for builds. The previous private site remains separate. Local drafts are keyed by user and retained after sync failures. On shared devices sign out and clear browser data after confirming sync.
+
+## V4 daily workflow
+
+Use the # selector to trade two ranks within a day. Range starts with five days and supports an inclusive end date up to 366 days. Tools saves date selections, adds optional template columns, moves unfinished tasks and exports a CSV. The calendar and message shortcuts open drafts and do not perform background synchronization. Never share private tasks without checking the selected dates. Large selections may exceed destination URL limits.
+
+Use Node 24 for the test runner's native TypeScript support.
