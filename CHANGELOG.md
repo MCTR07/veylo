@@ -17,3 +17,9 @@ Based on V4 (28127f7). The v4 branch is the rollback reference.
 ## Profession workspaces
 
 Profile previews profession-specific navigation and editable category suggestions. Suggestions require an explicit save and never reclassify existing work. The IT workspace pins Tickets with open, critical, unassigned and resolved filters. Done tickets count as resolved. Other professions retain access to existing tickets. New daily tasks use the profession's suggested space unless explicitly overridden. Run the browser suite again with ROLE_TEST=1 to exercise this flow.
+
+## 4.2 · Responsive workspaces
+
+- Added profession shortcuts, suggested categories and a dedicated IT ticket queue. Sign-in and sign-up now require an explicit terms checkbox for email and Google.
+- The planner listens for viewport changes and preserves the user's separate card and spreadsheet preferences. Wide landscape phones use compact navigation. Narrow controls wrap, form fields have larger text, and dialogs fit the dynamic viewport.
+- Replaced the tilted sample task styling with a flat editable form. No database migration is needed.

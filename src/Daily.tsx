@@ -178,7 +178,20 @@ export default function Daily({
 }: any) {
   const limit = b.budget ?? budgetFor(b.profile),
     budget = (v: number) => update((n: Row) => (n.budget = v));
-  const small = matchMedia("(max-width:820px)").matches;
+  const [small, setSmall] = useState(
+    () =>
+      matchMedia("(max-width:820px), (max-width:1024px) and (max-height:500px)")
+        .matches,
+  );
+  useEffect(() => {
+    const media = matchMedia(
+      "(max-width:820px), (max-width:1024px) and (max-height:500px)",
+    );
+    const resize = () => setSmall(media.matches);
+    media.addEventListener("change", resize);
+    resize();
+    return () => media.removeEventListener("change", resize);
+  }, []);
   const cards = small ? (b.phoneCards ?? true) : (b.desktopCards ?? false);
   const { duration, setDuration, focus, pin, left, tick, stop, run } = timer;
   const [held, hold] = useState(0);

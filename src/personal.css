@@ -281,7 +281,7 @@
     padding: 20px;
   }
 }
-@media (max-width: 820px) {
+@media (max-width: 820px), (max-width: 1024px) and (max-height: 500px) {
   .shell main {
     padding-bottom: calc(84px + env(safe-area-inset-bottom));
   }
@@ -434,7 +434,7 @@
   border-radius: 50%;
   margin-right: 8px;
 }
-@media (max-width: 820px) {
+@media (max-width: 820px), (max-width: 1024px) and (max-height: 500px) {
   .shell .daily .mast {
     padding: 16px;
     flex-wrap: nowrap;
@@ -534,7 +534,7 @@
   color: var(--muted);
   text-align: center;
 }
-@media (max-width: 820px) {
+@media (max-width: 820px), (max-width: 1024px) and (max-height: 500px) {
   .shell .suggestions button {
     min-height: 44px;
   }
@@ -545,4 +545,161 @@
 .shell .hero .ring strong {
   background: var(--sea);
   color: var(--coal);
+}
+/* Home uses a real form, independent of the former splash illustration. */
+.personal .sample {
+  transform: none;
+  width: 100%;
+  box-shadow: none;
+  border: none;
+}
+.shell .daily .cal {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.shell .daily .cal button {
+  min-width: 0;
+}
+.shell dialog {
+  max-height: 92dvh;
+  overscroll-behavior: contain;
+}
+@media (max-width: 820px), (max-width: 1024px) and (max-height: 500px) {
+  html {
+    scroll-padding-bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+  .shell input:not([type="checkbox"]):not([type="range"]),
+  .shell select,
+  .shell textarea {
+    font-size: 16px;
+  }
+  .shell .personal .sample input {
+    font-size: 18px;
+  }
+  .shell .daily .dates input {
+    max-width: 148px;
+  }
+  .shell .card41 .line select {
+    min-width: 48px;
+  }
+  .shell .card41 .strip select {
+    max-width: 100%;
+  }
+  .shell .daily .daytitle strong {
+    overflow-wrap: anywhere;
+  }
+  .shell .daily .tabs {
+    scroll-snap-type: x proximity;
+  }
+  .shell .daily .tabs button,
+  .shell .kanban section {
+    scroll-snap-align: start;
+  }
+  .shell .kanban {
+    scroll-snap-type: x proximity;
+  }
+  .shell aside {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  .shell .dock button {
+    min-width: 0;
+  }
+  .shell .dock button:nth-child(3) {
+    white-space: normal;
+  }
+}
+@media (max-width: 359px) {
+  .shell .periods {
+    grid-template-columns: 1fr 1fr;
+  }
+  .shell .personal .greet h1 {
+    font-size: 33px;
+  }
+  .shell .daily .cal {
+    gap: 2px;
+  }
+  .shell .daily .cal button {
+    padding-inline: 0;
+  }
+  .shell .personal .shortcuts button {
+    font-size: 11px;
+  }
+  .shell .daily .daytitle {
+    padding: 8px;
+  }
+  .shell .dayblock {
+    padding-inline: 5px;
+  }
+  .shell .cards41 {
+    padding-inline: 3px;
+  }
+  .shell .dock button {
+    font-size: 10px;
+  }
+  .auth .extras {
+    flex-wrap: wrap;
+  }
+}
+@media (max-height: 500px) and (max-width: 1024px) {
+  .shell aside {
+    display: none;
+  }
+  .shell.toggle aside {
+    display: flex;
+    box-shadow: 0 0 0 100vw #191c2266;
+  }
+  .shell .phone {
+    display: flex;
+  }
+  .shell main {
+    margin-left: 0;
+    padding-bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+  .shell .dock {
+    padding-top: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .shell .dock button {
+    flex-direction: row;
+    gap: 5px;
+  }
+  .shell .dock button:nth-child(3) svg {
+    width: 26px;
+    height: 26px;
+    margin: 0;
+    padding: 4px;
+  }
+  .shell header {
+    height: 44px;
+  }
+  .shell .daily .mast {
+    padding: 10px 18px;
+  }
+  .shell .daily .mast small,
+  .shell .daily .mast .dial {
+    display: none;
+  }
+  .shell .daily .mast h1 {
+    display: inline-block;
+    font-size: 24px;
+    margin-right: 20px;
+  }
+  .shell .daily .tabs button {
+    flex-direction: row;
+    min-height: 44px;
+  }
+  .shell .daily .dates {
+    margin-block: 6px;
+  }
+  .auth .splash {
+    display: none;
+  }
+  .auth {
+    display: block;
+  }
+  .auth .entry {
+    padding: 16px;
+  }
+  .auth form {
+    gap: 12px;
+  }
 }
