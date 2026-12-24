@@ -60,3 +60,10 @@ test("example cannot enter statistics or return on its own", () => {
   );
   assert.equal(initBoard(legacy).example, false);
 });
+import { attempts, expired, idleLimit } from "../src/limits.ts";
+test("cooldown and idle expiry boundaries", () => {
+  assert.deepEqual(attempts("[1,2,3,4,5,6]", 900001), [2, 3, 4, 5, 6]);
+  assert.deepEqual(attempts("invalid", 900001), []);
+  assert.equal(expired("1", idleLimit), false);
+  assert.equal(expired("1", idleLimit + 1), true);
+});

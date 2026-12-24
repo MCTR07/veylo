@@ -1,27 +1,88 @@
-import {createClient} from '@supabase/supabase-js'
-const url=import.meta.env.VITE_SUPABASE_URL
-const key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
-const isReady=/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url)&&key?.startsWith('sb_publishable_')
-export async function hasGoogle(){
- if(!db)return false
- const response=await fetch(url+'/auth/v1/settings',{headers:{apikey:key},cache:'no-store'})
- return response.ok&&(await response.json()).external?.google===true
+import { createClient } from "@supabase/supabase-js";
+import { expired } from "./limits";
+const url = import.meta.env.VITE_SUPABASE_URL;
+const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const isReady =
+  /^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url) &&
+  key?.startsWith("sb_publishable_");
+export async function hasGoogle() {
+  if (!db) return false;
+  const response = await fetch(url + "/auth/v1/settings", {
+    headers: { apikey: key },
+    cache: "no-store",
+  });
+  return response.ok && (await response.json()).external?.google === true;
 }
-const store=()=>localStorage.veyloRemember==='yes'?localStorage:sessionStorage
-const storage={
- getItem:(k:string)=>(k.endsWith("code-verifier")?localStorage:store()).getItem(k),
- setItem:(k:string,v:string)=>{(k.endsWith("code-verifier")?localStorage:store()).setItem(k,v)},
- removeItem:(k:string)=>{sessionStorage.removeItem(k);localStorage.removeItem(k)}
+const store = () =>
+  localStorage.veyloRemember === "yes" ? localStorage : sessionStorage;
+const storage = {
+  getItem: (k: string) => {
+    if (k.endsWith("code-verifier")) return localStorage.getItem(k);
+    const raw = store().getItem(k);
+    if (raw && k.endsWith("-auth-token")) {
+      try {
+        const id = JSON.parse(raw)?.user?.id;
+        if (
+          id &&
+          expired(localStorage.getItem("veylo.active." + id), Date.now())
+        ) {
+          store().removeItem(k);
+          localStorage.removeItem("veylo.active." + id);
+          return null;
+        }
+      } catch {
+        return null;
+      }
+    }
+    return raw;
+  },
+  setItem: (k: string, v: string) => {
+    (k.endsWith("code-verifier") ? localStorage : store()).setItem(k, v);
+  },
+  removeItem: (k: string) => {
+    if (k.endsWith("-auth-token")) {
+      try {
+        const id = JSON.parse(store().getItem(k) || "{}")?.user?.id;
+        if (id) localStorage.removeItem("veylo.active." + id);
+      } catch {}
+    }
+    sessionStorage.removeItem(k);
+    localStorage.removeItem(k);
+  },
+};
+export const db = isReady
+  ? createClient(url, key, {
+      auth: {
+        storage,
+        flowType: "pkce",
+        persistSession: true,
+        detectSessionInUrl: true,
+        autoRefreshToken: true,
+      },
+    })
+  : null;
+export async function readBoard(owner: string) {
+  const { data, error } = await db!
+    .from("veylo_workspaces")
+    .select("board,revision")
+    .eq("owner", owner)
+    .maybeSingle();
+  if (error) throw error;
+  return { board: data?.board, version: data?.revision || 0 };
 }
-export const db=isReady?createClient(url,key,{auth:{storage,flowType:'pkce',persistSession:true,detectSessionInUrl:true,autoRefreshToken:true}}):null
-export async function readBoard(owner:string){
- const {data,error}=await db!.from('veylo_workspaces').select('board,revision').eq('owner',owner).maybeSingle()
- if(error)throw error
- return {board:data?.board,version:data?.revision||0}
-}
-export async function writeBoard(owner:string,board:unknown,revision:number){
- const table=db!.from('veylo_workspaces')
- const request=revision?table.update({board,revision:revision+1}).eq('owner',owner).eq('revision',revision):table.insert({board})
- const {data,error}=await request.select('owner,revision').single()
- if(error||data.owner!==owner||data.revision!==revision+1)throw error||Error('Write conflict')
+export async function writeBoard(
+  owner: string,
+  board: unknown,
+  revision: number,
+) {
+  const table = db!.from("veylo_workspaces");
+  const request = revision
+    ? table
+        .update({ board, revision: revision + 1 })
+        .eq("owner", owner)
+        .eq("revision", revision)
+    : table.insert({ board });
+  const { data, error } = await request.select("owner,revision").single();
+  if (error || data.owner !== owner || data.revision !== revision + 1)
+    throw error || Error("Write conflict");
 }

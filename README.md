@@ -33,3 +33,5 @@ The optional self-delete migration requires production authorization. It is inst
 Run npm test and npm run build. To run tests/browser.py, install Python Playwright and Chromium. Serve dist on localhost:3178. Set CHROMIUM to the executable, optionally AXE to axe.min.js. The script uses mocked Supabase routes. It is separate from live credential tests. Complete Google and email callbacks with a test identity before relying on those flows.
 
 The PWA caches only the generic offline document. The timer runs while the app is open. Reminders appear on Home. Calendar and Outlook links prepare events. Mail, Teams and WhatsApp links prepare drafts. Drive is a shortcut. Excel uses UTF-8 CSV. PDF uses browser printing. No provider sync is implied.
+
+See [launch security checks](SECURITY-CHECKLIST.md) for V4.1 guard migration, authentication requirements and recovery procedures. Apply migrations in timestamp order for a new project.

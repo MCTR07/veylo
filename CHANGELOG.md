@@ -7,3 +7,9 @@ Based on V4 (28127f7). The v4 branch is the rollback reference.
 - Preserved the existing owner-scoped JSON workspace and revision checks. No record backfill. Reset copied subtasks, batch yesterday’s copy, and keep example dismissal outside undo.
 - Added install metadata, a network-only app with a generic offline fallback, security headers and data export. Updated Vite to 8.4.6.
 - Self-deletion requires explicit approval of the separate SQL migration and fresh authentication. Third-party tools remain external links and drafts.
+
+## 4.1 launch hardening
+
+- Require verified active sessions for workspace access. Validate writes, revisions and avatar data on the server.
+- Added browser cooldowns, optional Turnstile, safer error messages, idle timeout and response headers.
+- Added weekly dependency checks, credential scanning and an isolated workspace recovery drill.

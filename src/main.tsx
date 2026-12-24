@@ -1,3 +1,5 @@
+import Challenge, { siteKey } from "./Challenge";
+import { attempts, idleLimit } from "./limits";
 import { createRoot } from "react-dom/client";
 import { useState, useEffect, lazy, Suspense } from "react";
 import type { User } from "@supabase/supabase-js";
@@ -25,6 +27,8 @@ const modes = {
   reset: "Choose a new password",
 };
 function Auth() {
+  const [proof, token] = useState(""),
+    [nonce, advance] = useState(0);
   const [googleEnabled, google] = useState(false);
   const [mode, setMode] = useState<Mode>("login"),
     [user, setUser] = useState<User | null>(null),
@@ -36,6 +40,8 @@ function Auth() {
   const [email, setEmail] = useState(""),
     [password, pass] = useState("");
   function change(next: Mode) {
+    token("");
+    advance((n) => n + 1);
     pass("");
     reveal(false);
     notify("");
@@ -62,6 +68,15 @@ function Auth() {
         sessionStorage.removeItem("veyloReset");
         change("login");
       }
+      if (
+        session &&
+        event === "SIGNED_IN" &&
+        !localStorage.getItem("veylo.active." + session.user.id)
+      )
+        localStorage.setItem(
+          "veylo.active." + session.user.id,
+          String(Date.now()),
+        );
       setUser(session?.user || null);
       load(false);
       if (
@@ -75,8 +90,47 @@ function Auth() {
     });
     return () => data.subscription.unsubscribe();
   }, []);
+  useEffect(() => {
+    if (!user) return;
+    const key = "veylo.active." + user.id;
+    let last = Number(localStorage.getItem(key)) || Date.now();
+    const activity = (event?: Event) => {
+      const now = Date.now();
+      last = Math.max(last, Number(localStorage.getItem(key)) || 0);
+      if (now - last >= idleLimit) {
+        db?.auth.signOut({ scope: "local" }).catch(() => {});
+        return;
+      }
+      if (event && now - last > 30000) {
+        last = now;
+        localStorage.setItem(key, String(now));
+      }
+    };
+    if (!localStorage.getItem(key)) localStorage.setItem(key, String(last));
+    const id = setInterval(activity, 60000);
+    const events = ["pointerdown", "keydown", "focus"];
+    events.forEach((k) => window.addEventListener(k, activity));
+    return () => {
+      clearInterval(id);
+      events.forEach((k) => window.removeEventListener(k, activity));
+    };
+  }, [user?.id]);
   async function submit(google = false) {
     if (!db || busy) return;
+    if (!google && mode !== "reset") {
+      const now = Date.now(),
+        k = "veylo.attempts." + mode;
+      const recent = attempts(localStorage.getItem(k), now);
+      if (recent.length >= 5) {
+        notify(
+          "Please wait " +
+            Math.ceil((recent[0] + 900000 - now) / 60000) +
+            " minutes before trying again.",
+        );
+        return;
+      }
+      localStorage.setItem(k, JSON.stringify([...recent, now]));
+    }
     wait(true);
     notify("");
     try {
@@ -93,13 +147,19 @@ function Auth() {
         const { error } = await db.auth.signInWithPassword({
           email: email.trim(),
           password,
+          options: { captchaToken: proof || undefined },
         });
         if (error) throw error;
+        localStorage.removeItem("veylo.attempts.login");
+        pass("");
       } else if (mode === "signup") {
         const { data, error } = await db.auth.signUp({
           email: email.trim(),
           password,
-          options: { emailRedirectTo: redirectTo },
+          options: {
+            emailRedirectTo: redirectTo,
+            captchaToken: proof || undefined,
+          },
         });
         if (error) throw error;
         if (!data.session) {
@@ -111,6 +171,7 @@ function Auth() {
       } else if (mode === "forgot") {
         const { error } = await db.auth.resetPasswordForEmail(email.trim(), {
           redirectTo: redirectTo + "?flow=reset",
+          captchaToken: proof || undefined,
         });
         if (error) throw error;
         notify(
@@ -120,12 +181,25 @@ function Auth() {
         const { error } = await db.auth.updateUser({ password });
         if (error) throw error;
         sessionStorage.removeItem("veyloReset");
+        const result = await db.auth.signOut({ scope: "global" });
         history.replaceState(null, "", "/");
+        if (result.error) {
+          notify("Password updated. Sign out of other devices in Profile.");
+          return;
+        }
         change("login");
       }
     } catch (err: any) {
-      notify(err.message || "Unable to connect. Try again.");
+      notify(
+        err?.status === 429
+          ? "Too many attempts. Please wait before retrying."
+          : mode === "login"
+            ? "Sign-in failed. Check your details and email confirmation."
+            : "Could not complete this request. Check the details and try again.",
+      );
     } finally {
+      token("");
+      advance((n) => n + 1);
       wait(false);
     }
   }
@@ -199,7 +273,8 @@ function Auth() {
               <span className="secret">
                 <input
                   required
-                  minLength={mode === "login" ? 1 : 8}
+                  maxLength={256}
+                  minLength={mode === "login" ? 1 : 12}
                   autoComplete={
                     mode === "login" ? "current-password" : "new-password"
                   }
@@ -209,7 +284,7 @@ function Auth() {
                   placeholder={
                     mode === "login"
                       ? "Enter password"
-                      : "At least 8 characters"
+                      : "At least 12 characters"
                   }
                 />
                 <button
@@ -252,7 +327,13 @@ function Auth() {
             </p>
           )}
           {message && <p role="status">{message}</p>}
-          <button className="continue" disabled={!db || busy}>
+          {siteKey && mode !== "reset" && (
+            <Challenge key={mode + nonce} token={token} />
+          )}
+          <button
+            className="continue"
+            disabled={!db || busy || !!(siteKey && mode !== "reset" && !proof)}
+          >
             {busy
               ? "Working…"
               : {
