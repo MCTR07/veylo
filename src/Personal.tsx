@@ -1,3 +1,4 @@
+import { workspace, professions } from "./workspace";
 import { useState } from "react";
 import {
   ArrowRight,
@@ -218,13 +219,7 @@ export function Profile({
               "55+",
             ])}
             {field("birthday", "Birthday", "date")}
-            {field("profession", "Profession", [
-              "Student",
-              "IT employee",
-              "Freelancer",
-              "Professional",
-              "Other",
-            ])}
+            {field("profession", "Profession", professions)}
             {field("purpose", "Main purpose", [
               "Study",
               "Work",
@@ -234,6 +229,25 @@ export function Profile({
             {field("start", "Work starts", "time")}
             {field("end", "Work ends", "time")}
           </div>
+          {p.profession && (
+            <div className="rolePreview" aria-live="polite">
+              <strong>{workspace(p.profession).heading}</strong>
+              <p>
+                {p.profession === "IT employee" ? "Tickets · " : ""}
+                {workspace(p.profession).shortcut} · Tasks
+              </p>
+              <p>
+                Suggested categories ·{" "}
+                {workspace(p.profession)
+                  .categories.map(([name]) => name)
+                  .join(", ")}
+              </p>
+              <small>
+                Saving changes your shortcuts. Your existing work stays in
+                place.
+              </small>
+            </div>
+          )}
           <p>Working days</p>
           <div className="days41">
             {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d, i) => (
@@ -620,6 +634,7 @@ export function Home({
                       priority: 2,
                       status: 0,
                       type: "Task",
+                      space: workspace(b.profile?.profession).space,
                       owner: "Me",
                       date: today,
                     });

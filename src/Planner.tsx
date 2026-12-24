@@ -1,3 +1,5 @@
+import { workspace, ticketMatches, queues, type Queue } from "./workspace";
+import { GraduationCap, BriefcaseBusiness } from "lucide-react";
 import { defaults, initBoard as prepare } from "./dailyModel";
 import { Home, Profile } from "./Personal";
 import { House, UserRound, Timer } from "lucide-react";
@@ -156,7 +158,24 @@ export default function Planner({
     view(v);
     nav("Daily planner");
   }
+  const role = workspace(b.profile?.profession);
+  const it = b.profile?.profession === "IT employee";
+  const ticketPage = page === "Tickets";
+  const [queue, setQueue] = useState<Queue>("All tickets");
+  const suggested = role.categories.filter(
+    ([name]) =>
+      !b.groups.some(
+        (g: any) =>
+          g.template === name ||
+          g.name.trim().toLowerCase() === name.toLowerCase(),
+      ),
+  );
+  const pageName = page === role.space ? role.shortcut : page;
   function quick() {
+    if (ticketPage) {
+      edit();
+      return;
+    }
     edit({
       title: "",
       date: page === "Daily planner" ? anchor : today,
@@ -165,7 +184,7 @@ export default function Planner({
       status: 0,
       group: "auto",
       owner: "Me",
-      space: ["Personal", "Work", "College"].includes(page) ? page : "Personal",
+      space: ["Personal", "Work", "College"].includes(page) ? page : role.space,
     });
   }
   useEffect(() => {
@@ -367,6 +386,8 @@ export default function Planner({
   }
   function nav(p: string) {
     go(p);
+    setQueue("All tickets");
+    if (p === "Tickets" || p === "Tasks") periodSet(0);
     window.scrollTo(0, 0);
     search("");
     F({});
@@ -390,13 +411,15 @@ export default function Planner({
         (r.space || "Personal") === page) &&
       (page === "Starred"
         ? r.star
-        : page === "Tasks"
-          ? r.type === "Task"
-          : page === "Assigned to me"
-            ? r.owner === "Me"
-            : group(page)
-              ? r.group === page
-              : true) &&
+        : ticketPage
+          ? ticketMatches(r, queue)
+          : page === "Tasks"
+            ? r.type === "Task"
+            : page === "Assigned to me"
+              ? r.owner === "Me"
+              : group(page)
+                ? r.group === page
+                : true) &&
       [
         r.title,
         r.sub,
@@ -439,8 +462,10 @@ export default function Planner({
         date: period || page === "Daily planner" ? anchor : today,
         space: ["Personal", "College", "Work"].includes(page)
           ? page
-          : "Personal",
-        type: page === "Tasks" || page === "Daily planner" ? "Task" : "Ticket",
+          : ticketPage
+            ? "Work"
+            : role.space,
+        type: ticketPage ? "Ticket" : "Task",
         group: !board && g ? g : group(page) ? page : "auto",
         priority: 2,
         status: board && g ? +g : 0,
@@ -602,7 +627,13 @@ export default function Planner({
             page,
           )
         )
-          nav("All work");
+          nav(
+            item.type === "Ticket"
+              ? "Tickets"
+              : page === "Tasks"
+                ? "Tasks"
+                : "All work",
+          );
         if (period) periodGo(item.date ? period : 0, item.date || today);
       }
     }
@@ -740,15 +771,28 @@ export default function Planner({
             <X />
           </button>
         </div>
-        <small>Workspace</small>
+        <small>{role.heading}</small>
         {[
           ["Home", House],
+          ...(it ? [["Tickets", Tickets]] : []),
           ["Daily planner", LayoutList],
+          [
+            role.space,
+            role.space === "College"
+              ? GraduationCap
+              : role.space === "Work"
+                ? BriefcaseBusiness
+                : Folder,
+          ],
           ["Calendar", CalendarDays],
           ["Focus", Timer],
           ["All work", Layers3],
           ["Assigned to me", Inbox],
           ["Tasks", SquareCheckBig],
+          ...(!it &&
+          b.items.some((r: any) => r.type === "Ticket" && !r.archived)
+            ? [["Tickets", Tickets]]
+            : []),
           ["Starred", Star],
           ["Archive", Archive],
         ].map(([label, Icon]: any) => (
@@ -764,7 +808,12 @@ export default function Planner({
             }
           >
             <Icon />
-            {label}
+            {label === role.space ? role.shortcut : label}
+            {label === "Tickets" && (
+              <b aria-hidden="true" title="Open tickets">
+                {b.items.filter((r: any) => ticketMatches(r, "Open")).length}
+              </b>
+            )}
             {label === "All work" && (
               <b>{b.items.filter((r: any) => !r.archived).length}</b>
             )}
@@ -790,6 +839,32 @@ export default function Planner({
             </button>
           </div>
         ))}
+        {suggested.length > 0 && (
+          <details
+            className="suggestions"
+            key={role.heading}
+            open={b.groups.length < 5 || undefined}
+          >
+            <summary>Suggested categories</summary>
+            {suggested.map(([name, keywords], i) => (
+              <button
+                key={name}
+                onClick={() =>
+                  setup({
+                    template: name,
+                    name,
+                    keywords,
+                    color: tones[(i + 1) % tones.length],
+                    tags: "",
+                  })
+                }
+              >
+                <Plus />
+                {name}
+              </button>
+            ))}
+          </details>
+        )}
         <div className="bottom">
           <button
             onClick={() => {
@@ -863,7 +938,7 @@ export default function Planner({
           </button>
           <span>{b.name}</span>
           <ChevronRight />
-          <strong>{group(page)?.name || page}</strong>
+          <strong>{group(page)?.name || pageName}</strong>
           <div className="push" />
           <button
             title="Storage details"
@@ -962,7 +1037,7 @@ export default function Planner({
                 <h1>
                   {page === "All work"
                     ? "Task planner"
-                    : group(page)?.name || page}
+                    : group(page)?.name || pageName}
                 </h1>
                 <div className="datebar">
                   {period > 0 && (
@@ -1003,7 +1078,7 @@ export default function Planner({
                   className="ring"
                   style={{
                     background:
-                      "conic-gradient(#97f3cc " +
+                      "conic-gradient(#191c22 " +
                       (done / (filtered.length || 1)) * 360 +
                       "deg,#ffffff38 0deg)",
                   }}
@@ -1048,9 +1123,30 @@ export default function Planner({
                 onClick={() => edit()}
               >
                 <Plus />
-                New task
+                {ticketPage ? "New ticket" : "New task"}
               </button>
             </div>
+            {ticketPage && (
+              <div
+                className="ticketQueues"
+                role="group"
+                aria-label="Ticket queues"
+              >
+                {queues.map((key) => (
+                  <button
+                    key={key}
+                    aria-pressed={queue === key}
+                    onClick={() => {
+                      setQueue(key);
+                      pick([]);
+                      collapse([]);
+                    }}
+                  >
+                    {key}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="tools line">
               <button
                 className="border layout"
@@ -1078,7 +1174,8 @@ export default function Planner({
               <label className="search">
                 <Search />
                 <input
-                  placeholder="Search work…"
+                  aria-label={ticketPage ? "Search tickets" : "Search work"}
+                  placeholder={ticketPage ? "Search tickets…" : "Search work…"}
                   value={q}
                   onChange={(e) => {
                     search(e.target.value);
@@ -1137,6 +1234,13 @@ export default function Planner({
                   <X />
                 </button>
               </div>
+            )}
+            {ticketPage && !filtered.length && (
+              <p className="ticketEmpty" role="status">
+                {b.items.some((r: any) => ticketMatches(r, "All tickets"))
+                  ? "No tickets match this view."
+                  : "No tickets yet. Choose New ticket to log your first request."}
+              </p>
             )}
             <div className={board ? "kanban" : "list"}>
               {groups.map((g: any) => {
@@ -1250,7 +1354,11 @@ export default function Planner({
                                     })
                                   }
                                 >
-                                  {b.titles[k]}
+                                  {ticketPage &&
+                                  k === "title" &&
+                                  b.titles[k] === "Task"
+                                    ? "Ticket"
+                                    : b.titles[k]}
                                 </button>
                                 <span
                                   className="size"
@@ -1505,7 +1613,9 @@ export default function Planner({
                 {kind === "item"
                   ? v.id
                     ? b.prefix + "-" + v.id
-                    : "New task"
+                    : v.type === "Ticket"
+                      ? "New ticket"
+                      : "New task"
                   : kind === "group"
                     ? v.id
                       ? "Edit category"

@@ -13,3 +13,7 @@ Based on V4 (28127f7). The v4 branch is the rollback reference.
 - Require verified active sessions for workspace access. Validate writes, revisions and avatar data on the server.
 - Added browser cooldowns, optional Turnstile, safer error messages, idle timeout and response headers.
 - Added weekly dependency checks, credential scanning and an isolated workspace recovery drill.
+
+## Profession workspaces
+
+Profile previews profession-specific navigation and editable category suggestions. Suggestions require an explicit save and never reclassify existing work. The IT workspace pins Tickets with open, critical, unassigned and resolved filters. Done tickets count as resolved. Other professions retain access to existing tickets. New daily tasks use the profession's suggested space unless explicitly overridden. Run the browser suite again with ROLE_TEST=1 to exercise this flow.

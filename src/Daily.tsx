@@ -1,3 +1,4 @@
+import { workspace } from "./workspace";
 import { budgetFor, swapPositions } from "./dailyModel";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -242,6 +243,7 @@ export default function Daily({
           group: n.groups[0].id,
           priority: 2,
           type: "Task",
+          space: workspace(b.profile?.profession).space,
           owner: "Me",
           ...copy,
           steps: copy?.steps?.map((x: Row) => ({ ...x, done: false })),
@@ -320,6 +322,7 @@ export default function Daily({
                   date: d,
                   group: b.groups[0].id,
                   type: "Task",
+                  space: workspace(b.profile?.profession).space,
                   owner: "Me",
                   priority: 2,
                   status: 0,
