@@ -1,0 +1,659 @@
+import { useState } from "react";
+import {
+  ArrowRight,
+  Eye,
+  EyeOff,
+  Plus,
+  Settings2,
+  ArrowUp,
+  ArrowDown,
+  Timer,
+  Check,
+} from "lucide-react";
+import { greeting, budgetFor } from "./dailyModel";
+import { db } from "./client";
+type Row = Record<string, any>;
+const widgets = [
+  "Priorities",
+  "This week",
+  "Deadlines",
+  "Quick notes",
+  "Briefing",
+  "Evening review",
+  "Activity",
+  "Spaces",
+  "Goals",
+];
+function customize(p: Row, set: (x: Row) => void) {
+  const chosen: string[] = p.widgets || widgets.slice(0, 4);
+  return (
+    <details>
+      <summary>Home widgets</summary>
+      {[...chosen, ...widgets.filter((x) => !chosen.includes(x))].map(
+        (x, i) => {
+          function move(j: number) {
+            let next = chosen.slice();
+            next.splice(i, 1);
+            next.splice(j, 0, x);
+            set({ ...p, widgets: next });
+          }
+          return (
+            <div key={x} className="line">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={chosen.includes(x)}
+                  onChange={() =>
+                    set({
+                      ...p,
+                      widgets: chosen.includes(x)
+                        ? chosen.filter((k) => k !== x)
+                        : [...chosen, x],
+                    })
+                  }
+                />
+                {x}
+              </label>
+              {i < chosen.length && (
+                <>
+                  <button
+                    type="button"
+                    aria-label={"Raise " + x}
+                    disabled={!i}
+                    onClick={() => move(i - 1)}
+                  >
+                    <ArrowUp />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={"Lower " + x}
+                    disabled={i === chosen.length - 1}
+                    onClick={() => move(i + 1)}
+                  >
+                    <ArrowDown />
+                  </button>
+                </>
+              )}
+            </div>
+          );
+        },
+      )}
+    </details>
+  );
+}
+function avatar(file: File, set: (s: string) => void) {
+  if (
+    file.size > 5000000 ||
+    !["image/png", "image/jpeg", "image/webp"].includes(file.type)
+  )
+    return alert("Use a JPG, PNG or WebP under 5 MB.");
+  const img = new Image();
+  img.src = URL.createObjectURL(file);
+  img.onload = () => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 128;
+    const side = Math.min(img.width, img.height);
+    c.getContext("2d")!.drawImage(
+      img,
+      (img.width - side) / 2,
+      (img.height - side) / 2,
+      side,
+      side,
+      0,
+      0,
+      128,
+      128,
+    );
+    URL.revokeObjectURL(img.src);
+    set(c.toDataURL("image/jpeg", 0.82));
+  };
+  img.onerror = () => {
+    URL.revokeObjectURL(img.src);
+    alert("Choose a valid image.");
+  };
+}
+export function Profile({
+  b,
+  update,
+  logout,
+  replay,
+  account,
+  owner,
+  finish,
+}: any) {
+  const [p, set] = useState<Row>(
+    b.profile || { theme: "system", days: [1, 2, 3, 4, 5] },
+  );
+  const first = !b.profile;
+  function field(k: string, l: string, t: string | string[] = "text") {
+    const props = {
+      value: p[k] || "",
+      onChange: (e: any) => set({ ...p, [k]: e.target.value }),
+    };
+    return (
+      <label>
+        {l}
+        {typeof t === "string" ? (
+          <input
+            {...props}
+            type={t}
+            maxLength={50}
+            required={k === "name"}
+            pattern={k === "name" ? ".*[^ ].*" : undefined}
+          />
+        ) : (
+          <select {...props}>
+            {k !== "theme" && <option value="">Skip</option>}
+            {t.map((v) => (
+              <option key={v}>{v}</option>
+            ))}
+          </select>
+        )}
+      </label>
+    );
+  }
+  async function remove() {
+    if (
+      prompt(
+        "Permanently delete your account and all its data? Type DELETE to confirm.",
+      ) !== "DELETE"
+    )
+      return;
+    const { error } = await db!.rpc("veylo_delete_self", {
+      confirmation: "DELETE",
+    });
+    if (error)
+      return alert(
+        "Deletion did not complete. Sign out and sign back in within five minutes before trying again.",
+      );
+    localStorage.removeItem("veylo.draft." + owner);
+    await logout();
+  }
+  return (
+    <article className="personal settings41">
+      <small>VEYLO　 /　 {first ? "WELCOME" : "PREFERENCES"}</small>
+      <h1>{first ? "Make it yours." : "Your profile"}</h1>
+      {first && <p>What should we call you? Everything else is optional.</p>}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!p.name?.trim()) return;
+          update((n: Row) => {
+            n.profile = { ...p, name: p.name.trim() };
+            n.v4 = true;
+          });
+          finish(first);
+        }}
+      >
+        {field("name", "Preferred name")}
+        <details open={!first || undefined}>
+          <summary>Personal details & schedule</summary>
+          {p.photo && (
+            <>
+              <img width="64" src={p.photo} alt="Profile" />
+              <button type="button" onClick={() => set({ ...p, photo: "" })}>
+                Remove photo
+              </button>
+            </>
+          )}
+          <label>
+            Profile picture
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f)
+                  avatar(f, (photo) => set((prev) => ({ ...prev, photo })));
+              }}
+            />
+          </label>
+          <div className="duo">
+            {field("age", "Age group", [
+              "Under 18",
+              "18–24",
+              "25–34",
+              "35–44",
+              "45–54",
+              "55+",
+            ])}
+            {field("birthday", "Birthday", "date")}
+            {field("profession", "Profession", [
+              "Student",
+              "IT employee",
+              "Freelancer",
+              "Professional",
+              "Other",
+            ])}
+            {field("purpose", "Main purpose", [
+              "Study",
+              "Work",
+              "Personal",
+              "Everything",
+            ])}
+            {field("start", "Work starts", "time")}
+            {field("end", "Work ends", "time")}
+          </div>
+          <p>Working days</p>
+          <div className="days41">
+            {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d, i) => (
+              <button
+                type="button"
+                key={d}
+                aria-pressed={p.days.includes(i)}
+                onClick={() =>
+                  set({
+                    ...p,
+                    days: p.days.includes(i)
+                      ? p.days.filter((x: number) => x !== i)
+                      : [...p.days, i],
+                  })
+                }
+              >
+                {d}
+              </button>
+            ))}
+          </div>
+        </details>
+        {field("theme", "Appearance", ["system", "light", "dark"])}
+        <label>
+          <input
+            type="checkbox"
+            checked={!!p.reminders}
+            onChange={(e) => set({ ...p, reminders: e.target.checked })}
+          />
+          Show due reminders on Home
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={!!p.private}
+            onChange={(e) => set({ ...p, private: e.target.checked })}
+          />
+          Hide personal details on Home
+        </label>
+        {customize(p, set)}
+        <button className="solid">
+          {first ? "Continue" : "Save profile"}
+          <ArrowRight />
+        </button>
+      </form>
+      {!first && (
+        <>
+          <button onClick={replay}>Replay walkthrough</button>
+          <button
+            onClick={() => {
+              const a = document.createElement("a");
+              a.href = URL.createObjectURL(
+                new Blob([JSON.stringify(b, null, 2)], {
+                  type: "application/json",
+                }),
+              );
+              a.download = "veylo-workspace.json";
+              a.click();
+              setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+            }}
+          >
+            Export my data
+          </button>
+          <button onClick={account}>Account & cloud storage</button>
+          <button
+            onClick={async () => {
+              const { error } = await db!.auth.signOut({ scope: "others" });
+              alert(
+                error
+                  ? "Please retry."
+                  : "Other sessions will sign out when their access tokens expire.",
+              );
+            }}
+          >
+            Sign out other sessions
+          </button>
+          <details>
+            <summary>Delete account</summary>
+            <p>
+              Sign in again first. This permanently deletes your profile, tasks
+              and notes.
+            </p>
+            <button onClick={remove}>Delete permanently</button>
+          </details>
+        </>
+      )}
+      <button onClick={logout}>Sign out</button>
+      <a href="/policies.html" target="_blank" rel="noopener">
+        Privacy & terms
+      </a>
+    </article>
+  );
+}
+function stamp(d: Date) {
+  return [
+    d.getFullYear(),
+    String(d.getMonth() + 1).padStart(2, "0"),
+    String(d.getDate()).padStart(2, "0"),
+  ].join("-");
+}
+export function Home({
+  b,
+  today,
+  plan,
+  edit,
+  change,
+  update,
+  nav,
+  quick,
+  resume,
+}: any) {
+  const p = b.profile,
+    now = new Date(),
+    tasks: Row[] = b.items.filter((r: Row) => !r.archived);
+  const list = tasks.filter((r) => r.date === today),
+    pending = list.filter((r) => r.status !== 3),
+    complete = list.length - pending.length;
+  const prior = tasks.filter((r) => r.status !== 3 && r.date && r.date < today);
+  const due = tasks
+    .filter((r) => r.status !== 3 && r.date > today)
+    .sort((a, z) => a.date.localeCompare(z.date));
+  const focus = (b.sessions || [])
+    .filter((s: Row) => s.date === today)
+    .reduce((a: number, s: Row) => a + s.minutes, 0);
+  const day = (offset: number) =>
+    new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, 12);
+  const week = Array.from({ length: 7 }, (_, i) =>
+    day(i - ((now.getDay() + 6) % 7)),
+  );
+  const weekly = tasks.filter(
+    (r) => r.date >= stamp(week[0]) && r.date <= stamp(week[6]),
+  );
+  const privacy = () => update((n: Row) => (n.profile.private = !p.private));
+  const left = pending.reduce((a, r) => a + (Number(r.minutes) || 0), 0);
+  const note = (key: string, placeholder: string) => (
+    <textarea
+      aria-label={placeholder}
+      key={today + key}
+      defaultValue={b[key]?.[today] || ""}
+      placeholder={placeholder}
+      onBlur={(e) => {
+        let v = e.target.value;
+        if (v !== (b[key]?.[today] || ""))
+          update((n: Row) => (n[key] = { ...n[key], [today]: v }));
+      }}
+    />
+  );
+  const task = (r: Row) => (
+    <div className="task41" key={r.id}>
+      <button
+        aria-label={"Complete " + r.title}
+        onClick={() => change(r.id, { status: 3 })}
+      >
+        <span />
+      </button>
+      <button onClick={() => edit(r)}>{r.title}</button>
+      <small className={r.priority === 0 ? "urgent" : ""}>
+        {r.date === today
+          ? ["Critical", "High", "Medium", "Low"][r.priority]
+          : r.date}
+      </small>
+    </div>
+  );
+  const carry = prior.length > 0 && (
+    <button
+      onClick={() => {
+        if (
+          confirm(
+            "Move all " + prior.length + " unfinished past tasks to today?",
+          )
+        )
+          update((n: Row) =>
+            n.items.forEach((r: Row) => {
+              if (prior.some((x) => x.id === r.id)) r.date = today;
+            }),
+          );
+      }}
+    >
+      Bring forward {prior.length} unfinished <ArrowRight />
+    </button>
+  );
+  function widget(x: string) {
+    switch (x) {
+      case "Priorities":
+        return (
+          <>
+            {pending.slice(0, 3).map(task)}
+            {!pending.length && (
+              <p>
+                {complete
+                  ? "All done for today."
+                  : "Add a task to plan your day."}
+              </p>
+            )}
+            <button onClick={() => plan(today)}>
+              Open daily planner <ArrowRight />
+            </button>
+            {carry}
+          </>
+        );
+      case "This week":
+        return (
+          <>
+            <div className="days41">
+              {week.map((d) => (
+                <button
+                  key={stamp(d)}
+                  className={p.days.includes(d.getDay()) ? "working" : ""}
+                  aria-pressed={stamp(d) === today}
+                  onClick={() => plan(stamp(d))}
+                >
+                  {d.toLocaleDateString("en", { weekday: "narrow" })}
+                  <strong>{d.getDate()}</strong>
+                  {weekly.some((r) => r.date === stamp(d)) ? "•" : " "}
+                </button>
+              ))}
+            </div>
+            <p>
+              {weekly.filter((r) => r.status === 3).length} of {weekly.length}{" "}
+              completed this week
+            </p>
+          </>
+        );
+      case "Deadlines":
+        return (
+          <>
+            {due.slice(0, 4).map(task)}
+            {!due.length && <p>No upcoming deadlines.</p>}
+          </>
+        );
+      case "Quick notes":
+        return note("journal", "Write a note for today…");
+      case "Evening review":
+        return (
+          <>
+            <p>
+              {complete} done · {pending.length} still open
+            </p>
+            {note("reviews", "What will you do differently tomorrow?")}
+          </>
+        );
+      case "Briefing":
+        return (
+          <p>
+            {pending.length} remaining today · {left} minutes estimated against{" "}
+            {b.budget ?? budgetFor(p)} minutes available. {prior.length}{" "}
+            overdue.
+          </p>
+        );
+      case "Spaces":
+        return (
+          <div className="strip">
+            {["Personal", "College", "Work"].map((s) => (
+              <button key={s} onClick={() => nav(s)}>
+                {s} ·{" "}
+                {tasks.filter((r) => (r.space || "Personal") === s).length}
+              </button>
+            ))}
+          </div>
+        );
+      case "Goals":
+        return (
+          <>
+            {(b.goals || []).map((g: Row, i: number) => (
+              <label key={i}>
+                <input
+                  type="checkbox"
+                  checked={g.done}
+                  onChange={() =>
+                    update((n: Row) => (n.goals[i].done = !g.done))
+                  }
+                />
+                {g.title}
+              </label>
+            ))}
+            <button
+              onClick={() => {
+                let title = prompt("Goal")?.trim();
+                if (title)
+                  update(
+                    (n: Row) =>
+                      (n.goals = [...(n.goals || []), { title, done: false }]),
+                  );
+              }}
+            >
+              Add goal
+            </button>
+          </>
+        );
+      case "Activity":
+        return (
+          <>
+            <div className="heat">
+              {Array.from({ length: 56 }, (_, i) => {
+                const d = stamp(day(i - 55)),
+                  count = tasks.filter(
+                    (r) => r.date === d && r.status === 3,
+                  ).length;
+                return (
+                  <span
+                    key={d}
+                    title={d + " · " + count}
+                    style={{
+                      opacity: count ? Math.min(1, 0.3 + count * 0.2) : 0.09,
+                    }}
+                  />
+                );
+              })}
+            </div>
+            <p>Completed tasks by planned date · 8 weeks</p>
+          </>
+        );
+    }
+  }
+  return (
+    <article className="personal home41">
+      <div className="line">
+        <small>
+          {now
+            .toLocaleDateString("en-GB", {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+            })
+            .toUpperCase()}
+        </small>
+        <div className="push" />
+        <button title="Customize Home" onClick={() => nav("Profile")}>
+          <Settings2 />
+        </button>
+        <button
+          aria-label={p.private ? "Reveal Home" : "Hide Home"}
+          onClick={privacy}
+        >
+          {p.private ? <EyeOff /> : <Eye />}
+        </button>
+      </div>
+      {p.private ? (
+        <h1>Privacy mode</h1>
+      ) : (
+        <>
+          <div className="greet">
+            <div>
+              <h1>{greeting(now, p.name, p.birthday)}</h1>
+              <p>
+                {complete} completed　 /　 {pending.length} remaining　 /　{" "}
+                {focus} min focused
+              </p>
+            </div>
+            <button className="solid" onClick={quick}>
+              <Plus />
+              New task
+            </button>
+          </div>
+          <div className="strip shortcuts">
+            <button onClick={() => plan(resume || today)}>
+              Continue · {resume || today} <ArrowRight />
+            </button>
+            <button onClick={() => plan(today, "Focus")}>
+              <Timer />
+              Focus
+            </button>
+          </div>
+          {p.reminders && !!(pending.length + prior.length) && (
+            <p role="status">
+              {pending.length} due today · {prior.length} overdue
+            </p>
+          )}
+          {b.example && (
+            <form
+              className="sample"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const title = String(
+                  new FormData(e.currentTarget).get("title"),
+                ).trim();
+                if (title)
+                  update((n: Row) => {
+                    n.example = false;
+                    n.items.push({
+                      id: n.counter++,
+                      group: n.groups[0].id,
+                      title,
+                      priority: 2,
+                      status: 0,
+                      type: "Task",
+                      owner: "Me",
+                      date: today,
+                    });
+                  });
+              }}
+            >
+              <small>EXAMPLE　 /　 Medium · To do</small>
+              <input
+                aria-label="Example task"
+                name="title"
+                required
+                defaultValue="Edit your first task"
+              />
+              <button>
+                Save as task <Check />
+              </button>
+              <button
+                type="button"
+                onClick={() => update((n: Row) => (n.example = false))}
+              >
+                Dismiss
+              </button>
+            </form>
+          )}
+          <div className="widgets">
+            {(p.widgets || widgets.slice(0, 4)).map((x: string) => (
+              <section key={x}>
+                <h2>{x}</h2>
+                {widget(x)}
+              </section>
+            ))}
+          </div>
+        </>
+      )}
+    </article>
+  );
+}

@@ -114,3 +114,34 @@ export function prepare(board: any) {
     legacyGroups: board.groups,
   };
 }
+
+export function greeting(date: Date, name: string, birthday?: string) {
+  const md = [date.getMonth() + 1, date.getDate()]
+    .map((i) => String(i).padStart(2, "0"))
+    .join("-");
+  return (
+    (birthday?.slice(-5) === md
+      ? "Happy birthday"
+      : date.getHours() < 12
+        ? "Good morning"
+        : date.getHours() < 18
+          ? "Good afternoon"
+          : "Good evening") +
+    ", " +
+    name +
+    "."
+  );
+}
+export function budgetFor(p: Item = {}) {
+  const minutes = (time: string) => {
+    const [h, m] = time.split(":").map(Number);
+    return h * 60 + m;
+  };
+  return p.start && p.end
+    ? (minutes(p.end) - minutes(p.start) + 1440) % 1440
+    : 480;
+}
+export function initBoard(board: any) {
+  const data = prepare(board);
+  return { ...data, example: board ? !!board.example : true };
+}

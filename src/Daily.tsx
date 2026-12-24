@@ -1,4 +1,4 @@
-import { swapPositions } from "./dailyModel";
+import { budgetFor, swapPositions } from "./dailyModel";
 import { useState, useEffect, useRef } from "react";
 import {
   ArrowLeft,
@@ -20,7 +20,7 @@ type Row = Record<string, any>;
 const guidebook = [
   [
     "Hello, welcome to Veylo.",
-    "Your daily planner starts with you. Add a task, choose a date or take a quick tour.",
+    "Home shows your priorities, notes and weekly progress. Choose New task, or use Alt + N. Use Profile to personalize your schedule and widgets.",
   ],
   [
     "Plan a day or a range",
@@ -44,7 +44,7 @@ const guidebook = [
   ],
   [
     "Stay in control",
-    "Undo or redo changes from the header. Check the cloud indicator before switching devices. Use the sidebar to change theme, edit settings or replay this tour.",
+    "Focus records finished timers. Tools opens sharing drafts and calendar links without synchronizing accounts. Use Profile to change theme, edit settings or replay this tour.",
   ],
 ];
 const presets: Record<string, string[]> = {
@@ -81,14 +81,13 @@ const views = [
   ["Insights", ChartNoAxesColumn],
   ["Tools", Share2],
 ] as const;
-function Tour({ tour, guide, update }: any) {
+export function Tour({ tour, guide, update }: any) {
   const el = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     el.current?.showModal();
   }, []);
   function finish() {
     guide(-1);
-    update((n: Row) => (n.v4 = true));
   }
   return (
     <dialog
@@ -160,6 +159,9 @@ function Field({ value, onSave, name, type = "text" }: any) {
   );
 }
 export default function Daily({
+  entry: view,
+  see,
+  timer,
   b,
   update,
   change,
@@ -173,25 +175,20 @@ export default function Daily({
   guide,
   edit,
 }: any) {
-  const [limit, budget] = useState(480);
+  const limit = b.budget ?? budgetFor(b.profile),
+    budget = (v: number) => update((n: Row) => (n.budget = v));
+  const small = matchMedia("(max-width:820px)").matches;
+  const cards = small ? (b.phoneCards ?? true) : (b.desktopCards ?? false);
+  const { duration, setDuration, focus, pin, left, tick, stop, run } = timer;
+  const [held, hold] = useState(0);
+  const press = useRef<any>(null),
+    touch = useRef([0, 0]);
+
   const [until, end] = useState(""),
-    [view, see] = useState("Plan"),
     [menu, choose] = useState(0),
     [target, to] = useState(add(today, 1)),
-    [note, msg] = useState(""),
-    [focus, pin] = useState(0),
-    [left, tick] = useState(1500),
-    [stop, run] = useState(0);
-  const drag = useRef<number>(0);
-  useEffect(() => {
-    if (!stop) return;
-    const t = setInterval(() => {
-      let v = Math.max(0, Math.ceil((stop - Date.now()) / 1000));
-      tick(v);
-      if (!v) run(0);
-    }, 250);
-    return () => clearInterval(t);
-  }, [stop]);
+    [note, msg] = useState("");
+  const drag = useRef(0);
   const count = until
     ? 1 + Math.round((day(until).getTime() - day(anchor).getTime()) / 86400000)
     : 1;
@@ -247,6 +244,7 @@ export default function Daily({
           type: "Task",
           owner: "Me",
           ...copy,
+          steps: copy?.steps?.map((x: Row) => ({ ...x, done: false })),
           nextId: undefined,
           title,
           status: 0,
@@ -265,10 +263,23 @@ export default function Daily({
         name: k ? b.titles[k] : "",
         width: k ? b.sizes[k] : 140,
         format: k ? b.types?.[k] : "text",
+        choices: b.options?.[k || ""]?.join(", ") || "",
       },
     });
   }
   function cell(r: Row, k: string) {
+    if (b.types?.[k] === "dropdown")
+      return (
+        <select
+          aria-label={b.titles[k]}
+          value={r[k] || ""}
+          onChange={(e) => change(r.id, { [k]: e.target.value })}
+        >
+          {["", ...(b.options?.[k] || [])].map((x: string) => (
+            <option key={x}>{x}</option>
+          ))}
+        </select>
+      );
     const opt = k === "status" ? status : k === "priority" ? priority : null;
     return opt ? (
       <select
@@ -320,82 +331,193 @@ export default function Daily({
             Details
           </button>
         </div>
-        <div className="sheet">
-          <table>
-            <thead>
-              <tr>
-                <th title="Swap positions">#</th>
-                <th>Done</th>
-                {cols.map((k) => (
-                  <th
-                    key={k}
-                    style={{
-                      minWidth:
-                        b.sizes[k] ||
-                        (k === "title" ? 235 : k === "date" ? 150 : 130),
-                    }}
-                  >
-                    <button onClick={() => column(k)}>{b.titles[k]}</button>
-                  </th>
-                ))}
-                <th>
-                  <button aria-label="Add column" onClick={() => column()}>
-                    <Plus />
-                  </button>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.map((r, i) => (
-                <tr
-                  key={r.id}
-                  style={{ height: r.height || b.height }}
-                  className={r.status === 3 ? "finished" : ""}
-                >
-                  <td
+        {cards ? (
+          <div className="cards41">
+            {list.map((r, i) => (
+              <div
+                className="card41"
+                key={r.id}
+                data-rank={r.id}
+                onTouchStart={(e) => {
+                  touch.current = [e.touches[0].clientX, e.touches[0].clientY];
+                }}
+                onTouchEnd={(e) => {
+                  if (
+                    !(e.target as HTMLElement).closest("button,select,input") &&
+                    e.changedTouches[0].clientX - touch.current[0] > 85 &&
+                    Math.abs(e.changedTouches[0].clientY - touch.current[1]) <
+                      40
+                  )
+                    change(r.id, { status: 3 });
+                }}
+              >
+                <div className="line">
+                  <button
+                    aria-label={"Hold to swap " + r.title}
+                    className="grip"
+                    aria-pressed={held === r.id}
                     draggable
                     onDragStart={() => (drag.current = r.id)}
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={() => swap(drag.current, r.id)}
-                  >
-                    <select
-                      aria-label={"Swap position " + (i + 1)}
-                      value={r.id}
-                      onChange={(e) => swap(r.id, +e.target.value)}
-                    >
-                      {list.map((x, j) => (
-                        <option value={x.id} key={x.id}>
-                          {j + 1}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td>
-                    <input
-                      aria-label={"Complete " + r.title}
-                      type="checkbox"
-                      checked={r.status === 3}
-                      onChange={() =>
-                        change(r.id, { status: r.status === 3 ? 0 : 3 })
+                    onPointerDown={() => {
+                      press.current = setTimeout(() => hold(r.id), 420);
+                    }}
+                    onPointerCancel={() => clearTimeout(press.current)}
+                    onPointerUp={(e) => {
+                      clearTimeout(press.current);
+                      if (held) {
+                        let id = Number(
+                          document
+                            .elementFromPoint(e.clientX, e.clientY)
+                            ?.closest("[data-rank]")
+                            ?.getAttribute("data-rank"),
+                        );
+                        if (id && id !== held) {
+                          swap(held, id);
+                          hold(0);
+                        }
                       }
-                    />
-                  </td>
+                    }}
+                    onContextMenu={(e) => e.preventDefault()}
+                  >
+                    ⠿
+                  </button>
+                  <select
+                    aria-label={"Swap position " + (i + 1)}
+                    value={r.id}
+                    onChange={(e) => swap(r.id, +e.target.value)}
+                  >
+                    {list.map((t, j) => (
+                      <option key={t.id} value={t.id}>
+                        {j + 1}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    aria-label={"Complete " + r.title}
+                    type="checkbox"
+                    checked={r.status === 3}
+                    onChange={() =>
+                      change(r.id, { status: r.status === 3 ? 0 : 3 })
+                    }
+                  />
+                  <strong>{r.title}</strong>
+                  <button
+                    aria-label={"Options for " + r.title}
+                    onClick={() => choose(menu === r.id ? 0 : r.id)}
+                  >
+                    <Ellipsis />
+                  </button>
+                </div>
+                {held > 0 && (
+                  <button
+                    onClick={() => {
+                      swap(held, r.id);
+                      hold(0);
+                    }}
+                  >
+                    {held === r.id ? "Cancel" : "Swap here"}
+                  </button>
+                )}
+                <div className="strip">
+                  {cell(r, "priority")}
+                  {cell(r, "status")} {r.time}
+                </div>
+                <details>
+                  <summary>Task details</summary>
+                  {cols
+                    .filter((k) => !["priority", "status"].includes(k))
+                    .map((k) => (
+                      <label key={k}>
+                        {b.titles[k]}
+                        {cell(r, k)}
+                      </label>
+                    ))}
+                  <button onClick={() => edit(r)}>Edit task</button>
+                </details>
+              </div>
+            ))}
+            {!list.length && <p>No tasks yet.</p>}
+          </div>
+        ) : (
+          <div className="sheet">
+            <table>
+              <thead>
+                <tr>
+                  <th title="Swap positions">#</th>
+                  <th>Done</th>
                   {cols.map((k) => (
-                    <td key={k}>{cell(r, k)}</td>
-                  ))}
-                  <td>
-                    <button
-                      aria-label={"Options for " + r.title}
-                      onClick={() => choose(menu === r.id ? 0 : r.id)}
+                    <th
+                      key={k}
+                      style={{
+                        minWidth:
+                          b.sizes[k] ||
+                          (k === "title" ? 235 : k === "date" ? 150 : 130),
+                      }}
                     >
-                      <Ellipsis />
+                      <button onClick={() => column(k)}>{b.titles[k]}</button>
+                    </th>
+                  ))}
+                  <th>
+                    <button aria-label="Add column" onClick={() => column()}>
+                      <Plus />
                     </button>
-                  </td>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {list.map((r, i) => (
+                  <tr
+                    key={r.id}
+                    style={{ height: r.height || b.height }}
+                    className={r.status === 3 ? "finished" : ""}
+                  >
+                    <td
+                      draggable
+                      onDragStart={() => (drag.current = r.id)}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={() => swap(drag.current, r.id)}
+                    >
+                      <select
+                        aria-label={"Swap position " + (i + 1)}
+                        value={r.id}
+                        onChange={(e) => swap(r.id, +e.target.value)}
+                      >
+                        {list.map((x, j) => (
+                          <option value={x.id} key={x.id}>
+                            {j + 1}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td>
+                      <input
+                        aria-label={"Complete " + r.title}
+                        type="checkbox"
+                        checked={r.status === 3}
+                        onChange={() =>
+                          change(r.id, { status: r.status === 3 ? 0 : 3 })
+                        }
+                      />
+                    </td>
+                    {cols.map((k) => (
+                      <td key={k}>{cell(r, k)}</td>
+                    ))}
+                    <td>
+                      <button
+                        aria-label={"Options for " + r.title}
+                        onClick={() => choose(menu === r.id ? 0 : r.id)}
+                      >
+                        <Ellipsis />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
         {list
           .filter((r) => r.id === menu)
           .map((r) => (
@@ -536,7 +658,6 @@ export default function Daily({
   }
   return (
     <article className="daily">
-      {tour >= 0 && <Tour {...{ tour, guide, update }} />}
       <div className="mast">
         <div>
           <small>PERSONAL PLANNER　 /　 {anchor.slice(0, 4)}</small>
@@ -611,6 +732,33 @@ export default function Daily({
         <button onClick={() => end(until ? "" : add(anchor, 4))}>
           {until ? "Single day" : "Range"}
         </button>
+        <button
+          onClick={() => {
+            jump(add(anchor, -((day(anchor).getDay() + 6) % 7)));
+            end(add(anchor, 6 - ((day(anchor).getDay() + 6) % 7)));
+          }}
+        >
+          Week
+        </button>
+        <button
+          onClick={() => {
+            jump(start);
+            end(add(start, monthEnd - 1));
+          }}
+        >
+          Month
+        </button>
+        {view === "Plan" && (
+          <button
+            onClick={() => {
+              update(
+                (n: Row) => (n[small ? "phoneCards" : "desktopCards"] = !cards),
+              );
+            }}
+          >
+            {cards ? "Spreadsheet" : "Cards"}
+          </button>
+        )}
         <button title="Rows and columns" onClick={layout}>
           <SlidersHorizontal />
           Layout
@@ -624,7 +772,10 @@ export default function Daily({
       {view === "Calendar" && (
         <section className="dayblock">
           <div className="strip">
-            <button onClick={() => jump(add(start, -1))}>
+            <button
+              aria-label="Previous month"
+              onClick={() => jump(add(start, -1))}
+            >
               <ArrowLeft />
             </button>
             <h2>
@@ -633,7 +784,10 @@ export default function Daily({
                 year: "numeric",
               })}
             </h2>
-            <button onClick={() => jump(add(start, monthEnd))}>
+            <button
+              aria-label="Next month"
+              onClick={() => jump(add(start, monthEnd))}
+            >
               <ArrowRight />
             </button>
           </div>
@@ -716,6 +870,7 @@ export default function Daily({
       {view === "Focus" && (
         <section className="dayblock focus">
           <select
+            disabled={!!stop}
             aria-label="Focus task"
             value={focus}
             onChange={(e) => pin(+e.target.value)}
@@ -743,6 +898,7 @@ export default function Daily({
                 key={m}
                 onClick={() => {
                   run(0);
+                  setDuration(m);
                   tick(m * 60);
                 }}
               >
@@ -750,6 +906,38 @@ export default function Daily({
               </button>
             ))}
           </div>
+          <label>
+            Custom minutes{" "}
+            <input
+              type="number"
+              min={1}
+              max={240}
+              value={duration || ""}
+              disabled={!!stop}
+              onChange={(e) => {
+                const m = Math.min(
+                  240,
+                  Math.max(0, Math.floor(+e.target.value)),
+                );
+                setDuration(m);
+                tick(m * 60);
+              }}
+            />
+          </label>
+          <p>
+            Keep Veylo open during your session. You can switch views while it
+            runs.
+          </p>
+          <h2>Session history</h2>
+          {(b.sessions || [])
+            .slice(-30)
+            .reverse()
+            .map((s: Row) => (
+              <p key={s.at}>
+                {s.date} · {s.minutes} minutes ·{" "}
+                {active.find((r) => r.id === s.task)?.title || "Free session"}
+              </p>
+            ))}
         </section>
       )}
       {view === "Agenda" &&
@@ -794,8 +982,11 @@ export default function Daily({
               type="number"
               min="0"
               max="1440"
-              value={limit}
-              onChange={(e) => budget(+e.target.value)}
+              defaultValue={limit}
+              onBlur={(e) => {
+                if (e.target.validity.valid && e.target.value)
+                  budget(+e.target.value);
+              }}
             />
           </label>
           {dates.map((d) => (
@@ -869,8 +1060,20 @@ export default function Daily({
                   return;
                 }
                 if (confirm("Copy yesterday’s tasks to the first day?"))
-                  rows(add(anchor, -1)).forEach((r) =>
-                    insert(anchor, r.title, undefined, 0, r),
+                  update((n: Row) =>
+                    rows(add(anchor, -1)).forEach((r) =>
+                      n.items.push({
+                        ...r,
+                        id: n.counter++,
+                        date: anchor,
+                        status: 0,
+                        nextId: undefined,
+                        steps: r.steps?.map((x: Row) => ({
+                          ...x,
+                          done: false,
+                        })),
+                      }),
+                    ),
                   );
               }}
             >
@@ -974,6 +1177,55 @@ export default function Daily({
               ))}
           </div>
           {note}
+          <h2>Saved layouts</h2>
+          <div className="strip">
+            <button
+              onClick={() => {
+                const name = prompt("Layout name")?.trim();
+                if (name)
+                  update(
+                    (n: Row) =>
+                      (n.layouts = [
+                        ...(n.layouts || []),
+                        {
+                          name,
+                          order,
+                          hidden: n.hidden,
+                          sizes: n.sizes,
+                          height: n.height,
+                        },
+                      ]),
+                  );
+              }}
+            >
+              Save layout
+            </button>
+            {b.layouts?.map((l: Row, i: number) => (
+              <div className="line" key={i}>
+                <button
+                  onClick={() => {
+                    update((n: Row) =>
+                      Object.assign(n, {
+                        order: l.order,
+                        hidden: l.hidden,
+                        sizes: l.sizes,
+                        height: l.height,
+                      }),
+                    );
+                    see("Plan");
+                  }}
+                >
+                  {l.name}
+                </button>
+                <button
+                  aria-label={"Remove layout " + l.name}
+                  onClick={() => update((n: Row) => n.layouts.splice(i, 1))}
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
           <h2>Saved ranges</h2>
           <div className="strip">
             <button

@@ -1,5 +1,7 @@
-import { defaults, prepare } from "./dailyModel";
-import Daily from "./Daily";
+import { defaults, initBoard as prepare } from "./dailyModel";
+import { Home, Profile } from "./Personal";
+import { House, UserRound, Timer } from "lucide-react";
+import Daily, { Tour } from "./Daily";
 import { Redo2, BookOpen } from "lucide-react";
 import { db, readBoard, writeBoard } from "./client";
 import { useState, useEffect, useRef } from "react";
@@ -127,7 +129,7 @@ export default function Planner({
   }
   const [b, set] = useState<any>(defaults),
     [sync, report] = useState("Connecting…"),
-    [page, go] = useState("Daily planner"),
+    [page, go] = useState("Home"),
     [board, mode] = useState(false),
     [q, search] = useState(""),
     [filter, F] = useState<any>({}),
@@ -143,7 +145,93 @@ export default function Planner({
     [heights, stretch] = useState<any>({});
   const [future, redo] = useState<any[]>([]),
     [tour, guide] = useState(-1);
+  const [visit, renew] = useState(0);
+  const [entry, view] = useState("Plan"),
+    [clock, refresh] = useState(0);
+  const resumeKey = "veylo.last." + owner;
+  const [resume, resumeSet] = useState(sessionStorage.getItem(resumeKey));
+  function plan(d: string, v = "Plan") {
+    renew((i) => i + 1);
+    anchorSet(d);
+    view(v);
+    nav("Daily planner");
+  }
+  function quick() {
+    edit({
+      title: "",
+      date: page === "Daily planner" ? anchor : today,
+      type: "Task",
+      priority: 2,
+      status: 0,
+      group: "auto",
+      owner: "Me",
+      space: ["Personal", "Work", "College"].includes(page) ? page : "Personal",
+    });
+  }
+  useEffect(() => {
+    if (page === "Daily planner") {
+      resumeSet(anchor);
+      sessionStorage.setItem(resumeKey, anchor);
+    }
+  }, [page, anchor]);
+  useEffect(() => {
+    const media = matchMedia("(prefers-color-scheme: dark)");
+    const apply = () =>
+      dark(
+        b.profile?.theme === "dark" ||
+          ((b.profile?.theme || "system") === "system" && media.matches),
+      );
+    apply();
+    media.addEventListener("change", apply);
+    return () => media.removeEventListener("change", apply);
+  }, [b.profile?.theme]);
+  useEffect(() => {
+    const t = setInterval(() => refresh((x) => x + 1), 30000);
+    return () => clearInterval(t);
+  }, []);
+  useEffect(() => {
+    function keys(e: KeyboardEvent) {
+      if (!b.profile || dialog || tour >= 0 || !e.altKey) return;
+      if (e.key === "n") {
+        e.preventDefault();
+        quick();
+      }
+      if (e.key === "h") nav("Home");
+      if (e.key === "t") plan(today);
+    }
+    document.addEventListener("keydown", keys);
+    return () => document.removeEventListener("keydown", keys);
+  });
   const today = dayKey(new Date());
+  const [duration, setDuration] = useState(25),
+    [focus, pin] = useState(0),
+    [left, tick] = useState(1500),
+    [stop, run] = useState(0);
+  const timer = { duration, setDuration, focus, pin, left, tick, stop, run };
+  useEffect(() => {
+    if (!stop) return;
+    const t = setInterval(() => {
+      const seconds = Math.max(0, Math.ceil((stop - Date.now()) / 1000));
+      tick(seconds);
+      if (!seconds) {
+        clearInterval(t);
+        run(0);
+        update(
+          (n) =>
+            (n.sessions = [
+              ...(n.sessions || []),
+              {
+                date: dayKey(new Date(stop)),
+                minutes: duration,
+                task: focus,
+                at: stop,
+              },
+            ]),
+        );
+      }
+    }, 500);
+    return () => clearInterval(t);
+  }, [stop]);
   const [start, end] = span(anchor, period);
   function periodGo(i: number, day = anchor) {
     periodSet(i);
@@ -169,7 +257,6 @@ export default function Planner({
     current = useRef<any>(defaults),
     box = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    dark(localStorage.veyloTheme === "night");
     async function load() {
       try {
         const obj = await readBoard(owner);
@@ -179,7 +266,7 @@ export default function Planner({
           localStorage[draftKey] && JSON.parse(localStorage[draftKey]);
         if (pending) {
           current.current = prepare(pending);
-          if (!current.current.v4) guide(0);
+
           set(current.current);
           connected.current = false;
           report("Device draft");
@@ -188,7 +275,7 @@ export default function Planner({
         const clean = prepare(obj.board);
         current.current = clean;
         set(clean);
-        if (!clean.v4) guide(0);
+
         report("Cloud ready");
       } catch {
         let local = localStorage[draftKey];
@@ -204,15 +291,25 @@ export default function Planner({
   }, [dialog]);
   function save(next: any, undo = false) {
     const before = current.current;
+    const preserve =
+      before.profile !== undefined &&
+      JSON.stringify(before.profile) === JSON.stringify(next.profile) &&
+      before.example === next.example &&
+      before.sessions?.length === next.sessions?.length;
+    if (!preserve) history([]);
     if (!undo) redo([]);
-    if (!undo)
+    if (!undo && preserve)
       history((h) => [
         ...h.slice(-24),
         { ...before, v4: before.v4 || next.v4 },
       ]);
     set(next);
     current.current = next;
-    localStorage[draftKey] = JSON.stringify(next);
+    try {
+      localStorage[draftKey] = JSON.stringify(next);
+    } catch {
+      report("Draft storage full");
+    }
     if (!connected.current) return;
     report("Saving…");
     tail.current = tail.current.then(async () => {
@@ -221,7 +318,8 @@ export default function Planner({
         await writeBoard(owner, next, version.current);
         version.current++;
         if (current.current === next) {
-          localStorage.removeItem(draftKey);
+          if (localStorage[draftKey] === JSON.stringify(next))
+            localStorage.removeItem(draftKey);
           report("Saved");
         }
       } catch {
@@ -245,6 +343,7 @@ export default function Planner({
       const id = n.counter++;
       n.items.unshift({
         ...r,
+        steps: r.steps?.map((x: any) => ({ ...x, done: false })),
         id,
         status: 0,
         date: offset(
@@ -268,6 +367,7 @@ export default function Planner({
   }
   function nav(p: string) {
     go(p);
+    window.scrollTo(0, 0);
     search("");
     F({});
     collapse([]);
@@ -286,6 +386,8 @@ export default function Planner({
   const base = b.items.filter(
     (r: any) =>
       (page === "Archive" ? r.archived : !r.archived) &&
+      (!["Personal", "College", "Work"].includes(page) ||
+        (r.space || "Personal") === page) &&
       (page === "Starred"
         ? r.star
         : page === "Tasks"
@@ -335,6 +437,9 @@ export default function Planner({
       value: r || {
         title: "",
         date: period || page === "Daily planner" ? anchor : today,
+        space: ["Personal", "College", "Work"].includes(page)
+          ? page
+          : "Personal",
         type: page === "Tasks" || page === "Daily planner" ? "Task" : "Ticket",
         group: !board && g ? g : group(page) ? page : "auto",
         priority: 2,
@@ -492,7 +597,12 @@ export default function Planner({
       if (v.id) change(v.id, item);
       else {
         update((n) => n.items.push({ ...item, id: n.counter++ }));
-        if (page !== "Daily planner") nav("All work");
+        if (
+          !["Home", "Daily planner", "Personal", "College", "Work"].includes(
+            page,
+          )
+        )
+          nav("All work");
         if (period) periodGo(item.date ? period : 0, item.date || today);
       }
     }
@@ -518,6 +628,14 @@ export default function Planner({
         if (!field) n.fields.push(k);
         n.titles[k] = v.name;
         n.types = { ...n.types, [k]: v.format || n.types?.[k] || "text" };
+        if (v.format === "dropdown")
+          n.options = {
+            ...n.options,
+            [k]: v.choices
+              .split(",")
+              .map((x: string) => x.trim())
+              .filter(Boolean),
+          };
         if (v.width) n.sizes[k] = +v.width;
       });
     if (kind === "filter") {
@@ -576,6 +694,35 @@ export default function Planner({
       kind: "layout",
       value: { hidden: b.hidden || [], height: b.height },
     });
+  if (sync === "Connecting…") return <p role="status">Opening workspace…</p>;
+  if (!b.profile && sync === "This device only" && !localStorage[draftKey])
+    return (
+      <section role="alert">
+        Could not load your workspace.
+        <button onClick={() => location.reload()}>Retry</button>
+        <button onClick={logout}>Sign out</button>
+      </section>
+    );
+  const profile = (
+    <Profile
+      {...{ b, owner, update, logout }}
+      account={() => open({ kind: "sync" })}
+      replay={() => {
+        nav("Home");
+        guide(0);
+      }}
+      finish={(first: boolean) => {
+        nav("Home");
+        if (first) guide(0);
+      }}
+    />
+  );
+  if (!b.profile)
+    return (
+      <div className={"shell onboarding " + (night ? "night" : "")}>
+        {profile}
+      </div>
+    );
   const done = filtered.filter((r: any) => r.status === 3).length;
   return (
     <div
@@ -585,13 +732,20 @@ export default function Planner({
         <div className="word">
           <img src="/favicon.svg" alt="" width="35" />
           Veylo
-          <button className="phone" onClick={() => menu(false)}>
+          <button
+            aria-label="Close menu"
+            className="phone"
+            onClick={() => menu(false)}
+          >
             <X />
           </button>
         </div>
         <small>Workspace</small>
         {[
-          ["Daily planner", CalendarDays],
+          ["Home", House],
+          ["Daily planner", LayoutList],
+          ["Calendar", CalendarDays],
+          ["Focus", Timer],
           ["All work", Layers3],
           ["Assigned to me", Inbox],
           ["Tasks", SquareCheckBig],
@@ -601,7 +755,13 @@ export default function Planner({
           <button
             key={label}
             className={page === label ? "on" : ""}
-            onClick={() => nav(label)}
+            onClick={() =>
+              label === "Calendar" || label === "Focus"
+                ? plan(today, label)
+                : label === "Daily planner"
+                  ? plan(today)
+                  : nav(label)
+            }
           >
             <Icon />
             {label}
@@ -633,7 +793,7 @@ export default function Planner({
         <div className="bottom">
           <button
             onClick={() => {
-              nav("Daily planner");
+              nav("Home");
               guide(0);
             }}
           >
@@ -642,7 +802,7 @@ export default function Planner({
           </button>
           <button
             onClick={() => {
-              dark(!night);
+              update((n) => (n.profile.theme = night ? "light" : "dark"));
               localStorage.veyloTheme = night ? "day" : "night";
             }}
           >
@@ -660,16 +820,43 @@ export default function Planner({
             <Settings2 />
             Workspace settings
           </button>
-          <button className="profile" onClick={() => open({ kind: "sync" })}>
-            <span>{email[0].toUpperCase()}</span>
+          <button className="profile" onClick={() => nav("Profile")}>
+            {b.profile.photo ? (
+              <img width="32" alt="" src={b.profile.photo} />
+            ) : (
+              <span>{b.profile.name[0].toUpperCase()}</span>
+            )}
             <div>
-              {email}
-              <p>Account &amp; sign out</p>
+              {b.profile.private ? "Profile" : b.profile.name}
+              <p>Profile &amp; sign out</p>
             </div>
           </button>
         </div>
       </aside>
-      <main inert={sync === "Connecting…"}>
+      {tour >= 0 && <Tour {...{ tour, guide, update }} />}
+      <nav className="dock" aria-label="Primary">
+        <button onClick={() => nav("Home")}>
+          <House />
+          Home
+        </button>
+        <button onClick={() => plan(today)}>
+          <LayoutList />
+          Tasks
+        </button>
+        <button onClick={quick}>
+          <Plus />
+          Quick Add
+        </button>
+        <button onClick={() => plan(today, "Calendar")}>
+          <CalendarDays />
+          Calendar
+        </button>
+        <button onClick={() => nav("Profile")}>
+          <UserRound />
+          Profile
+        </button>
+      </nav>
+      <main>
         <header>
           <button aria-label="Toggle menu" onClick={() => menu(!mobile)}>
             <PanelLeft />
@@ -707,14 +894,24 @@ export default function Planner({
           >
             <Redo2 />
           </button>
-          {page !== "Daily planner" && (
+          {!["Daily planner", "Home", "Profile"].includes(page) && (
             <button title="Download CSV" onClick={exportFile}>
               <Download />
             </button>
           )}
         </header>
-        {page === "Daily planner" ? (
+        {page === "Home" ? (
+          <Home
+            {...{ b, today, plan, edit, change, update, nav, quick, resume }}
+          />
+        ) : page === "Profile" ? (
+          profile
+        ) : page === "Daily planner" ? (
           <Daily
+            key={visit}
+            timer={timer}
+            entry={entry}
+            see={view}
             {...{
               b,
               update,
@@ -1328,13 +1525,22 @@ export default function Planner({
                               : "Edit selection"}
               </h2>
               <div className="push" />
-              <button type="button" onClick={() => open(null)}>
+              <button
+                aria-label="Close"
+                type="button"
+                onClick={() => open(null)}
+              >
                 <X />
               </button>
             </div>
             {kind === "item" && (
               <>
                 {input("Name", "title", "text", true)}
+                {select(
+                  "Space",
+                  "space",
+                  ["Personal", "College", "Work"].map((x) => [x, x]),
+                )}
                 <div className="pair">
                   {select("Type", "type", [
                     ["Ticket", "Ticket"],
@@ -1391,7 +1597,30 @@ export default function Planner({
                 )}
                 {b.fields
                   .filter((x: string) => x.startsWith("custom"))
-                  .map((k: string) => input(b.titles[k], k))}
+                  .map((k: string) =>
+                    b.types?.[k] === "dropdown" ? (
+                      <div key={k}>
+                        {select(
+                          b.titles[k],
+                          k,
+                          ["", ...(b.options?.[k] || [])].map((x) => [x, x]),
+                        )}
+                      </div>
+                    ) : b.types?.[k] === "checkbox" ? (
+                      <label key={k}>
+                        <input
+                          type="checkbox"
+                          checked={v[k] === "yes"}
+                          onChange={(e) =>
+                            patch(k, e.target.checked ? "yes" : "")
+                          }
+                        />
+                        {b.titles[k]}
+                      </label>
+                    ) : (
+                      input(b.titles[k], k, b.types?.[k] || "text")
+                    ),
+                  )}
                 <label>
                   Notes
                   <textarea
@@ -1556,8 +1785,13 @@ export default function Planner({
                       "date",
                       "url",
                       "progress",
+                      "dropdown",
                     ].map((x) => [x, x]),
                   )}
+                <div>
+                  {v.format === "dropdown" &&
+                    input("Choices, comma separated", "choices", "text", true)}
+                </div>
                 <label>
                   Width · {v.width || 140}px
                   <input
@@ -1645,6 +1879,10 @@ export default function Planner({
                         )
                       )
                         return;
+                      if (!remote.board && version.current > 0) {
+                        report("Cloud record unavailable");
+                        return;
+                      }
                       version.current = remote.version;
                       connected.current = true;
                       save(current.current);

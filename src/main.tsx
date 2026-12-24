@@ -13,6 +13,9 @@ import {
 import "./planner.css";
 import "./auth.css";
 import "./v4.css";
+import "./personal.css";
+if (import.meta.env.PROD && "serviceWorker" in navigator)
+  navigator.serviceWorker.register("/sw.js").catch(() => {});
 const Planner = lazy(() => import("./Planner"));
 type Mode = "login" | "signup" | "forgot" | "reset";
 const modes = {
@@ -234,6 +237,14 @@ function Auth() {
               </button>
             </div>
           )}
+          <a
+            href="/policies.html"
+            target="_blank"
+            rel="noopener"
+            style={{ color: "#315b52" }}
+          >
+            Privacy & terms
+          </a>
           {!db && (
             <p role="status">
               Setup pending. Sign-in is disabled until the new Supabase project

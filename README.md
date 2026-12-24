@@ -1,16 +1,16 @@
-# Veylo
+# Veylo 4.1
 
 Veylo task planner with Supabase authentication
 
-This independent Vite build uses the Veylo planner interface and a dedicated Supabase backend. It does not access the private hosted edition, import its records or require any existing repository. V4 opens on an empty daily planner with a skippable tour. Matching legacy sample rows are moved out of the active board on load. Workspace settings can restore them. Rows changed only by date may also match, so the originals are retained. No bulk database changes are required.
+This independent Vite build uses the Veylo planner interface and a dedicated Supabase backend. It does not access the private hosted edition, import its records or require any existing repository. Home opens after first-run profile setup. Only the preferred name is required. A single example stays outside the planner until saved. Alt + N adds a task, Alt + H opens Home and Alt + T opens today. Matching legacy sample rows are moved out of the active board on load. Workspace settings can restore them. Rows changed only by date may also match, so the originals are retained. No bulk database changes are required.
 
 ## Development
 
-Use Node 22.13 or later. Run `npm ci`, `npm test`, `npm run build`, then `npm run dev -- --port 3000`. The tests run in an isolated PostgreSQL engine and do not touch the live service. Vite serves the compiled web app from dist. Copy .env.example to .env.local and fill in the Supabase project URL and browser publishable key. Keep it out of Git. No service-role key is required.
+Use Node 24. Run `npm ci`, `npm test`, `npm run build`, then `npm run dev -- --port 3000`. The tests run in an isolated PostgreSQL engine and do not touch the live service. Vite serves the compiled web app from dist. Copy .env.example to .env.local and fill in the Supabase project URL and browser publishable key. Keep it out of Git. No service-role key is required.
 
 ## Authentication
 
-The project already has the SQL migration in supabase/migrations. Do not replay it. For a different empty project, apply it once and configure the variables in .env.example. Email verification and recovery use PKCE. Open links in the same browser that requested them. Add the frontend origin with a trailing slash and its /?flow=reset URL to Supabase Authentication URL Configuration. Set the Site URL to the final frontend origin before testing outbound email. Use http://localhost:3000/ during development.
+The existing workspace migration is installed. Do not replay it. For a different empty project, apply the workspaces migration once and configure the variables in .env.example. Email verification and recovery use PKCE. Open links in the same browser that requested them. Add the frontend origin with a trailing slash and its /?flow=reset URL to Supabase Authentication URL Configuration. Set the Site URL to the final frontend origin before testing outbound email. Use http://localhost:3000/ during development.
 
 Enable Google in Supabase with the dedicated OAuth client and configure its authorized redirect URI as https://YOUR_PROJECT_REF.supabase.co/auth/v1/callback. The app detects Google's enabled status when it loads. Never add the Google client secret to the frontend.
 
@@ -23,3 +23,13 @@ Before production, verify signup, email confirmation, login, reset, provider ret
 Use the # selector to trade two ranks within a day. Range starts with five days and supports an inclusive end date up to 366 days. Tools saves date selections, adds optional template columns, moves unfinished tasks and exports a CSV. The calendar and message shortcuts open drafts and do not perform background synchronization. Never share private tasks without checking the selected dates. Large selections may exceed destination URL limits.
 
 Use Node 24 for the test runner's native TypeScript support.
+
+## V4.1 verification and deployment
+
+The v4 branch preserves the previous implementation. Keep the same Supabase project across deployments. Profile, sample dismissal, sessions and layout preferences live in the existing protected board. A successful sign-in with no existing profile prompts once for a name. A failed initial read without a local draft blocks editing. Check cloud status after saving. Conflicting drafts require manual review. Reload other open tabs before editing. Profile export includes sensitive information.
+
+The optional self-delete migration requires production authorization. It is installed on the designated Veylo production project. Apply it before using this build on a new project. The RPC checks a fresh session and confirmation, derives identity on the server and accepts no target ID. Test it only with disposable accounts.
+
+Run npm test and npm run build. To run tests/browser.py, install Python Playwright and Chromium. Serve dist on localhost:3178. Set CHROMIUM to the executable, optionally AXE to axe.min.js. The script uses mocked Supabase routes. It is separate from live credential tests. Complete Google and email callbacks with a test identity before relying on those flows.
+
+The PWA caches only the generic offline document. The timer runs while the app is open. Reminders appear on Home. Calendar and Outlook links prepare events. Mail, Teams and WhatsApp links prepare drafts. Drive is a shortcut. Excel uses UTF-8 CSV. PDF uses browser printing. No provider sync is implied.

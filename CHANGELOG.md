@@ -1,0 +1,9 @@
+# Veylo 4.1
+
+Based on V4 (28127f7). The v4 branch is the rollback reference.
+
+- Added optional personal details, private profile preferences, local birthday greetings, Home, widget ordering, quick capture and a single removable example outside the task list.
+- Added mobile cards, bottom controls, touch swaps, custom dropdowns, week and month ranges, personal spaces, layouts, focus history, daily review and in-app reminders.
+- Preserved the existing owner-scoped JSON workspace and revision checks. No record backfill. Reset copied subtasks, batch yesterday’s copy, and keep example dismissal outside undo.
+- Added install metadata, a network-only app with a generic offline fallback, security headers and data export. Updated Vite to 8.4.6.
+- Self-deletion requires explicit approval of the separate SQL migration and fresh authentication. Third-party tools remain external links and drafts.

@@ -36,3 +36,27 @@ test("only matching starter rows are set aside, with recovery data", () => {
   assert.equal(prepare(legacy).groups[0].name, "Inbox");
   assert.equal(prepare({ ...clean, v4: true }).recovered.length, 9);
 });
+import { greeting, budgetFor, initBoard } from "../src/dailyModel.ts";
+test("local greeting, birthday and overnight budget", () => {
+  for (const [h, g] of [
+    [8, "Good morning"],
+    [12, "Good afternoon"],
+    [18, "Good evening"],
+  ])
+    assert.equal(greeting(new Date(2026, 6, 3, h), "Rushi"), g + ", Rushi.");
+  assert.equal(
+    greeting(new Date(2026, 6, 3, 6), "Sam", "2000-07-03"),
+    "Happy birthday, Sam.",
+  );
+  assert.equal(budgetFor({ start: "22:00", end: "06:00" }), 480);
+});
+test("example cannot enter statistics or return on its own", () => {
+  const board = initBoard(null);
+  assert.equal(board.example, true);
+  assert.equal(board.items.length, 0);
+  assert.equal(
+    initBoard({ ...board, example: false, v4: true }).example,
+    false,
+  );
+  assert.equal(initBoard(legacy).example, false);
+});
