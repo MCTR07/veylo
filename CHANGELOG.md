@@ -23,3 +23,8 @@ Profile previews profession-specific navigation and editable category suggestion
 - Added profession shortcuts, suggested categories and a dedicated IT ticket queue. Sign-in and sign-up now require an explicit terms checkbox for email and Google.
 - The planner listens for viewport changes and preserves the user's separate card and spreadsheet preferences. Wide landscape phones use compact navigation. Narrow controls wrap, form fields have larger text, and dialogs fit the dynamic viewport.
 - Replaced the tilted sample task styling with a flat editable form. No database migration is needed.
+
+## 4.3 · Mixed professions
+
+- Combine student, IT, non-IT, freelance, professional and personal presets. Change the primary role, edit the heading, override individual sidebar shortcuts and filter suggested and saved categories.
+- Optional Microsoft Teams setup in Profile with organizational sign-in and a read-only joined-teams list. No message sending or background sync.

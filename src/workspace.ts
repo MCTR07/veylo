@@ -17,6 +17,28 @@ const roles: Record<string, Workspace> = {
       ["Changes", "deployment, change request, release"],
     ],
   },
+  "Non-IT employee": {
+    heading: "Office workspace",
+    space: "Work",
+    shortcut: "Office work",
+    categories: [
+      ["Operations", "operations, process"],
+      ["Approvals", "approval, sign-off"],
+      ["Meetings", "meeting, agenda"],
+      ["Reports", "report, review"],
+    ],
+  },
+  "IT student": {
+    heading: "IT study space",
+    space: "College",
+    shortcut: "College",
+    categories: [
+      ["Assignments", "assignment, homework"],
+      ["Exams", "exam, quiz, revision"],
+      ["Coding labs", "coding lab, practical"],
+      ["Bugs", "bug, regression, defect"],
+    ],
+  },
   Student: {
     heading: "Study workspace",
     space: "College",
@@ -94,4 +116,57 @@ export function ticketMatches(r: Entry, q: Queue) {
     r.status !== 3 &&
     (q === "Open" || (q === "Critical" ? r.priority === 0 : !r.owner?.trim()))
   );
+}
+
+type Preferences = {
+  profession?: string;
+  additionalRoles?: string[];
+  workspaceLabel?: string;
+  controls?: Record<string, boolean>;
+};
+export const switches = [
+  "Tickets",
+  "College",
+  "Work",
+  "Personal",
+  "Calendar",
+  "Focus",
+  "Assigned to me",
+  "Starred",
+  "Microsoft Teams",
+];
+export function combination(p: Preferences = {}, existingTickets = false) {
+  const primary = workspace(p.profession);
+  const selected = professions.filter(
+    (x) => x === p.profession || p.additionalRoles?.includes(x),
+  );
+  const spaces = selected.map((x) => workspace(x).space);
+  const defaults = [
+    "Calendar",
+    "Focus",
+    "Assigned to me",
+    "Starred",
+    "Microsoft Teams",
+    primary.space,
+    ...spaces,
+  ];
+  if (
+    selected.some((x) => x === "IT employee" || x === "IT student") ||
+    existingTickets
+  )
+    defaults.push("Tickets");
+  const visible = (name: string) =>
+    p.controls?.[name] ?? defaults.includes(name);
+  const choices = selected.flatMap((x) => workspace(x).categories);
+  const templates = [...new Map(choices).entries()];
+  return {
+    ...primary,
+    heading: p.workspaceLabel?.trim() || primary.heading,
+    visible,
+    selected,
+    templates,
+    categories: templates.filter(
+      ([name]) => p.controls?.["category:" + name] !== false,
+    ),
+  };
 }

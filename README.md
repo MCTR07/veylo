@@ -35,3 +35,9 @@ Run npm test and npm run build. To run tests/browser.py, install Python Playwrig
 The PWA caches only the generic offline document. The timer runs while the app is open. Reminders appear on Home. Calendar and Outlook links prepare events. Mail, Teams and WhatsApp links prepare drafts. Drive is a shortcut. Excel uses UTF-8 CSV. PDF uses browser printing. No provider sync is implied.
 
 See [launch security checks](SECURITY-CHECKLIST.md) for V4.1 guard migration, authentication requirements and recovery procedures. Apply migrations in timestamp order for a new project.
+
+## Mixed professions and Microsoft Teams
+
+Select a primary profession in Profile. This determines where new tasks are filed. Mix professions & features adds extra space shortcuts, ticket access and suggested categories without duplicating or migrating data. Work-related roles share the Work space. Optional shortcuts and saved categories can be hidden from the sidebar. This is a display preference, never a permission boundary.
+
+Optional Teams setup uses Microsoft Entra organizational accounts. Register a single-page application for work or school directories, add the exact redirect URI shown in Profile (production https://veylo-roan.vercel.app/teams-callback.html), and add Microsoft Graph delegated Team.ReadBasic.All. Set only the public application ID in Profile, or use VITE_TEAMS_CLIENT_ID as a deployment default. Never enter a secret. Open Microsoft Teams in Veylo, click Connect and grant consent if authorized. A directory administrator may need to approve access. Veylo lists joined teams, not chats. This view uses in-memory MSAL storage and disconnects on exit. The existing schedule sharing link creates a draft separately. Leave the callback bridge free of Cross-Origin-Opener-Policy headers. Use the preview origin only if separately registered.

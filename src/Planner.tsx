@@ -1,6 +1,8 @@
-import { workspace, ticketMatches, queues, type Queue } from "./workspace";
+import { combination, ticketMatches, queues, type Queue } from "./workspace";
 import { GraduationCap, BriefcaseBusiness } from "lucide-react";
 import { defaults, initBoard as prepare } from "./dailyModel";
+import Teams, { publicId } from "./Teams";
+import { UsersRound } from "lucide-react";
 import { Home, Profile } from "./Personal";
 import { House, UserRound, Timer } from "lucide-react";
 import Daily, { Tour } from "./Daily";
@@ -158,8 +160,11 @@ export default function Planner({
     view(v);
     nav("Daily planner");
   }
-  const role = workspace(b.profile?.profession);
-  const it = b.profile?.profession === "IT employee";
+  const role = combination(
+    b.profile,
+    b.items.some((r: any) => r.type === "Ticket" && !r.archived),
+  );
+  const it = role.visible("Tickets");
   const ticketPage = page === "Tickets";
   const [queue, setQueue] = useState<Queue>("All tickets");
   const suggested = role.categories.filter(
@@ -776,69 +781,74 @@ export default function Planner({
           ["Home", House],
           ...(it ? [["Tickets", Tickets]] : []),
           ["Daily planner", LayoutList],
-          [
-            role.space,
-            role.space === "College"
-              ? GraduationCap
-              : role.space === "Work"
-                ? BriefcaseBusiness
-                : Folder,
-          ],
+          ["College", GraduationCap],
+          ["Work", BriefcaseBusiness],
+          ["Personal", Folder],
           ["Calendar", CalendarDays],
           ["Focus", Timer],
           ["All work", Layers3],
           ["Assigned to me", Inbox],
           ["Tasks", SquareCheckBig],
-          ...(!it &&
-          b.items.some((r: any) => r.type === "Ticket" && !r.archived)
-            ? [["Tickets", Tickets]]
-            : []),
+          ["Microsoft Teams", UsersRound],
           ["Starred", Star],
           ["Archive", Archive],
-        ].map(([label, Icon]: any) => (
-          <button
-            key={label}
-            className={page === label ? "on" : ""}
-            onClick={() =>
-              label === "Calendar" || label === "Focus"
-                ? plan(today, label)
-                : label === "Daily planner"
-                  ? plan(today)
-                  : nav(label)
-            }
-          >
-            <Icon />
-            {label === role.space ? role.shortcut : label}
-            {label === "Tickets" && (
-              <b aria-hidden="true" title="Open tickets">
-                {b.items.filter((r: any) => ticketMatches(r, "Open")).length}
-              </b>
-            )}
-            {label === "All work" && (
-              <b>{b.items.filter((r: any) => !r.archived).length}</b>
-            )}
-          </button>
-        ))}
+        ]
+          .filter(
+            ([key]) =>
+              [
+                "Home",
+                "Daily planner",
+                "Tasks",
+                "All work",
+                "Archive",
+              ].includes(String(key)) || role.visible(String(key)),
+          )
+          .map(([label, Icon]: any) => (
+            <button
+              key={label}
+              className={page === label ? "on" : ""}
+              onClick={() =>
+                label === "Calendar" || label === "Focus"
+                  ? plan(today, label)
+                  : label === "Daily planner"
+                    ? plan(today)
+                    : nav(label)
+              }
+            >
+              <Icon />
+              {label === role.space ? role.shortcut : label}
+              {label === "Tickets" && (
+                <b aria-hidden="true" title="Open tickets">
+                  {b.items.filter((r: any) => ticketMatches(r, "Open")).length}
+                </b>
+              )}
+              {label === "All work" && (
+                <b>{b.items.filter((r: any) => !r.archived).length}</b>
+              )}
+            </button>
+          ))}
         <small>
           Categories
           <button aria-label="Add category" onClick={() => setup()}>
             <Plus />
           </button>
         </small>
-        {b.groups.map((g: any) => (
-          <div className="side" key={g.id}>
-            <button
-              className={page === g.id ? "on" : ""}
-              onClick={() => nav(g.id)}
-            >
-              <i style={{ background: g.color }} />
-              {g.name}
-            </button>
-            <button aria-label={"Edit " + g.name} onClick={() => setup(g)}>
-              <Ellipsis />
-            </button>
-          </div>
-        ))}
+        {b.groups
+          .filter((g: any) => b.profile.controls?.["group:" + g.id] !== false)
+          .map((g: any) => (
+            <div className="side" key={g.id}>
+              <button
+                className={page === g.id ? "on" : ""}
+                onClick={() => nav(g.id)}
+              >
+                <i style={{ background: g.color }} />
+                {g.name}
+              </button>
+              <button aria-label={"Edit " + g.name} onClick={() => setup(g)}>
+                <Ellipsis />
+              </button>
+            </div>
+          ))}
         {suggested.length > 0 && (
           <details
             className="suggestions"
@@ -969,13 +979,31 @@ export default function Planner({
           >
             <Redo2 />
           </button>
-          {!["Daily planner", "Home", "Profile"].includes(page) && (
+          {!["Daily planner", "Home", "Profile", "Microsoft Teams"].includes(
+            page,
+          ) && (
             <button title="Download CSV" onClick={exportFile}>
               <Download />
             </button>
           )}
         </header>
-        {page === "Home" ? (
+        {page === "Microsoft Teams" ? (
+          <Teams
+            key={b.profile.teamsId || publicId}
+            id={b.profile.teamsId || publicId}
+            settings={() => {
+              nav("Profile");
+              requestAnimationFrame(() => {
+                const el =
+                  document.querySelector<HTMLDetailsElement>(".teamsSetup");
+                if (el) {
+                  el.open = true;
+                  el.scrollIntoView({ block: "center" });
+                }
+              });
+            }}
+          />
+        ) : page === "Home" ? (
           <Home
             {...{ b, today, plan, edit, change, update, nav, quick, resume }}
           />

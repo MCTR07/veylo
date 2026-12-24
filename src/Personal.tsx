@@ -1,4 +1,5 @@
-import { workspace, professions } from "./workspace";
+import { publicId, callback } from "./Teams";
+import { combination, switches, workspace, professions } from "./workspace";
 import { useState } from "react";
 import {
   ArrowRight,
@@ -126,10 +127,36 @@ export function Profile({
     b.profile || { theme: "system", days: [1, 2, 3, 4, 5] },
   );
   const first = !b.profile;
+  const hasTickets = b.items.some(
+    (r: Row) => r.type === "Ticket" && !r.archived,
+  );
+  const mix = combination(p, hasTickets);
+  const available = mix.templates.filter(
+    ([k]) =>
+      !b.groups.some(
+        (g: Row) =>
+          g.template === k || g.name.trim().toLowerCase() === k.toLowerCase(),
+      ),
+  );
+  function toggle(key: string, checked: boolean) {
+    set({ ...p, controls: { ...p.controls, [key]: checked } });
+  }
+  function changeProfession(next: string) {
+    set({
+      ...p,
+      profession: next,
+      additionalRoles: (p.additionalRoles || []).filter(
+        (x: string) => x !== next,
+      ),
+    });
+  }
   function field(k: string, l: string, t: string | string[] = "text") {
     const props = {
       value: p[k] || "",
-      onChange: (e: any) => set({ ...p, [k]: e.target.value }),
+      onChange: (e: any) =>
+        k === "profession"
+          ? changeProfession(e.target.value)
+          : set({ ...p, [k]: e.target.value }),
     };
     return (
       <label>
@@ -187,6 +214,112 @@ export function Profile({
         }}
       >
         {field("name", "Preferred name")}
+        {field("profession", "Profession", professions)}
+        <div className="mix">
+          <div className="rolePreview" aria-live="polite">
+            <strong>{mix.heading}</strong>
+            <p>{["Tasks", ...switches.filter(mix.visible)].join(" · ")}</p>
+            <small>
+              New tasks default to {mix.space}. Changing shortcuts keeps your
+              saved work.
+            </small>
+          </div>
+          <details>
+            <summary>Mix professions & features</summary>
+            <fieldset>
+              <legend>Also use features from</legend>
+              <div className="mixgrid">
+                {professions
+                  .filter((x) => x !== p.profession)
+                  .map((x) => (
+                    <label key={x}>
+                      <input
+                        type="checkbox"
+                        checked={mix.selected.includes(x)}
+                        onChange={(e) =>
+                          set({
+                            ...p,
+                            additionalRoles: e.target.checked
+                              ? [...(p.additionalRoles || []), x]
+                              : (p.additionalRoles || []).filter(
+                                  (r: string) => r !== x,
+                                ),
+                          })
+                        }
+                      />
+                      {x}
+                    </label>
+                  ))}
+              </div>
+            </fieldset>
+            {field("workspaceLabel", "Custom workspace heading")}
+            <fieldset>
+              <legend>Sidebar shortcuts</legend>
+              <div className="mixgrid">
+                {switches.map((k) => (
+                  <label key={k}>
+                    <input
+                      type="checkbox"
+                      checked={mix.visible(k)}
+                      onChange={(e) => toggle(k, e.target.checked)}
+                    />
+                    {k}
+                  </label>
+                ))}
+              </div>
+              <p>
+                Uncheck a shortcut to hide it. Your manual choices stay in
+                effect until you reset them.
+              </p>
+            </fieldset>
+            {!!available.length && (
+              <fieldset>
+                <legend>Category suggestions</legend>
+                <div className="mixgrid">
+                  {available.map(([k]) => (
+                    <label key={k}>
+                      <input
+                        type="checkbox"
+                        checked={p.controls?.["category:" + k] !== false}
+                        onChange={(e) =>
+                          toggle("category:" + k, e.target.checked)
+                        }
+                      />
+                      {k}
+                    </label>
+                  ))}
+                </div>
+                <p>
+                  Use + in the sidebar to create your own categories. You can
+                  edit any suggestion before adding it.
+                </p>
+              </fieldset>
+            )}
+            <fieldset>
+              <legend>Show saved categories</legend>
+              <div className="mixgrid">
+                {b.groups.map((g: Row) => (
+                  <label key={g.id}>
+                    <input
+                      type="checkbox"
+                      checked={p.controls?.["group:" + g.id] !== false}
+                      onChange={(e) =>
+                        toggle("group:" + g.id, e.target.checked)
+                      }
+                    />
+                    {g.name}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <button
+              type="button"
+              onClick={() => set({ ...p, controls: {}, workspaceLabel: "" })}
+            >
+              Reset shortcuts and heading
+            </button>
+          </details>
+        </div>
         <details open={!first || undefined}>
           <summary>Personal details & schedule</summary>
           {p.photo && (
@@ -219,7 +352,7 @@ export function Profile({
               "55+",
             ])}
             {field("birthday", "Birthday", "date")}
-            {field("profession", "Profession", professions)}
+
             {field("purpose", "Main purpose", [
               "Study",
               "Work",
@@ -229,25 +362,6 @@ export function Profile({
             {field("start", "Work starts", "time")}
             {field("end", "Work ends", "time")}
           </div>
-          {p.profession && (
-            <div className="rolePreview" aria-live="polite">
-              <strong>{workspace(p.profession).heading}</strong>
-              <p>
-                {p.profession === "IT employee" ? "Tickets · " : ""}
-                {workspace(p.profession).shortcut} · Tasks
-              </p>
-              <p>
-                Suggested categories ·{" "}
-                {workspace(p.profession)
-                  .categories.map(([name]) => name)
-                  .join(", ")}
-              </p>
-              <small>
-                Saving changes your shortcuts. Your existing work stays in
-                place.
-              </small>
-            </div>
-          )}
           <p>Working days</p>
           <div className="days41">
             {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d, i) => (
@@ -286,6 +400,39 @@ export function Profile({
           />
           Hide personal details on Home
         </label>
+        {mix.visible("Microsoft Teams") && (
+          <details className="teamsSetup">
+            <summary>Microsoft Teams setup</summary>
+            <p>
+              Register Veylo as a single-page app for work or school accounts in{" "}
+              <a
+                target="_blank"
+                rel="noreferrer"
+                href="https://entra.microsoft.com/"
+              >
+                Microsoft Entra
+              </a>
+              . Use the delegated Team.ReadBasic.All permission and this
+              redirect URI.
+            </p>
+            <code>{callback}</code>
+            <label>
+              Application (client) ID
+              <input
+                placeholder={
+                  publicId ? "Use default registration" : "Public ID only"
+                }
+                pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+                value={p.teamsId || ""}
+                onChange={(e) => set({ ...p, teamsId: e.target.value.trim() })}
+              />
+            </label>
+            <p>
+              Never enter a secret. Save your profile, then open Microsoft Teams
+              in the sidebar.
+            </p>
+          </details>
+        )}
         {customize(p, set)}
         <button className="solid">
           {first ? "Continue" : "Save profile"}
