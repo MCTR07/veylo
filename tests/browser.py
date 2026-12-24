@@ -8,8 +8,10 @@ with sync_playwright() as pw:
  user=dict(id=str(uuid.uuid4()),email="qa@example.test")
  data={}
  errors=[]
+ auth_requests=[]
  def mock(route):
   req=route.request
+  if any(x in req.url for x in ['/token','/signup','/authorize']):auth_requests.append(req.method)
   out={}
   if 'settings' in req.url:out={'external':{'google':True}}
   elif 'token' in req.url:out=dict(access_token="mock.token.only",refresh_token="test",user=user,expires_in=3600,token_type="bearer")
@@ -38,6 +40,33 @@ with sync_playwright() as pw:
  width(320)
  page.locator('input[type=email]').fill(user['email'])
  page.locator('input[type=password]').fill('mock-password')
+ terms=page.get_by_role("checkbox",name="I agree to the Terms and Conditions")
+ google=btn("Continue with Google")
+ assert not terms.is_checked() and btn("Sign in").is_disabled() and google.is_disabled()
+ page.locator("input[type=password]").press("Enter")
+ with page.expect_popup() as popup:
+  page.get_by_text("Read terms and privacy policy").click()
+ popup.value.wait_for_url("**/policies.html")
+ popup.value.close()
+ assert not terms.is_checked()
+ page.get_by_text("I agree to the Terms and Conditions").tap()
+ assert terms.is_checked() and btn("Sign in").is_enabled() and google.is_enabled()
+ terms.press("Space")
+ assert btn("Sign in").is_disabled() and google.is_disabled()
+ btn("New to Veylo? Create an account").click()
+ assert not terms.is_checked() and btn("Create account").is_disabled() and google.is_disabled()
+ page.locator("input[type=password]").fill("mock-password")
+ page.locator("input[type=password]").press("Enter")
+ terms.check()
+ assert btn("Create account").is_enabled() and google.is_enabled()
+ btn("Back to sign in").click()
+ assert not terms.is_checked()
+ btn("Forgot password?").click()
+ assert terms.count()==0 and btn("Send reset link").is_enabled()
+ btn("Back to sign in").click()
+ assert not auth_requests
+ page.locator("input[type=password]").fill("mock-password")
+ terms.check()
  btn('Sign in').click()
  label('Preferred name').fill('Rushi')
  width(320)
@@ -177,5 +206,6 @@ with sync_playwright() as pw:
  btn('Profile').click()
  btn('Sign out').click()
  btn('Sign in').wait_for()
+ assert not terms.is_checked() and btn('Sign in').is_disabled()
  assert not errors,errors
  print('Browser workflows passed')

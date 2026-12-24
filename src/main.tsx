@@ -39,7 +39,11 @@ function Auth() {
     [remember, keep] = useState(localStorage.veyloRemember === "yes");
   const [email, setEmail] = useState(""),
     [password, pass] = useState("");
+  const [accepted, accept] = useState(false);
+  const needsTerms = mode === "login" || mode === "signup";
+  const authBlocked = !db || busy || (needsTerms && !accepted);
   function change(next: Mode) {
+    accept(false);
     token("");
     advance((n) => n + 1);
     pass("");
@@ -116,7 +120,7 @@ function Auth() {
     };
   }, [user?.id]);
   async function submit(google = false) {
-    if (!db || busy) return;
+    if (!db || authBlocked) return;
     if (!google && mode !== "reset") {
       const now = Date.now(),
         k = "veylo.attempts." + mode;
@@ -312,14 +316,31 @@ function Auth() {
               </button>
             </div>
           )}
-          <a
-            href="/policies.html"
-            target="_blank"
-            rel="noopener"
-            style={{ color: "#315b52" }}
-          >
-            Privacy & terms
-          </a>
+          {needsTerms ? (
+            <div className="termsGate">
+              <label>
+                <input
+                  type="checkbox"
+                  required
+                  checked={accepted}
+                  disabled={busy}
+                  onChange={(e) => accept(e.currentTarget.checked)}
+                />
+                I agree to the Terms and Conditions
+              </label>
+              <a
+                href="/policies.html"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Read terms and privacy policy
+              </a>
+            </div>
+          ) : (
+            <a href="/policies.html" target="_blank" rel="noopener noreferrer">
+              Privacy &amp; terms
+            </a>
+          )}
           {!db && (
             <p role="status">
               Setup pending. Sign-in is disabled until the new Supabase project
@@ -332,7 +353,7 @@ function Auth() {
           )}
           <button
             className="continue"
-            disabled={!db || busy || !!(siteKey && mode !== "reset" && !proof)}
+            disabled={authBlocked || !!(siteKey && mode !== "reset" && !proof)}
           >
             {busy
               ? "Working…"
@@ -348,7 +369,7 @@ function Auth() {
             <button
               className="provider"
               type="button"
-              disabled={!db || busy}
+              disabled={authBlocked}
               onClick={() => submit(true)}
             >
               Continue with Google
