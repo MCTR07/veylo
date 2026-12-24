@@ -1,0 +1,18 @@
+.auth{margin:0;min-height:100dvh;display:grid;grid-template-columns:1fr 1fr;font-family:system-ui,sans-serif;color:#1d2338}
+.splash{background:radial-gradient(ellipse at 85% 65%,#5845cc,transparent 75%),linear-gradient(140deg,#161337,#3f359d);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:9% 12%;color:white;gap:40px;overflow:hidden}
+.brand{display:flex;align-items:center;font-weight:700;gap:12px;font-size:28px;letter-spacing:-1px}
+.splash h1{font-size:clamp(36px,4.4vw,78px);letter-spacing:-.055em;line-height:1.06;font-weight:600}
+.sample{border-radius:21px;background:#ffffff16;padding:24px;width:min(100%,410px);transform:rotate(-5deg);border:1px solid #ffffff38;box-shadow:0 30px 80px #140b4a40;align-self:center}
+.sample .brand{font-size:18px;letter-spacing:0;margin-bottom:20px}
+.sample>div:not(.brand){background:#fff;color:#302b52;border-radius:11px;display:flex;align-items:center;gap:10px;padding:16px 12px;margin-top:9px;font-weight:550;font-size:13px}
+.sample>div:nth-child(3){transform:translateX(23px);box-shadow:0 10px 20px #120e3422}
+.sample b{display:grid;place-items:center;border-radius:50%;background:#eae8fe;color:#5e51da;width:23px;height:23px}
+.sample>div:nth-child(2) b{background:#9af2cb;color:#116c58}
+.sample span{background:#c2b7ff;width:27px;height:6px;border-radius:5px;margin-left:auto}
+.entry{display:grid;place-items:center;padding:32px 7%}.auth form{width:min(100%,380px);--line:#dddfee;--muted:#47495d;--bg:white;--ink:#22263a;--shade:#f4f4fc;gap:19px}
+.auth h2{font-size:31px;letter-spacing:-1.2px;margin-bottom:8px}.auth label{font-weight:550;gap:9px}.auth input{padding:14px;border-radius:10px;font-weight:400;font-size:16px}.secret{position:relative}.secret input{padding-right:45px}.secret button{position:absolute;right:6px;top:7px}
+.auth button{color:#5146bb;font-weight:600}.auth .continue{background:#5546d9;color:white;padding:15px}.continue:hover{background:#4637b5}.provider{border:1px solid #dddfee;padding:13px}
+.extras,.extras label{display:flex;align-items:center;justify-content:space-between;font-weight:400;gap:6px}.extras input{width:15px}.extras button{padding:3px;font-size:13px}
+.auth p{margin:0;padding:12px;background:#f4f3ff;border-radius:9px;font-size:13px}
+.profile{width:100%;white-space:normal;text-align:left;max-width:100%;font-size:12px}.profile div{min-width:0}
+@media(max-width:800px){.auth{display:flex;flex-direction:column}.splash{padding:22px;gap:10px}.splash h1,.sample{display:none}.entry{flex:1}.entry form>img{display:none}}
