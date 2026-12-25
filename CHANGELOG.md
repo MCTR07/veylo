@@ -28,3 +28,9 @@ Profile previews profession-specific navigation and editable category suggestion
 
 - Combine student, IT, non-IT, freelance, professional and personal presets. Change the primary role, edit the heading, override individual sidebar shortcuts and filter suggested and saved categories.
 - Optional Microsoft Teams setup in Profile with organizational sign-in and a read-only joined-teams list. No message sending or background sync.
+
+## 4.4 · Owner Control Center (preview)
+
+- Single database-pinned owner identity, live authenticated session and TOTP MFA required for privileged RPCs. No role assignment from browser metadata; no owner access to other users' workspace contents.
+- Account directory, reversible cloud workspace suspension, real aggregate account counts, two UI visibility flags, read-only maintenance, plain-text announcements and append-only application audit history.
+- Additive database migration, default switches preserve existing behavior. Admin actions on the shared Supabase backend affect existing users even when the UI is a preview. No production promotion.

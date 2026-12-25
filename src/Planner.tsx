@@ -8,7 +8,10 @@ import { House, UserRound, Timer } from "lucide-react";
 import Daily, { Tour } from "./Daily";
 import { Redo2, BookOpen } from "lucide-react";
 import { db, readBoard, writeBoard } from "./client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, lazy, Suspense } from "react";
+import { ShieldCheck } from "lucide-react";
+import { useControl } from "./control";
+const OwnerCenter=lazy(()=>import("./OwnerCenter"));
 import {
   ChevronLeft,
   CalendarDays,
@@ -126,6 +129,7 @@ export default function Planner({
   email: string;
 }) {
   const draftKey = "veylo.draft." + owner;
+  const {control,available,reload}=useControl();
   async function logout() {
     await tail.current;
     const { error } = await db!.auth.signOut({ scope: "local" });
@@ -314,6 +318,7 @@ export default function Planner({
     else box.current?.close();
   }, [dialog]);
   function save(next: any, undo = false) {
+    if(control.suspended || (control.maintenance && !control.elevated)){report("Read-only maintenance");return;}
     const before = current.current;
     const preserve =
       before.profile !== undefined &&
@@ -730,6 +735,7 @@ export default function Planner({
       kind: "layout",
       value: { hidden: b.hidden || [], height: b.height },
     });
+  if(control.suspended) return <section className="ownerBlocked" role="alert"><h1>Workspace access suspended</h1><p>Your saved cloud workspace is unavailable. Your records have not been deleted.</p><button onClick={()=>location.reload()}>Retry</button><button onClick={logout}>Sign out</button></section>;
   if (sync === "Connecting…") return <p role="status">Opening workspace…</p>;
   if (!b.profile && sync === "This device only" && !localStorage[draftKey])
     return (
@@ -795,13 +801,13 @@ export default function Planner({
         ]
           .filter(
             ([key]) =>
-              [
+              (key !== "Microsoft Teams" || control.flags.teams) && ([
                 "Home",
                 "Daily planner",
                 "Tasks",
                 "All work",
                 "Archive",
-              ].includes(String(key)) || role.visible(String(key)),
+              ].includes(String(key)) || role.visible(String(key))),
           )
           .map(([label, Icon]: any) => (
             <button
@@ -849,7 +855,7 @@ export default function Planner({
               </button>
             </div>
           ))}
-        {suggested.length > 0 && (
+        {control.flags.category_suggestions && suggested.length > 0 && (
           <details
             className="suggestions"
             key={role.heading}
@@ -876,6 +882,7 @@ export default function Planner({
           </details>
         )}
         <div className="bottom">
+          {control.owner && <button className={page==="Owner Control Center"?"on":""} onClick={()=>nav("Owner Control Center")}><ShieldCheck/>Owner Control Center</button>}
           <button
             onClick={() => {
               nav("Home");
@@ -979,7 +986,7 @@ export default function Planner({
           >
             <Redo2 />
           </button>
-          {!["Daily planner", "Home", "Profile", "Microsoft Teams"].includes(
+          {!["Daily planner", "Home", "Profile", "Microsoft Teams", "Owner Control Center"].includes(
             page,
           ) && (
             <button title="Download CSV" onClick={exportFile}>
@@ -987,7 +994,8 @@ export default function Planner({
             </button>
           )}
         </header>
-        {page === "Microsoft Teams" ? (
+        {(control.maintenance || control.announcements.length>0) && <section className="ownerNotice" aria-label="Service notices">{control.maintenance&&<p><strong>Maintenance:</strong> cloud workspace is read-only for regular users.</p>}{control.announcements.map(a=><p key={a.id}>{a.body}</p>)}</section>}
+        {page === "Owner Control Center" ? <Suspense fallback={<p>Opening owner controls…</p>}><OwnerCenter {...{control,available,reload}}/></Suspense> : page === "Microsoft Teams" && !control.flags.teams ? <article><p>Microsoft Teams is temporarily hidden.</p></article> : page === "Microsoft Teams" ? (
           <Teams
             key={b.profile.teamsId || publicId}
             id={b.profile.teamsId || publicId}
