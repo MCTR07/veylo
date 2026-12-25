@@ -56,3 +56,5 @@ Register the exact preview origin in Google Identity Services as a web app and s
 **V4.5** — Review and import tasks from CSV, basic ICS and JSON. Export CSV, ICS and JSON. Microsoft and Google first-page read adapters require live consent testing. No background sync, write-back, full workspace restore or recurring ICS expansion.
 
 **V4.6** — Local task parsing, priority scheduling, locks and manual carry-forward. Daytime work windows only. AI provider, usage controls, summaries and generative suggestions deferred. No model gets user data.
+
+**V4.7** — Optional task-backed modules, custom lists, profession presets, GPA, attendance, amount and hours totals, service desk SLA and last 20 form edits. These are personal trackers. No attachment storage, shared collaboration, dedicated billing or isolated multi-workspace databases.

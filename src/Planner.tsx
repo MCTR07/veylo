@@ -14,6 +14,8 @@ import { useControl } from "./control";
 import {Plug} from "lucide-react";
 import { Sparkles } from "lucide-react";
 const Intelligence=lazy(()=>import("./Intelligence"));
+import { Layers2 } from "lucide-react";
+const Modules=lazy(()=>import("./Modules"));
 const Connections=lazy(()=>import("./Connections"));
 const OwnerCenter=lazy(()=>import("./OwnerCenter"));
 import {
@@ -633,10 +635,16 @@ export default function Planner({
         priority: +v.priority,
         group: v.group === "auto" ? automatic(v.title).id : v.group,
       };
+      if(v.module==="Attendance"&&Number(v.attended)>Number(v.classes)){alert("Attended classes cannot exceed total classes.");return}
+      if(item.type==="Ticket"){
+        if(!item.id)item.createdAt=Date.now()
+        const old=b.items.find((r:any)=>r.id===item.id)
+        if(old)item.revisions=[...(old.revisions||[]).slice(-19),{at:Date.now(),title:old.title,owner:old.owner,status:old.status}]
+      }
       if (v.id) change(v.id, item);
       else {
         update((n) => n.items.push({ ...item, id: n.counter++ }));
-        if (
+        if (page!=="My modules" &&
           !["Home", "Daily planner", "Personal", "College", "Work"].includes(
             page,
           )
@@ -839,6 +847,7 @@ export default function Planner({
           ))}
         <button className={page==="Integrations"?"on":""} onClick={()=>nav("Integrations")}><Plug/>Integrations</button>
         <button className={page==="Intelligence"?"on":""} onClick={()=>nav("Intelligence")}><Sparkles/>Intelligence</button>
+        <button className={page==="My modules"?"on":""} onClick={()=>nav("My modules")}><Layers2/>My modules</button>
         <small>
           Categories
           <button aria-label="Add category" onClick={() => setup()}>
@@ -992,7 +1001,7 @@ export default function Planner({
           >
             <Redo2 />
           </button>
-          {!["Daily planner", "Home", "Profile", "Microsoft Teams", "Intelligence", "Integrations", "Owner Control Center"].includes(
+          {!["Daily planner", "Home", "Profile", "Microsoft Teams", "Intelligence", "My modules", "Integrations", "Owner Control Center"].includes(
             page,
           ) && (
             <button title="Download CSV" onClick={exportFile}>
@@ -1001,7 +1010,7 @@ export default function Planner({
           )}
         </header>
         {(control.maintenance || control.announcements.length>0) && <section className="ownerNotice" aria-label="Service notices">{control.maintenance&&<p><strong>Maintenance:</strong> cloud workspace is read-only for regular users.</p>}{control.announcements.map(a=><p key={a.id}>{a.body}</p>)}</section>}
-        {page==="Intelligence"?<Suspense fallback={<p>Loading…</p>}><Intelligence {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="Integrations"?<Suspense fallback={<p>Loading integrations…</p>}><Connections {...{b,nav,update,today}} teams={control.flags.teams}/></Suspense>:page === "Owner Control Center" ? <Suspense fallback={<p>Opening owner controls…</p>}><OwnerCenter {...{control,available,reload}}/></Suspense> : page === "Microsoft Teams" && !control.flags.teams ? <article><p>Microsoft Teams is temporarily hidden.</p></article> : page === "Microsoft Teams" ? (
+        {page==="Intelligence"?<Suspense fallback={<p>Loading…</p>}><Intelligence {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="My modules"?<Suspense fallback={<p>Loading…</p>}><Modules {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="Integrations"?<Suspense fallback={<p>Loading integrations…</p>}><Connections {...{b,nav,update,today}} teams={control.flags.teams}/></Suspense>:page === "Owner Control Center" ? <Suspense fallback={<p>Opening owner controls…</p>}><OwnerCenter {...{control,available,reload}}/></Suspense> : page === "Microsoft Teams" && !control.flags.teams ? <article><p>Microsoft Teams is temporarily hidden.</p></article> : page === "Microsoft Teams" ? (
           <Teams
             key={b.profile.teamsId || publicId}
             id={b.profile.teamsId || publicId}
@@ -1688,6 +1697,17 @@ export default function Planner({
             {kind === "item" && (
               <>
                 {input("Name", "title", "text", true)}
+                {v.type==="Ticket"&&<details><summary>Service details</summary>
+                  {input("Ticket reference","reference")}
+                  {input("Reporter","reporter")}
+                  {select("Severity","severity",["Unspecified","Minor","Major","Critical"])}
+                  {input("SLA deadline","sla","datetime-local")}
+                  {input("Linked tasks and dependencies","links")}
+                  {input("Resolution","resolution")}
+                </details>}
+                {v.module==="Grades"&&<><label>Credits<input required type="number" min="0.01" step="any" value={v.credits||""} onChange={e=>patch("credits",e.target.value)}/></label><label>Grade points<input required type="number" min="0" step="any" value={v.points||""} onChange={e=>patch("points",e.target.value)}/></label></>}
+                {v.module==="Attendance"&&["attended","classes"].map(k=><label key={k}>{k==="classes"?"Total classes":"Classes attended"}<input required type="number" min={k==="classes"?1:0} value={v[k]||""} onChange={e=>patch(k,e.target.value)}/></label>)}
+                {["Expenses","Payments","Budgets","Invoices","Revenue"].includes(v.module)&&input("Amount (same currency per module)","amount","number",true)}
                 {select(
                   "Space",
                   "space",
