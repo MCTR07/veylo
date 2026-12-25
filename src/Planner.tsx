@@ -11,6 +11,7 @@ import { db, readBoard, writeBoard } from "./client";
 import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { ShieldCheck } from "lucide-react";
 import { useControl } from "./control";
+import Command from "./Command";
 import {Plug} from "lucide-react";
 import { Sparkles } from "lucide-react";
 const Intelligence=lazy(()=>import("./Intelligence"));
@@ -18,6 +19,8 @@ import { Layers2 } from "lucide-react";
 const Modules=lazy(()=>import("./Modules"));
 import { Shield } from "lucide-react";
 const Security=lazy(()=>import("./Security"));
+import { ChartColumn } from "lucide-react";
+const Insights=lazy(()=>import("./Insights"));
 const Connections=lazy(()=>import("./Connections"));
 const OwnerCenter=lazy(()=>import("./OwnerCenter"));
 import {
@@ -139,6 +142,7 @@ export default function Planner({
   const draftKey = "veylo.draft." + owner;
   const {control,available,reload}=useControl();
   async function logout() {
+    sessionStorage.removeItem("veylo.timer."+owner);
     await tail.current;
     const { error } = await db!.auth.signOut({ scope: "local" });
     if (error) alert("Could not sign out. Check your connection and retry.");
@@ -239,17 +243,26 @@ export default function Planner({
     return () => document.removeEventListener("keydown", keys);
   });
   const today = dayKey(new Date());
-  const [duration, setDuration] = useState(25),
-    [focus, pin] = useState(0),
-    [left, tick] = useState(1500),
-    [stop, run] = useState(0);
+  const timerKey="veylo.timer."+owner;
+  const [initialTimer]=useState(()=>{
+    try{return JSON.parse(sessionStorage.getItem(timerKey)||"null")}catch{return null}
+  })
+  const [duration, setDuration] = useState<number>(initialTimer?.duration??25),
+    [focus, pin] = useState<number>(initialTimer?.focus??0),
+    [left, tick] = useState<number>(initialTimer?.left??1500),
+    [stop, run] = useState<number>(initialTimer?.stop??0);
+  useEffect(()=>{
+    if(stop||left!==duration*60)sessionStorage.setItem(timerKey,JSON.stringify({duration,focus,left,stop}))
+    else sessionStorage.removeItem(timerKey)
+  },[duration,focus,stop,left]);
   const timer = { duration, setDuration, focus, pin, left, tick, stop, run };
   useEffect(() => {
-    if (!stop) return;
+    if (!stop || sync==="Connecting…" || !b.profile) return;
     const t = setInterval(() => {
       const seconds = Math.max(0, Math.ceil((stop - Date.now()) / 1000));
       tick(seconds);
       if (!seconds) {
+        if(control.maintenance&&!control.elevated)return;
         clearInterval(t);
         run(0);
         update(
@@ -267,7 +280,7 @@ export default function Planner({
       }
     }, 500);
     return () => clearInterval(t);
-  }, [stop]);
+  }, [stop,sync,control.maintenance,control.elevated]);
   const [start, end] = span(anchor, period);
   function periodGo(i: number, day = anchor) {
     periodSet(i);
@@ -782,7 +795,7 @@ export default function Planner({
   const done = filtered.filter((r: any) => r.status === 3).length;
   return (
     <div
-      className={"shell " + (night ? "night " : "") + (mobile ? "toggle" : "")}
+      data-tone={b.appearance} className={"shell "+(b.calm?"calm ":"")+(b.compact?"compact ":"")+ ((b.appearance?["Charcoal","AMOLED","Contrast"].includes(b.appearance):night) ? "night " : "") + (mobile ? "toggle" : "")}
     >
       <aside inert={sync === "Connecting…"}>
         <div className="word">
@@ -851,6 +864,7 @@ export default function Planner({
         <button className={page==="Intelligence"?"on":""} onClick={()=>nav("Intelligence")}><Sparkles/>Intelligence</button>
         <button className={page==="My modules"?"on":""} onClick={()=>nav("My modules")}><Layers2/>My modules</button>
         <button className={page==="Security Center"?"on":""} onClick={()=>nav("Security Center")}><Shield/>Security Center</button>
+        <button className={page==="Insights"?"on":""} onClick={()=>nav("Insights")}><ChartColumn/>Insights</button>
         <small>
           Categories
           <button aria-label="Add category" onClick={() => setup()}>
@@ -968,6 +982,7 @@ export default function Planner({
       </nav>
       <main>
         <header>
+          <Command {...{b,nav,plan,edit,today,quick}} blocked={!!dialog||tour>=0}/>
           <button aria-label="Toggle menu" onClick={() => menu(!mobile)}>
             <PanelLeft />
           </button>
@@ -1004,7 +1019,7 @@ export default function Planner({
           >
             <Redo2 />
           </button>
-          {!["Daily planner", "Home", "Profile", "Microsoft Teams", "Intelligence", "My modules", "Security Center", "Integrations", "Owner Control Center"].includes(
+          {!["Daily planner", "Home", "Profile", "Microsoft Teams", "Intelligence", "My modules", "Security Center", "Insights", "Integrations", "Owner Control Center"].includes(
             page,
           ) && (
             <button title="Download CSV" onClick={exportFile}>
@@ -1013,7 +1028,7 @@ export default function Planner({
           )}
         </header>
         {(control.maintenance || control.announcements.length>0) && <section className="ownerNotice" aria-label="Service notices">{control.maintenance&&<p><strong>Maintenance:</strong> cloud workspace is read-only for regular users.</p>}{control.announcements.map(a=><p key={a.id}>{a.body}</p>)}</section>}
-        {page==="Intelligence"?<Suspense fallback={<p>Loading…</p>}><Intelligence {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="My modules"?<Suspense fallback={<p>Loading…</p>}><Modules {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="Security Center"?<Suspense fallback={<p>Loading…</p>}><Security {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="Integrations"?<Suspense fallback={<p>Loading integrations…</p>}><Connections {...{b,nav,update,today}} teams={control.flags.teams}/></Suspense>:page === "Owner Control Center" ? <Suspense fallback={<p>Opening owner controls…</p>}><OwnerCenter {...{control,available,reload}}/></Suspense> : page === "Microsoft Teams" && !control.flags.teams ? <article><p>Microsoft Teams is temporarily hidden.</p></article> : page === "Microsoft Teams" ? (
+        {page==="Intelligence"?<Suspense fallback={<p>Loading…</p>}><Intelligence {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="My modules"?<Suspense fallback={<p>Loading…</p>}><Modules {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="Security Center"?<Suspense fallback={<p>Loading…</p>}><Security {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="Insights"?<Suspense fallback={<p>Loading…</p>}><Insights {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="Integrations"?<Suspense fallback={<p>Loading integrations…</p>}><Connections {...{b,nav,update,today}} teams={control.flags.teams}/></Suspense>:page === "Owner Control Center" ? <Suspense fallback={<p>Opening owner controls…</p>}><OwnerCenter {...{control,available,reload}}/></Suspense> : page === "Microsoft Teams" && !control.flags.teams ? <article><p>Microsoft Teams is temporarily hidden.</p></article> : page === "Microsoft Teams" ? (
           <Teams
             key={b.profile.teamsId || publicId}
             id={b.profile.teamsId || publicId}

@@ -808,8 +808,17 @@ export function Home({
           )}
           <div className="widgets">
             {(p.widgets || widgets.slice(0, 4)).map((x: string) => (
-              <section key={x}>
+              <section key={x} draggable onDragStart={e=>e.dataTransfer.setData("application/x-veylo-widget",x)} onDragOver={e=>e.preventDefault()} onDrop={e=>{
+                  e.preventDefault()
+                  const from=e.dataTransfer.getData("application/x-veylo-widget")
+                  const order=[...(p.widgets||widgets.slice(0,4))]
+                  if(!order.includes(from)||from===x)return
+                  const a=order.indexOf(from),z=order.indexOf(x)
+                  ;[order[a],order[z]]=[order[z],order[a]]
+                  update((n:Row)=>n.profile.widgets=order)
+                }} className={p.wide?.[x]?"wideWidget":""}>
                 <h2>{x}</h2>
+                <button className="widgetSizing" aria-label={"Resize "+x} aria-pressed={!!p.wide?.[x]} onClick={()=>update((n:Row)=>n.profile.wide={...n.profile.wide,[x]:!n.profile.wide?.[x]})}>{p.wide?.[x]?"Standard width":"Full width"}</button>
                 {widget(x)}
               </section>
             ))}

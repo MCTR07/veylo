@@ -885,6 +885,7 @@ export default function Daily({
       )}
       {view === "Focus" && (
         <section className="dayblock focus">
+          {document.fullscreenEnabled&&<button onClick={e=>{void (document.fullscreenElement?document.exitFullscreen():e.currentTarget.parentElement!.requestFullscreen()).catch(()=>{})}}>Toggle full screen</button>}
           <select
             disabled={!!stop}
             aria-label="Focus task"
@@ -941,8 +942,7 @@ export default function Daily({
             />
           </label>
           <p>
-            Keep Veylo open during your session. You can switch views while it
-            runs.
+            The timer recovers after a refresh in this tab. Keep the tab open to record your session.
           </p>
           <h2>Session history</h2>
           {(b.sessions || [])

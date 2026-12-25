@@ -18,10 +18,15 @@ jobs:
       - run: npm test
       - run: npm run build
   owner-responsive:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
     if: startsWith(github.ref_name, 'release/v4.') || github.ref_name == 'feature/owner-control-v4.4'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
+      ENGINE: ${{ matrix.engine }}
       VITE_SUPABASE_URL: https://veylotest.supabase.co
       VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_mock_test_only
     steps:
@@ -35,7 +40,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: python -m pip install playwright==1.62.0
-      - run: python -m playwright install --with-deps chromium
+      - run: python -m playwright install --with-deps "${ENGINE}"
       - run: |
           npm exec -- vite preview --host 127.0.0.1 --port 3178 &
           python - <<'PY'

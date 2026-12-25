@@ -4,14 +4,15 @@ import os,uuid,json
 APP=os.getenv("APP","http://127.0.0.1:3178")
 widths=[320,360,390,430,768,1024,1280,1366,1440,1536,1920,2560]
 with sync_playwright() as pw:
- browser=pw.chromium.launch(executable_path=os.getenv("CHROMIUM"),args=["--no-sandbox"])
+ engine=os.getenv("ENGINE","chromium")
+ browser=getattr(pw,engine).launch()
  page=browser.new_page(viewport={"width":1366,"height":850},has_touch=True,service_workers="block")
  page.set_default_timeout(7000)
  uid=str(uuid.uuid4());other=str(uuid.uuid4());user={"id":uid,"email":"owner@example.test"};record={}
  is_owner=True;elevated=False;calls=[];flags={"teams":True,"category_suggestions":True};announcements=[];maintenance=False;errors=[]
  def mock(route):
   global elevated,maintenance
-  req=route.request;url=req.url;payload=req.post_data_json if req.method=="POST" else {};out={}
+  req=route.request;url=req.url;payload=req.post_data_json if req.post_data else {};out={}
   if "/settings" in url:out={"external":{"google":True}}
   elif "/token" in url:out=dict(access_token="mock.token.only",refresh_token="test",user=user,expires_in=3600,token_type="bearer")
   elif "veylo_control_state" in url:out=dict(owner=is_owner,elevated=elevated if is_owner else False,suspended=False,maintenance=maintenance,flags=flags,announcements=announcements)
@@ -23,6 +24,7 @@ with sync_playwright() as pw:
    if op=="maintenance":maintenance=payload["value"]
    if op=="publish":announcements.append(dict(id=str(uuid.uuid4()),body=payload["value"],published_at="2026-12-25"))
    out=None
+  elif "veylo_security" in url:out=dict(strong=False,sessions=1,last=None)
   elif "veylo_workspaces" in url:
    if req.method=="GET":out=[record] if record else []
    else:
@@ -36,6 +38,39 @@ with sync_playwright() as pw:
  page.get_by_role("checkbox",name="I agree to the Terms and Conditions").check();btn("Sign in").click()
  page.get_by_label("Preferred name",exact=True).fill("Owner QA");btn("Continue").click();btn("Start planning").click()
  btn("Dismiss").click()
+ checks=0
+ for section in ["Integrations","Intelligence","My modules","Security Center","Insights"]:
+  page.set_viewport_size({"width":1366,"height":850})
+  page.locator("aside").get_by_role("button",name=section,exact=True).click()
+  page.locator("article.studio").wait_for()
+  if section=="Integrations":
+   page.locator('article input[type=file]').set_input_files({"name":"qa.csv","mimeType":"text/csv","buffer":b"Title,Date\nVeylo QA,2026-12-25"})
+   btn("Select all").click();btn("Import selected (1)").click()
+   page.get_by_text("Added to your planner.",exact=False).wait_for()
+  if section=="Intelligence":
+   page.get_by_label("Describe a task").fill("Read tomorrow at 10 AM")
+   btn("Review task").click()
+   assert page.get_by_label("Name",exact=True).first.input_value()=="Read"
+   page.keyboard.press("Escape")
+  if section=="My modules":
+   page.get_by_text("Customize modules",exact=True).click()
+   page.get_by_label("New module",exact=True).fill("Study QA")
+   btn("Add module").click()
+   page.get_by_role("heading",name="Study QA").wait_for()
+   page.get_by_text("Customize modules",exact=True).click()
+  for w in [320,360,375,390,393,412,414,430,480,540,600,768,820,912,1024,1280,1366,1440,1536,1600,1728,1920,2560,3440,3840]:
+   page.set_viewport_size(dict(width=w,height=850))
+   page.wait_for_timeout(45)
+   assert page.evaluate("document.documentElement.scrollWidth")<=w,(section,w)
+   assert page.locator("article.studio").evaluate("(el)=>el.scrollWidth<=el.clientWidth+1"),(section,w)
+   checks+=1
+ page.set_viewport_size(dict(width=390,height=844))
+ btn("Search and commands").click()
+ page.get_by_label("Find tasks or commands").fill("Veylo QA")
+ page.get_by_role("button",name="Task · Veylo QA").wait_for()
+ page.keyboard.press("Escape")
+ page.set_viewport_size(dict(width=1366,height=850))
+ print(engine,checks,"preview layout checks and feature flows passed",flush=True)
  btn("Owner Control Center").click()
  page.get_by_role("heading",name="Verify your identity").wait_for()
  assert page.get_by_role("button",name="Users",exact=True).count()==0

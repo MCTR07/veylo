@@ -10,7 +10,7 @@ export function clean(rows:Draft[],existing:Draft[]){
  function key(r:Draft){return r.sourceKey||JSON.stringify([r.title.trim(),r.date,r.time||""])}
  if(rows.length>1000)throw Error("Import up to 1,000 rows at once.")
  return rows.filter(r=>{
-  if(!r.title.trim()||r.title.length>2000||!validDay(r.date)||r.time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(r.time))throw Error("Check titles, dates and times before importing.")
+  if((r.notes?.length||0)>20000||!r.title.trim()||r.title.length>2000||!validDay(r.date)||r.time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(r.time))throw Error("Check titles, dates and times before importing.")
   if(keys.has(key(r)))return false
   keys.add(key(r));return true
  })
@@ -51,7 +51,7 @@ function fold(line:string){
 export function ics(rows:(Draft&{id:number})[],namespace:string){
  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Veylo//Planner//EN",...rows.filter(r=>validDay(r.date)).flatMap(r=>[
  "BEGIN:VEVENT","UID:"+namespace+"-"+r.id+"@veylo","DTSTAMP:"+new Date().toISOString().replace(/[-:]/g,"").split(".")[0]+"Z",
- (r.time?"DTSTART:":"DTSTART;VALUE=DATE:")+r.date.replaceAll("-","")+(r.time?"T"+r.time.replace(":","")+"00":""),
+ (r.time?"DTSTART:":"DTSTART;VALUE=DATE:")+r.date.replaceAll("-","")+(r.time&&/^\d\d:\d\d$/.test(r.time)?"T"+r.time.replace(":","")+"00":""),
  "SUMMARY:"+r.title.replace(/([\\,;])/g,"\\$1").replace(/\r\n?|\n/g,"\\n"),"END:VEVENT"]),"END:VCALENDAR",""].map(fold).join("\r\n")
 }
 export function readICS(text:string):Draft[]{
