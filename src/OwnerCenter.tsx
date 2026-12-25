@@ -16,7 +16,7 @@ async function rpc<T>(name:string,args?:Record<string,unknown>):Promise<T>{
   if(error)throw error;
   return data as T;
 }
-function Mfa({reload}:Pick<Props,"reload">){
+export function Mfa({reload,personal=false}:Pick<Props,"reload">&{personal?:boolean}){
   const [factor,setFactor]=useState("");
   const [qr,setQr]=useState("");
   const [code,setCode]=useState("");
@@ -30,11 +30,11 @@ function Mfa({reload}:Pick<Props,"reload">){
       const known=result.data.totp.find(f=>f.status==="verified");
       if(known){setFactor(known.id);return;}
       // Remove only unfinished TOTP enrollments from prior abandoned setup attempts.
-      for(const f of result.data.all.filter(f=>f.factor_type==="totp"&&f.status==="unverified")){
+      for(const f of result.data.all.filter(f=>f.factor_type==="totp"&&f.status==="unverified"&&f.friendly_name===(personal?"Veylo account":"Veylo owner"))){
         const removed=await db!.auth.mfa.unenroll({factorId:f.id});
         if(removed.error)throw removed.error;
       }
-      const enrolled=await db!.auth.mfa.enroll({factorType:"totp",friendlyName:"Veylo owner"});
+      const enrolled=await db!.auth.mfa.enroll({factorType:"totp",friendlyName:personal?"Veylo account":"Veylo owner"});
       if(enrolled.error)throw enrolled.error;
       setFactor(enrolled.data.id);
       setQr(enrolled.data.totp.qr_code);
@@ -54,7 +54,7 @@ function Mfa({reload}:Pick<Props,"reload">){
   }
   return <section className="ownerPanel ownerMfa">
     <LockKeyhole aria-hidden="true"/><h2>Verify your identity</h2>
-    <p>Only the registered owner can open this area. Use Google Authenticator or another compatible TOTP app. Your normal workspace remains available.</p>
+    <p>{personal?"Verify a second factor for delegated tools. This does not enforce MFA on ordinary workspace access.":"Only the registered owner can open this area."} Use Google Authenticator or another compatible TOTP app. Your normal workspace remains available.</p>
     {!factor?<button disabled={busy} onClick={start}>Set up or verify authenticator</button>:<form onSubmit={verify}>
       {qr&&<><p>Scan this QR code in your authenticator app. Keep it private.</p><img className="ownerQr" src={qr} alt="Authenticator enrollment QR code"/></>}
       <label>Six-digit authenticator code<input autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,""))}/></label>

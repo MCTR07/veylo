@@ -9,3 +9,6 @@ Local task parsing, priority scheduling, locks and manual carry-forward. Daytime
 
 ### V4.7
 Optional task-backed modules, custom lists, profession presets, GPA, attendance, amount and hours totals, service desk SLA and last 20 form edits. These are personal trackers. No attachment storage, shared collaboration, dedicated billing or isolated multi-workspace databases.
+
+### V4.8
+Isolated SQL proposal for three restricted MFA-protected seats, account counts and notices. Security Center checks service availability. No grants or live migration. General login MFA, passkeys, recovery, login alerts and individual session revocation remain open.

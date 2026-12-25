@@ -16,6 +16,8 @@ import { Sparkles } from "lucide-react";
 const Intelligence=lazy(()=>import("./Intelligence"));
 import { Layers2 } from "lucide-react";
 const Modules=lazy(()=>import("./Modules"));
+import { Shield } from "lucide-react";
+const Security=lazy(()=>import("./Security"));
 const Connections=lazy(()=>import("./Connections"));
 const OwnerCenter=lazy(()=>import("./OwnerCenter"));
 import {
@@ -848,6 +850,7 @@ export default function Planner({
         <button className={page==="Integrations"?"on":""} onClick={()=>nav("Integrations")}><Plug/>Integrations</button>
         <button className={page==="Intelligence"?"on":""} onClick={()=>nav("Intelligence")}><Sparkles/>Intelligence</button>
         <button className={page==="My modules"?"on":""} onClick={()=>nav("My modules")}><Layers2/>My modules</button>
+        <button className={page==="Security Center"?"on":""} onClick={()=>nav("Security Center")}><Shield/>Security Center</button>
         <small>
           Categories
           <button aria-label="Add category" onClick={() => setup()}>
@@ -1001,7 +1004,7 @@ export default function Planner({
           >
             <Redo2 />
           </button>
-          {!["Daily planner", "Home", "Profile", "Microsoft Teams", "Intelligence", "My modules", "Integrations", "Owner Control Center"].includes(
+          {!["Daily planner", "Home", "Profile", "Microsoft Teams", "Intelligence", "My modules", "Security Center", "Integrations", "Owner Control Center"].includes(
             page,
           ) && (
             <button title="Download CSV" onClick={exportFile}>
@@ -1010,7 +1013,7 @@ export default function Planner({
           )}
         </header>
         {(control.maintenance || control.announcements.length>0) && <section className="ownerNotice" aria-label="Service notices">{control.maintenance&&<p><strong>Maintenance:</strong> cloud workspace is read-only for regular users.</p>}{control.announcements.map(a=><p key={a.id}>{a.body}</p>)}</section>}
-        {page==="Intelligence"?<Suspense fallback={<p>Loading…</p>}><Intelligence {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="My modules"?<Suspense fallback={<p>Loading…</p>}><Modules {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="Integrations"?<Suspense fallback={<p>Loading integrations…</p>}><Connections {...{b,nav,update,today}} teams={control.flags.teams}/></Suspense>:page === "Owner Control Center" ? <Suspense fallback={<p>Opening owner controls…</p>}><OwnerCenter {...{control,available,reload}}/></Suspense> : page === "Microsoft Teams" && !control.flags.teams ? <article><p>Microsoft Teams is temporarily hidden.</p></article> : page === "Microsoft Teams" ? (
+        {page==="Intelligence"?<Suspense fallback={<p>Loading…</p>}><Intelligence {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="My modules"?<Suspense fallback={<p>Loading…</p>}><Modules {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="Security Center"?<Suspense fallback={<p>Loading…</p>}><Security {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="Integrations"?<Suspense fallback={<p>Loading integrations…</p>}><Connections {...{b,nav,update,today}} teams={control.flags.teams}/></Suspense>:page === "Owner Control Center" ? <Suspense fallback={<p>Opening owner controls…</p>}><OwnerCenter {...{control,available,reload}}/></Suspense> : page === "Microsoft Teams" && !control.flags.teams ? <article><p>Microsoft Teams is temporarily hidden.</p></article> : page === "Microsoft Teams" ? (
           <Teams
             key={b.profile.teamsId || publicId}
             id={b.profile.teamsId || publicId}
