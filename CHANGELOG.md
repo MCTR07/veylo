@@ -38,3 +38,6 @@ Profile previews profession-specific navigation and editable category suggestion
 ### 4.4 workspace permissions
 
 Replaced table-wide workspace reads with an explicit allowlist of owner, revision and board. Only board can be inserted. Updates remain limited to board and the next revision. Tests cover denial of new private columns for regular users and the elevated application owner. Tasks, profile and settings remain together in the user's private board document.
+
+## V4.5
+Review and import tasks from CSV, basic ICS and JSON. Export CSV, ICS and JSON. Microsoft and Google first-page read adapters require live consent testing. No background sync, write-back, full workspace restore or recurring ICS expansion.

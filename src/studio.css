@@ -1,0 +1,13 @@
+.shell .studio{max-width:960px;padding:clamp(16px,4vw,48px) clamp(14px,4vw,42px) 110px;overflow-wrap:anywhere}
+.studio h1,.studio h2{font-family:Georgia,serif;font-weight:500;letter-spacing:-.025em}
+.studio h1{font-size:clamp(30px,4vw,44px);margin-bottom:24px}
+.studio h2{font-size:23px;margin:0 0 12px}
+.studio section{padding:22px 0;border-top:1px solid var(--line)}
+.studio .actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;align-items:center}
+.studio button,.studio input:not([type=checkbox]),.studio select,.studio textarea{padding:10px 14px;border:1px solid var(--line);border-radius:9px;max-width:100%;min-height:44px;white-space:normal}
+.studio input:not([type=checkbox]),.studio select,.studio textarea{width:100%;background:var(--bg);font-size:16px}
+.studio label{display:grid;gap:7px;min-width:0;margin:10px 0}
+.studio .choice{display:flex;align-items:center;min-height:44px;gap:12px}
+.studio button[aria-pressed=true],.studio button:hover,.studio form button[type=submit]{background:#9dbeb7;color:#191c22}
+.studio :focus-visible{outline:3px solid #e73213;outline-offset:2px}
+.studio p{line-height:1.65;color:var(--ink)}

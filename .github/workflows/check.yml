@@ -18,7 +18,7 @@ jobs:
       - run: npm test
       - run: npm run build
   owner-responsive:
-    if: github.ref_name == 'feature/owner-control-v4.4'
+    if: startsWith(github.ref_name, 'release/v4.') || github.ref_name == 'feature/owner-control-v4.4'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:

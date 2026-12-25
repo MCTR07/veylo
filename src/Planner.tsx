@@ -11,6 +11,8 @@ import { db, readBoard, writeBoard } from "./client";
 import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { ShieldCheck } from "lucide-react";
 import { useControl } from "./control";
+import {Plug} from "lucide-react";
+const Connections=lazy(()=>import("./Connections"));
 const OwnerCenter=lazy(()=>import("./OwnerCenter"));
 import {
   ChevronLeft,
@@ -833,6 +835,7 @@ export default function Planner({
               )}
             </button>
           ))}
+        <button className={page==="Integrations"?"on":""} onClick={()=>nav("Integrations")}><Plug/>Integrations</button>
         <small>
           Categories
           <button aria-label="Add category" onClick={() => setup()}>
@@ -986,7 +989,7 @@ export default function Planner({
           >
             <Redo2 />
           </button>
-          {!["Daily planner", "Home", "Profile", "Microsoft Teams", "Owner Control Center"].includes(
+          {!["Daily planner", "Home", "Profile", "Microsoft Teams", "Integrations", "Owner Control Center"].includes(
             page,
           ) && (
             <button title="Download CSV" onClick={exportFile}>
@@ -995,7 +998,7 @@ export default function Planner({
           )}
         </header>
         {(control.maintenance || control.announcements.length>0) && <section className="ownerNotice" aria-label="Service notices">{control.maintenance&&<p><strong>Maintenance:</strong> cloud workspace is read-only for regular users.</p>}{control.announcements.map(a=><p key={a.id}>{a.body}</p>)}</section>}
-        {page === "Owner Control Center" ? <Suspense fallback={<p>Opening owner controls…</p>}><OwnerCenter {...{control,available,reload}}/></Suspense> : page === "Microsoft Teams" && !control.flags.teams ? <article><p>Microsoft Teams is temporarily hidden.</p></article> : page === "Microsoft Teams" ? (
+        {page==="Integrations"?<Suspense fallback={<p>Loading integrations…</p>}><Connections {...{b,nav,update,today}} teams={control.flags.teams}/></Suspense>:page === "Owner Control Center" ? <Suspense fallback={<p>Opening owner controls…</p>}><OwnerCenter {...{control,available,reload}}/></Suspense> : page === "Microsoft Teams" && !control.flags.teams ? <article><p>Microsoft Teams is temporarily hidden.</p></article> : page === "Microsoft Teams" ? (
           <Teams
             key={b.profile.teamsId || publicId}
             id={b.profile.teamsId || publicId}
