@@ -1,9 +1,9 @@
 import Challenge, { siteKey } from "./Challenge";
 import { attempts, idleLimit } from "./limits";
 import { createRoot } from "react-dom/client";
-import { useState, useEffect, lazy, Suspense } from "react";
+import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import type { User } from "@supabase/supabase-js";
-import { db, hasGoogle } from "./client";
+import { db, hasGoogle, loadClient, resumeAuth, configured } from "./client";
 import {
   ArrowRight,
   Eye,
@@ -18,7 +18,7 @@ import "./v4.css";
 import "./personal.css";
 if (import.meta.env.PROD && "serviceWorker" in navigator)
   navigator.serviceWorker.register("/sw.js").catch(() => {});
-const StepUp=lazy(()=>import("./StepUp"));
+const StepUp = lazy(() => import("./StepUp"));
 const Planner = lazy(() => import("./Planner"));
 type Mode = "login" | "signup" | "forgot" | "reset";
 const modes = {
@@ -33,7 +33,7 @@ function Auth() {
   const [googleEnabled, google] = useState(false);
   const [mode, setMode] = useState<Mode>("login"),
     [user, setUser] = useState<User | null>(null),
-    [loading, load] = useState(!!db),
+    [loading, load] = useState(resumeAuth),
     [busy, wait] = useState(false);
   const [message, notify] = useState(""),
     [show, reveal] = useState(false),
@@ -41,8 +41,9 @@ function Auth() {
   const [email, setEmail] = useState(""),
     [password, pass] = useState("");
   const [accepted, accept] = useState(false);
+  const beginAuth = useRef<() => void>(() => {});
   const needsTerms = mode === "login" || mode === "signup";
-  const authBlocked = !db || busy || (needsTerms && !accepted);
+  const authBlocked = !configured || busy || (needsTerms && !accepted);
   function change(next: Mode) {
     accept(false);
     token("");
@@ -53,7 +54,7 @@ function Auth() {
     setMode(next);
   }
   useEffect(() => {
-    if (!db) return;
+    if (!configured) return;
     hasGoogle()
       .then(google)
       .catch(() => google(false));
@@ -61,48 +62,76 @@ function Auth() {
       location.pathname === "/reset" ||
       new URLSearchParams(location.search).get("flow") === "reset" ||
       sessionStorage.veyloReset === "1";
-    const { data } = db.auth.onAuthStateChange((event, session) => {
-      if (
-        event === "PASSWORD_RECOVERY" ||
-        (recovery && session && event === "INITIAL_SESSION")
-      ) {
-        sessionStorage.veyloReset = "1";
-        change("reset");
-      }
-      if (event === "SIGNED_OUT") {
-        sessionStorage.removeItem("veyloReset");
-        sessionStorage.removeItem("veylo.terms.pending");
-        sessionStorage.removeItem("veylo.terms.retry");
-        change("login");
-      }
-      if (
-        session &&
-        event === "SIGNED_IN" &&
-        !localStorage.getItem("veylo.active." + session.user.id)
-      )
-        localStorage.setItem(
-          "veylo.active." + session.user.id,
-          String(Date.now()),
-        );
-      if (session && (event === "SIGNED_IN" || event === "INITIAL_SESSION") && sessionStorage.getItem("veylo.terms.pending")==="2026-12") {
-        sessionStorage.removeItem("veylo.terms.pending")
-        setTimeout(async()=>{
-          const {error}=await db!.rpc("veylo_terms",{policy_version:"2026-12"})
-          if(error)sessionStorage.setItem("veylo.terms.retry",session.user.id)
-        },0)
-      }
-      setUser(session?.user || null);
-      load(false);
-      if (
-        event === "INITIAL_SESSION" &&
-        !session &&
-        (recovery || location.search.includes("error="))
-      )
-        notify(
-          "This link is invalid or expired. Request a fresh link in this browser.",
-        );
-    });
-    return () => data.subscription.unsubscribe();
+    let disposed = false;
+    let subscription: { unsubscribe: () => void } | undefined;
+    function bootstrap() {
+      void loadClient()
+        .then((client) => {
+          if (disposed || subscription) return;
+          subscription = client.auth.onAuthStateChange((event, session) => {
+            if (
+              event === "PASSWORD_RECOVERY" ||
+              (recovery && session && event === "INITIAL_SESSION")
+            ) {
+              sessionStorage.veyloReset = "1";
+              change("reset");
+            }
+            if (event === "SIGNED_OUT") {
+              sessionStorage.removeItem("veyloReset");
+              sessionStorage.removeItem("veylo.terms.pending");
+              sessionStorage.removeItem("veylo.terms.retry");
+              change("login");
+            }
+            if (
+              session &&
+              event === "SIGNED_IN" &&
+              !localStorage.getItem("veylo.active." + session.user.id)
+            )
+              localStorage.setItem(
+                "veylo.active." + session.user.id,
+                String(Date.now()),
+              );
+            if (
+              session &&
+              (event === "SIGNED_IN" || event === "INITIAL_SESSION") &&
+              sessionStorage.getItem("veylo.terms.pending") === "2026-12"
+            ) {
+              sessionStorage.removeItem("veylo.terms.pending");
+              setTimeout(async () => {
+                const { error } = await db!.rpc("veylo_terms", {
+                  policy_version: "2026-12",
+                });
+                if (error)
+                  sessionStorage.setItem("veylo.terms.retry", session.user.id);
+              }, 0);
+            }
+            setUser(session?.user || null);
+            load(false);
+            if (
+              event === "INITIAL_SESSION" &&
+              !session &&
+              (recovery || location.search.includes("error="))
+            )
+              notify(
+                "This link is invalid or expired. Request a fresh link in this browser.",
+              );
+          }).data.subscription;
+        })
+        .catch(() => {
+          load(false);
+          notify("Sign-in unavailable. Check your connection and retry.");
+        });
+    }
+    beginAuth.current = bootstrap;
+    if (resumeAuth) bootstrap();
+    window.addEventListener("focusin", bootstrap, { once: true });
+    window.addEventListener("pointerdown", bootstrap, { once: true });
+    return () => {
+      disposed = true;
+      subscription?.unsubscribe();
+      window.removeEventListener("focusin", bootstrap);
+      window.removeEventListener("pointerdown", bootstrap);
+    };
   }, []);
   useEffect(() => {
     if (!user) return;
@@ -130,7 +159,17 @@ function Auth() {
     };
   }, [user?.id]);
   async function submit(google = false) {
-    if (!db || authBlocked) return;
+    if (authBlocked) return;
+    if (!db) {
+      try {
+        beginAuth.current();
+        await loadClient();
+      } catch {
+        notify("Sign-in unavailable. Reload to retry.");
+        return;
+      }
+      if (!db) return;
+    }
     if (!google && mode !== "reset") {
       const now = Date.now(),
         k = "veylo.attempts." + mode;
@@ -151,8 +190,9 @@ function Auth() {
       if (mode !== "reset")
         localStorage.veyloRemember = remember ? "yes" : "no";
       const redirectTo = location.origin + "/";
-      sessionStorage.removeItem("veylo.terms.pending")
-      if (needsTerms && accepted) sessionStorage.setItem("veylo.terms.pending","2026-12")
+      sessionStorage.removeItem("veylo.terms.pending");
+      if (needsTerms && accepted)
+        sessionStorage.setItem("veylo.terms.pending", "2026-12");
       if (google) {
         const { error } = await db.auth.signInWithOAuth({
           provider: "google",
@@ -206,7 +246,7 @@ function Auth() {
         change("login");
       }
     } catch (err: any) {
-      sessionStorage.removeItem("veylo.terms.pending")
+      sessionStorage.removeItem("veylo.terms.pending");
       notify(
         err?.status === 429
           ? "Too many attempts. Please wait before retrying."
@@ -224,18 +264,20 @@ function Auth() {
   if (user && mode !== "reset")
     return (
       <Suspense fallback={<p>Loading your planner…</p>}>
-        {import.meta.env.VITE_WORKSPACE_MFA==="enabled"?<StepUp key={user.id}>
-        <Planner
-          key={user.id}
-          owner={user.id}
-          email={user.email || "Signed in"}
-        />
-        </StepUp>:(
-        <Planner
-          key={user.id}
-          owner={user.id}
-          email={user.email || "Signed in"}
-        />
+        {import.meta.env.VITE_WORKSPACE_MFA === "enabled" ? (
+          <StepUp key={user.id}>
+            <Planner
+              key={user.id}
+              owner={user.id}
+              email={user.email || "Signed in"}
+            />
+          </StepUp>
+        ) : (
+          <Planner
+            key={user.id}
+            owner={user.id}
+            email={user.email || "Signed in"}
+          />
         )}
       </Suspense>
     );
@@ -362,9 +404,10 @@ function Auth() {
               Privacy &amp; terms
             </a>
           )}
-          {!db && (
+          {!configured && (
             <p role="status">
-              Sign-in is disabled until a compatible database is configured for this environment.
+              Sign-in is disabled until a compatible database is configured for
+              this environment.
             </p>
           )}
           {message && <p role="status">{message}</p>}

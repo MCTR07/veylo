@@ -1,3 +1,4 @@
+import { rememberFilter } from "./premium.ts";
 type Doc = Record<string, any>;
 const object = (x: any) => !!x && typeof x === "object" && !Array.isArray(x);
 const text = (x: any, max = 2000) => typeof x === "string" && x.length <= max;
@@ -41,6 +42,64 @@ export function restore(raw: string, current: Doc) {
       b.counter > 0,
   );
   const p = b.profile;
+  if (b.accent) check(/^#[0-9a-f]{6}$/i.test(b.accent));
+  for (const k of [
+    "profession",
+    "birthday",
+    "workspaceLabel",
+    "start",
+    "end",
+    "timezone",
+    "density",
+    "phone",
+  ])
+    if (p[k] != null) check(text(p[k]));
+  if (b.alerts !== undefined) {
+    check(object(b.alerts));
+    for (const k of ["desktop", "deadline", "meeting", "ticket", "task"])
+      if (b.alerts[k] != null) check(typeof b.alerts[k] === "boolean");
+    for (const k of ["start", "end"])
+      if (b.alerts[k]) check(/^([01]\d|2[0-3]):[0-5]\d$/.test(b.alerts[k]));
+    // Notification consent cannot be granted by a file.
+    b.alerts.desktop = !!current.alerts?.desktop && !!b.alerts.desktop;
+  }
+  if (b.savedFilters !== undefined) {
+    check(Array.isArray(b.savedFilters) && b.savedFilters.length <= 24);
+    b.savedFilters = b.savedFilters.reduce((list: Doc[], entry: Doc) => {
+      check(object(entry) && text(entry.name, 48) && object(entry.rules));
+      return rememberFilter(list, entry.name, entry.rules);
+    }, []);
+  }
+  if (b.options !== undefined)
+    check(
+      object(b.options) &&
+        Object.values(b.options).every(
+          (v) => Array.isArray(v) && v.every((x) => text(x)),
+        ),
+    );
+  if (b.types !== undefined)
+    check(object(b.types) && Object.values(b.types).every((x) => text(x)));
+  if (b.pinnedField != null) check(text(b.pinnedField));
+  const widths = (sizes: any) =>
+    object(sizes) &&
+    Object.values(sizes).every(
+      (x) =>
+        Number.isFinite(+String(x)) && +String(x) >= 0 && +String(x) <= 10000,
+    );
+  check(widths(b.sizes));
+  if (b.layouts !== undefined) {
+    check(Array.isArray(b.layouts));
+    for (const l of b.layouts)
+      check(
+        object(l) &&
+          text(l.name) &&
+          Array.isArray(l.order) &&
+          l.order.every((k: any) => text(k)) &&
+          (!l.hidden ||
+            (Array.isArray(l.hidden) && l.hidden.every((k: any) => text(k)))) &&
+          widths(l.sizes),
+      );
+  }
   check(
     text(p.name, 50) &&
       p.name.trim() &&
@@ -63,7 +122,8 @@ export function restore(raw: string, current: Doc) {
     p.modules,
     p.widgets,
     b.seen,
-    p.sidebar, p.customProfessions,
+    p.sidebar,
+    p.customProfessions,
   ]) {
     if (list !== undefined)
       check(Array.isArray(list) && list.every((x: any) => text(x)));
@@ -122,6 +182,13 @@ export function restore(raw: string, current: Doc) {
       "space",
       "calendar",
       "organizer",
+      "series",
+      "attachmentKey",
+      "requestKind",
+      "internal",
+      "term",
+      "deadline",
+      "sla",
     ])
       check(r[k] == null || text(r[k], 100000));
     for (const k of ["steps", "revisions", "comments", "dependencies"])
@@ -129,6 +196,11 @@ export function restore(raw: string, current: Doc) {
     for (const k of b.fields)
       check(
         r[k] == null || ["string", "number", "boolean"].includes(typeof r[k]),
+      );
+    if (r.details !== undefined)
+      check(
+        object(r.details) &&
+          Object.values(r.details).every((x) => text(x, 10000)),
       );
     for (const step of r.steps || []) check(object(step) && text(step.title));
     for (const note of r.comments || []) check(object(note) && text(note.body));
@@ -146,6 +218,19 @@ export function restore(raw: string, current: Doc) {
     b.syncHistory,
   ])
     if (list !== undefined) check(Array.isArray(list) && list.every(object));
+  for (const session of b.sessions || [])
+    check(
+      text(session.date) &&
+        Number.isFinite(+String(session.minutes)) &&
+        +session.minutes >= 0,
+    );
+  for (const goal of b.goals || []) check(text(goal.title));
+  for (const item of b.syncHistory || [])
+    check(
+      text(item.source) &&
+        Number.isSafeInteger(item.added) &&
+        Number.isSafeInteger(item.changed),
+    );
   for (const layout of p.layouts || [])
     check(
       text(layout.name) &&

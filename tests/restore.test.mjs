@@ -48,3 +48,18 @@ test("offline reconciliation preserves independent edits and fails closed on col
   right.items[0].title = "Other";
   assert.throws(() => reconcile(board, left, right), /conflict/i);
 });
+test("reject malformed optional workspace structures and do not import notification consent", () => {
+  const backup = (fields) =>
+    restore(JSON.stringify({ ...board, ...fields }), board);
+  for (const fields of [
+    { options: { custom4: {} } },
+    { accent: "var(--external)" },
+    { savedFilters: [{ name: "Broken", rules: { status: "99" } }] },
+    { layouts: [{ name: "No" }] },
+    { items: [{ ...board.items[0], details: { Client: [] } }] },
+    { alerts: { desktop: "yes" } },
+    { sessions: [{ date: "1997-01-01", minutes: {} }] },
+  ])
+    assert.throws(() => backup(fields));
+  assert.equal(backup({ alerts: { desktop: true } }).alerts.desktop, false);
+});

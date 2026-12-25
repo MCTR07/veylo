@@ -1,12 +1,14 @@
-# Veylo 4.1
+# VEYLO V4.9 stabilization
+
+Development preview only. The [evidence index](EVIDENCE.md), [current checkpoints](PROGRESS.md), [acceptance register](REQUIREMENTS.md) and [staging instructions](BLOCKERS.md) take precedence over historical setup notes. No live migration or promotion has been approved.
 
 Veylo task planner with Supabase authentication
 
-This independent Vite build uses the Veylo planner interface and a dedicated Supabase backend. It does not access the private hosted edition, import its records or require any existing repository. Home opens after first-run profile setup. Only the preferred name is required. A single example stays outside the planner until saved. Alt + N adds a task, Alt + H opens Home and Alt + T opens today. Matching legacy sample rows are moved out of the active board on load. Workspace settings can restore them. Rows changed only by date may also match, so the originals are retained. No bulk database changes are required.
+This branch continues the existing Vite planner. Preview builds require a separate Supabase project. Home opens after first-run profile setup. Only the preferred name is required. A single example stays outside the planner until saved. Alt + N adds a task, Alt + H opens Home and Alt + T opens today. Matching legacy sample rows are moved out of the active board on load. Workspace settings can restore them. Rows changed only by date may also match, so the originals are retained. No bulk database changes are required.
 
 ## Development
 
-Use Node 24. Run `npm ci`, `npm test`, `npm run build`, then `npm run dev -- --port 3000`. The tests run in an isolated PostgreSQL engine and do not touch the live service. Vite serves the compiled web app from dist. Copy .env.example to .env.local and fill in the Supabase project URL and browser publishable key. Keep it out of Git. No service-role key is required.
+Use Node 24. Run `npm ci`, `npm test`, `npm run build`, then `npm run dev -- --port 3000`. The tests run in an isolated PostgreSQL engine and do not touch the live service. Vite serves the compiled web app from dist. Copy .env.example to .env.local and set only VEYLO_STAGING_URL and VEYLO_STAGING_PUBLISHABLE_KEY for isolated development. Keep it out of Git. No service-role key is required.
 
 ## Authentication
 
@@ -26,7 +28,7 @@ Use Node 24 for the test runner's native TypeScript support.
 
 ## V4.1 verification and deployment
 
-The v4 branch preserves the previous implementation. Keep the same Supabase project across deployments. Profile, sample dismissal, sessions and layout preferences live in the existing protected board. A successful sign-in with no existing profile prompts once for a name. A failed initial read without a local draft blocks editing. Check cloud status after saving. Conflicting drafts require manual review. Reload other open tabs before editing. Profile export includes sensitive information.
+The v4 branch preserves the previous implementation. Use isolated staging for every development deployment. Profile, sample dismissal, sessions and layout preferences live in the existing protected board. A successful sign-in with no existing profile prompts once for a name. A failed initial read without a local draft blocks editing. Check cloud status after saving. Conflicting drafts require manual review. Reload other open tabs before editing. Profile export includes sensitive information.
 
 The optional self-delete migration requires production authorization. It is installed on the designated Veylo production project. Apply it before using this build on a new project. The RPC checks a fresh session and confirmation, derives identity on the server and accepts no target ID. Test it only with disposable accounts.
 
@@ -51,7 +53,7 @@ Cloud suspension is reversible, does not ban sign-in, and cannot remove existing
 `npm test` exercises the migration in isolated PostgreSQL/PGlite with simulated Auth tables and claims. `python tests/owner_browser.py` exercises responsive owner screens against the local production build using mocked Auth/REST; real TOTP setup must be verified with the owner's account before production.
 
 ### Preview configuration
-Register the exact preview origin in Google Identity Services as a web app and set VITE_GOOGLE_CLIENT_ID. Enable the Calendar, Tasks, Drive and Gmail APIs. Consent is separate from login and uses only the service selected in Integrations. For Microsoft register the preview origin plus /teams-callback.html as an Entra SPA redirect, set VITE_TEAMS_CLIENT_ID or configure Profile. Delegated scopes on demand: Calendars.Read, Tasks.Read, Mail.ReadBasic, Files.Read, Team.ReadBasic.All. Use test accounts. The browser reads one page at a time without persisting tokens. Clearing the view does not revoke provider consent. File exports can contain personal data. Store them privately.
+Register the exact preview origin in Google Identity Services as a web app and set VITE_GOOGLE_CLIENT_ID. Enable the Calendar, Tasks, Drive and Gmail APIs. Consent is separate from login and uses only the service selected in Integrations. For Microsoft register the preview origin plus /teams-callback.html as an Entra SPA redirect, set VITE_TEAMS_CLIENT_ID or configure Profile. Delegated scopes on demand: Calendars.Read, Tasks.Read, Mail.ReadBasic, Files.Read, Team.ReadBasic.All. Use test accounts. The browser follows bounded provider pages without saving access tokens in the board. Clearing the view does not revoke provider consent. File exports can contain personal data. Store them privately.
 
 **V4.5** — Review and import tasks from CSV, basic ICS and JSON. Export CSV, ICS and JSON. Microsoft and Google first-page read adapters require live consent testing. No background sync, write-back, full workspace restore or recurring ICS expansion.
 

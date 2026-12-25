@@ -8,7 +8,7 @@ with sync_playwright() as pw:
  browser=getattr(pw,engine).launch(**({"executable_path":os.environ["CHROMIUM"]} if engine=="chromium" and os.getenv("CHROMIUM") else {}))
  page=browser.new_page(viewport={"width":1366,"height":850},has_touch=True,service_workers="block")
  page.set_default_timeout(7000)
- uid=str(uuid.uuid4());other=str(uuid.uuid4());user={"id":uid,"email":"owner@example.test"};record={}
+ uid=str(uuid.uuid4());other=str(uuid.uuid4());user={"id":uid,"email":"owner@example.test"};record={};spaces={}
  is_owner=True;elevated=False;calls=[];flags={"teams":True,"category_suggestions":True};announcements=[];maintenance=False;errors=[]
  def mock(route):
   global elevated,maintenance
@@ -25,6 +25,14 @@ with sync_playwright() as pw:
    if op=="publish":announcements.append(dict(id=str(uuid.uuid4()),body=payload["value"],published_at="2026-12-25"))
    out=None
   elif "veylo_security" in url:out=dict(strong=False,sessions=1,last=None)
+  elif "veylo_spaces" in url:
+   if req.method=="POST":
+    sid=str(uuid.uuid4());out={"id":sid,"owner":uid,"board":payload["board"],"revision":1,"label":payload["board"]["name"]};spaces[sid]=out
+   elif "id=eq." in url:
+    item=spaces[url.split("id=eq.")[1].split("&")[0]]
+    if req.method=="GET":out=[item]
+    else:item.update(payload);out=item
+   else:out=list(spaces.values())
   elif "veylo_workspaces" in url:
    if req.method=="GET":out=[record] if record else []
    else:
@@ -71,12 +79,56 @@ with sync_playwright() as pw:
    page.add_script_tag(path=os.environ["AXE"])
    findings=page.evaluate("""async()=> (await axe.run(document.querySelector('article.studio'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(x=>[x.id,x.nodes.length])""")
    print("Accessibility",section,findings,flush=True)
+   assert not findings, (section,findings)
   for w in [320,360,375,390,393,412,414,430,480,540,600,768,820,912,1024,1280,1366,1440,1536,1600,1728,1920,2560,3440,3840]:
    page.set_viewport_size(dict(width=w,height=850))
    page.wait_for_timeout(45)
    assert page.evaluate("document.documentElement.scrollWidth")<=w,(section,w)
    assert page.locator("article.studio").evaluate("(el)=>el.scrollWidth<=el.clientWidth+1"),(section,w)
    checks+=1
+  # Simulated CSS magnification and larger app type. Real OS/browser zoom
+  # and assistive technology need their own manual checks.
+  page.set_viewport_size(dict(width=1366,height=850))
+  shell=page.locator(".shell").first
+  previous=shell.evaluate("el=>el.style.fontSize")
+  for mag in [1.25,1.5,2]:
+   shell.evaluate("(el,m)=>{el.style.fontSize='20px';document.body.style.zoom=m}",mag)
+   assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+2"),(section,mag)
+  shell.evaluate("(el,p)=>{el.style.fontSize=p;document.body.style.zoom=''}",previous)
+ page.set_viewport_size(dict(width=1366,height=850))
+ page.locator("aside").get_by_role("button",name="All work").click()
+ btn("Filter").click()
+ page.locator("dialog[open]").get_by_role("combobox",name="Status",exact=True).select_option("0")
+ page.get_by_label("Save filter as (optional)").fill("Inbox review")
+ btn("Save").click()
+ btn("Saved").wait_for()
+ assert record["board"]["savedFilters"][0]["rules"]["status"]=="0"
+ btn("Filter •").click()
+ btn("Clear filters").click()
+ btn("Filter").click()
+ btn("Load Inbox review").click()
+ assert page.locator("dialog[open]").get_by_role("combobox",name="Status",exact=True).input_value()=="0"
+ btn("Clear filters").click()
+ page.locator("aside").get_by_role("button",name="Calendar",exact=True).click()
+ page.get_by_text("Day, week, year and time blocks",exact=True).click()
+ page.get_by_text("Add a repeating time block",exact=True).click()
+ page.get_by_label("Block name",exact=True).fill("QA study")
+ page.get_by_label("Occurrences",exact=True).fill("3")
+ btn("Add to calendar").click()
+ page.get_by_text("Added 3 blocks",exact=False).wait_for()
+ btn("Saved").wait_for()
+ blocks=[r for r in record["board"]["items"] if r["title"]=="QA study"]
+ assert len(blocks)==3 and len(set(r["date"] for r in blocks))==3 and len(set(r["series"] for r in blocks))==1
+ page.locator("aside").get_by_role("button",name="My modules",exact=True).click()
+ page.get_by_text("Personal workspaces",exact=True).click()
+ page.get_by_label("Workspace name",exact=True).fill("Second desk")
+ btn("Create private workspace").click()
+ page.get_by_text("Second desk",exact=True).first.wait_for()
+ assert len(spaces)==1 and not next(iter(spaces.values()))["board"]["items"]
+ page.locator("aside").get_by_role("button",name="My modules",exact=True).click()
+ page.get_by_text("Personal workspaces",exact=True).click()
+ btn("Open primary workspace").click()
+ page.get_by_text("Second desk",exact=True).first.wait_for(state="hidden")
  page.set_viewport_size(dict(width=390,height=844))
  btn("Search and commands").click()
  page.get_by_label("Find tasks or commands").fill("Veylo QA")

@@ -132,7 +132,7 @@ with sync_playwright() as pw:
   page.get_by_text('Mix professions & features').click()
   label("IT employee").check()
   label("Bugs").uncheck()
-  label("Tickets").uncheck()
+  page.get_by_role("checkbox",name="Tickets",exact=True).uncheck()
   label("Incidents").uncheck()
   label("Custom workspace heading").fill("My study desk")
   width(320)
@@ -146,7 +146,7 @@ with sync_playwright() as pw:
   assert not btn('Incidents').count()
   page.locator('aside .profile').click()
   page.get_by_text('Mix professions & features').click()
-  label("Tickets").check()
+  page.get_by_role("checkbox",name="Tickets",exact=True).check()
   label("Incidents").check()
   label('IT employee').uncheck()
   page.get_by_role('combobox',name='Profession').select_option('Non-IT employee')
@@ -183,6 +183,15 @@ with sync_playwright() as pw:
  page.reload()
  btn('Open daily planner').click()
  assert page.get_by_label("Task name",exact=True).evaluate_all('els=>els.map(e=>e.value)')==list('DECAB')
+ page.get_by_role("combobox",name="Freeze column",exact=True).select_option("title")
+ assert page.locator('th.pinnedField').first.inner_text().strip()=="Task"
+ btn('Priorities').click()
+ assert page.locator(".priorityGrid section").count()==4
+ assert page.locator(".priorityGrid button").count()==5
+ btn('Timeline').click()
+ assert page.locator(".timelineRow").count()==5
+ btn('Plan').click()
+ page.get_by_role("combobox",name="Freeze column",exact=True).select_option("")
  btn('Column').click()
  label('Column title').fill('Phase')
  page.locator('dialog select').first.select_option('dropdown')

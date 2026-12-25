@@ -1,3 +1,4 @@
+import { Attachments } from "./Attachments";
 import { ModuleSummary, RecordActions } from "./ModuleDetails";
 import { Spaces } from "./Spaces";
 import { useState } from "react";
@@ -184,6 +185,7 @@ export default function Modules({
                 </span>
               )}
               <RecordActions {...{ r, b, today, update, edit }} />
+              {tickets && <Attachments {...{ r, space, update, ready }} />}
               {r.revisions?.length > 0 && (
                 <details>
                   <summary>Ticket edits</summary>

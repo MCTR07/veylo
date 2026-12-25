@@ -1,3 +1,6 @@
+import {PriorityMatrix,Timeline} from "./PlanningViews";
+import Ambience from "./Ambience"
+import CalendarTools from "./CalendarTools"
 import BreakClock from "./BreakClock"
 import { workspace } from "./workspace";
 import { budgetFor, swapPositions } from "./dailyModel";
@@ -82,6 +85,8 @@ const views = [
   ["Focus", Timer],
   ["Insights", ChartNoAxesColumn],
   ["Tools", Share2],
+  ["Priorities", Grid2X2],
+  ["Timeline", ListOrdered],
 ] as const;
 export function Tour({ tour, guide, update }: any) {
   const el = useRef<HTMLDialogElement>(null);
@@ -234,6 +239,8 @@ export default function Daily({
       fields.includes(k),
     ),
     cols = order.filter((k) => !b.hidden?.includes(k));
+  const pinned = !small && cols.includes(b.pinnedField) ? b.pinnedField : "";
+  const displayCols = pinned ? [pinned,...cols.filter(k=>k!==pinned)] : cols;
   const minutes = (d: string) =>
     rows(d).reduce((sum, r) => sum + (Number(r.minutes) || 0), 0);
   const names = [...new Set(all.map((r) => r.title))];
@@ -464,8 +471,8 @@ export default function Daily({
                 <tr>
                   <th title="Swap positions">#</th>
                   <th>Done</th>
-                  {cols.map((k) => (
-                    <th
+                  {displayCols.map((k) => (
+                    <th className={pinned===k?"pinnedField":undefined}
                       key={k}
                       style={{
                         minWidth:
@@ -518,8 +525,8 @@ export default function Daily({
                         }
                       />
                     </td>
-                    {cols.map((k) => (
-                      <td key={k}>{cell(r, k)}</td>
+                    {displayCols.map((k) => (
+                      <td className={pinned===k?"pinnedField":undefined} key={k}>{cell(r, k)}</td>
                     ))}
                     <td>
                       <button
@@ -776,6 +783,10 @@ export default function Daily({
             {cards ? "Spreadsheet" : "Cards"}
           </button>
         )}
+        {view==="Plan" && !cards && !small && <label>Freeze column <select value={pinned} onChange={e=>{const key=e.target.value;update((n:Row)=>n.pinnedField=key)}}>
+          <option value="">Position only</option>
+          {cols.map(k=><option key={k} value={k}>{b.titles[k]}</option>)}
+        </select></label>}
         <button title="Rows and columns" onClick={layout}>
           <SlidersHorizontal />
           Layout
@@ -785,9 +796,12 @@ export default function Daily({
           Column
         </button>
       </div>
+      {view === "Priorities" && <PriorityMatrix rows={all} today={today} edit={edit}/>}
+      {view === "Timeline" && <Timeline rows={all} edit={edit}/>}
       {view === "Plan" && dates.map(table)}
       {view === "Calendar" && (
         <section className="dayblock">
+          <CalendarTools {...{b,anchor,edit,update,jump,change}}/>
           <div className="strip">
             <button
               aria-label="Previous month"
@@ -945,6 +959,9 @@ export default function Daily({
           <p>
             The timer recovers after a refresh in this tab. Keep the tab open to record your session.
           </p>
+          <label>Daily focus goal (minutes)<input type="number" min="0" max="1440" defaultValue={b.focusGoal||""} onBlur={e=>{const value=+e.target.value;if(e.target.validity.valid&&value!==(b.focusGoal||0))update((n:Row)=>n.focusGoal=value)}}/></label>
+          {b.focusGoal>0&&<p>{(b.sessions||[]).filter((x:Row)=>x.date===today).reduce((s:number,x:Row)=>s+x.minutes,0)} of {b.focusGoal} min today</p>}
+          <Ambience/>
           <BreakClock/>
           <h2>Session history</h2>
           {(b.sessions || [])
@@ -1210,6 +1227,7 @@ export default function Daily({
                           order,
                           hidden: n.hidden,
                           sizes: n.sizes,
+                          pinnedField: n.pinnedField,
                           height: n.height,
                         },
                       ]),
@@ -1227,6 +1245,7 @@ export default function Daily({
                         order: l.order,
                         hidden: l.hidden,
                         sizes: l.sizes,
+                        pinnedField: l.pinnedField,
                         height: l.height,
                       }),
                     );

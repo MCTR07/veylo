@@ -24,7 +24,7 @@ const widgets = [
   "Evening review",
   "Activity",
   "Spaces",
-  "Goals",
+  "Goals","Meetings","This month","Habit progress","Imports",
 ];
 function customize(p: Row, set: (x: Row) => void) {
   const chosen: string[] = p.widgets || widgets.slice(0, 4);
@@ -610,6 +610,19 @@ export function Home({
   );
   function widget(x: string) {
     switch (x) {
+      case "Meetings":{
+        const upcoming=tasks.filter(r=>r.meeting&&r.date>=today&&r.status!==3).sort((a,b)=>(a.date+(a.time||"")).localeCompare(b.date+(b.time||"")))
+        return upcoming.length?upcoming.slice(0,4).map(task):<p>No upcoming meetings.</p>
+      }
+      case "This month":{
+        const month=tasks.filter(r=>r.date?.startsWith(today.slice(0,7)))
+        return month.length?<p>{month.filter(r=>r.status===3).length} of {month.length} scheduled items complete this month.</p>:<p>No work scheduled this month.</p>
+      }
+      case "Habit progress":{
+        const habits=tasks.filter(r=>r.module==="Habits")
+        return <button onClick={()=>nav("My modules")}>{habits.length?habits.filter(r=>r.checks?.includes(today)).length+" of "+habits.length+" checked today":"Open habits in My modules"}</button>
+      }
+      case "Imports":return <button onClick={()=>nav("Integrations")}>{b.syncHistory?.length?"Last import · "+new Date(b.syncHistory[0].at).toLocaleDateString():"No imports yet"}</button>
       case "Priorities":
         return (
           <>

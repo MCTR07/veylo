@@ -67,3 +67,7 @@ Preview includes command search, widget width and drag controls, timer recovery 
 - Add dependency-aware planning for overnight and multi-day work, deadline parsing, skip controls, editable suggestions and review before applying.
 - Stage isolated personal workspaces. Add profession and sidebar controls, ticket activity, semester averages, attendance targets, habits, invoice printing and linked payment balances.
 - Select file inputs by their accessible names and test the new restore dialog separately.
+
+- Add a timeline, priority matrix, saved filters, frozen desktop fields, calendar overlays, repeat editing and local reminders with quiet hours.
+- Include task-linked focus measures, session goals, optional local noise, theme contrast and sizing. Load the auth client on interaction or when a session or callback needs it.
+- Add staged private image storage for tickets and extend the isolated restoration check to account for ownership of additional workspaces and images. Reject invalid optional backup sections.

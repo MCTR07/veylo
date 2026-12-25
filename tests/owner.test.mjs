@@ -27,6 +27,10 @@ test("owner control: singleton RBAC, live MFA, isolation, read-only maintenance,
  await db.exec("begin;"+spaces+";rollback;")
  assert.equal((await db.query("select to_regclass('public.veylo_spaces') t")).rows[0].t,null)
  await db.exec("begin;"+spaces+";commit;")
+ const files=await readFile("supabase/proposals/attachments.sql","utf8")
+ await db.exec("begin;"+files+";rollback;")
+ assert.equal((await db.query("select to_regclass('veylo_internal.attachments') t")).rows[0].t,null)
+ await db.exec("begin;"+files+";commit;")
  const as=async(uid,sid,aal)=>db.exec(`reset role;set test.uid='${uid}';set test.sid='${sid}';set test.aal='${aal}';set role authenticated`);
  const act=(op,target,val)=>db.query("select public.veylo_owner_action($1,$2,$3::jsonb)",[op,target,JSON.stringify(val)]);
  const state=async()=> (await db.query("select veylo_control_state() as s")).rows[0].s;
@@ -124,6 +128,28 @@ test("owner control: singleton RBAC, live MFA, isolation, read-only maintenance,
  await as(b,sb,"aal2");await db.query("select veylo_delegate_publish('test')")
  await as(a,sa,"aal2");await grant(b,"user@example.test",false,false)
  await as(b,sb,"aal2");await assert.rejects(db.query("select veylo_delegate_publish('test')"),/Permission required/);
+ const link=crypto.randomUUID()
+ const ticket={id:1,title:"Receipt",group:"inbox",priority:1,status:1,type:"Ticket",attachmentKey:link}
+ const data=JSON.stringify({...defaults,counter:2,items:[ticket]})
+ await db.query("update veylo_spaces set revision=3,board=$1 where id=$2",[data,sid.id])
+ const upload=(body)=>db.query("select veylo_attach($1,$2,$3,$4) id",[sid.id,link,"receipt.jpg",body])
+ const jpeg=Buffer.from("ffd8ff"+("00".repeat(32))+"ffd9","hex").toString("base64")
+ await assert.rejects(upload("aGVsbG8="),/Invalid JPEG/)
+ await assert.rejects(upload("A".repeat(710000)),/Invalid file/)
+ const file=(await upload(jpeg)).rows[0].id
+ const download=async()=> (await db.query("select veylo_attachment($1) body",[file])).rows[0].body
+ assert.equal(await download(),jpeg)
+ await assert.rejects(db.query("select * from veylo_internal.attachments"),/permission denied/)
+ await as(a,sa,"aal2")
+ await assert.rejects(download(),/File unavailable/)
+ await assert.rejects(db.query("select veylo_remove_attachment($1,true)",[file]),/File unavailable/)
+ await assert.rejects(upload(jpeg),/Ticket unavailable/)
+ await as(b,sb,"aal1");await assert.rejects(download(),/Access denied/)
+ await as(b,sb,"aal2")
+ await db.query("select veylo_remove_attachment($1)",[file])
+ await assert.rejects(download(),/File unavailable/)
+ await db.query("select veylo_remove_attachment($1,true)",[file])
+ assert.equal(await download(),jpeg)
  const sx=crypto.randomUUID()
  await db.exec(`reset role;insert into auth.sessions(id,user_id,aal) values ('${sx}','${b}','aal2');`)
  await as(b,sb,"aal2")

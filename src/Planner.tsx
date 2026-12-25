@@ -1,3 +1,5 @@
+import {inkFor,rememberFilter} from "./premium"
+import {Reminders} from "./Reminders"
 import {ModuleFields} from "./ModuleDetails"
 import {recordTransitions} from "./modules"
 import { combination, ticketMatches, queues, type Queue } from "./workspace";
@@ -484,7 +486,7 @@ function Board({owner,email,space,switchSpace}:Identity&{space:string;switchSpac
         .join(" ")
         .toLowerCase()
         .includes(q.toLowerCase()) &&
-      ["status", "priority", "type"].every(
+      ["status", "priority", "type", "group"].every(
         (k) => !filter[k] || r[k] == filter[k],
       ),
   );
@@ -732,7 +734,15 @@ function Board({owner,email,space,switchSpace}:Identity&{space:string;switchSpac
         if (v.width) n.sizes[k] = +v.width;
       });
     if (kind === "filter") {
-      F(v);
+      const {filterName, ...rules}=v;
+      if(filterName?.trim()){
+        if(b.savedFilters?.some((x:any)=>x.name===filterName.trim())&&!confirm("Replace the saved filter?"))return;
+        try{
+          const saved=rememberFilter(b.savedFilters||[],filterName,rules)
+          update(n=>n.savedFilters=saved);
+        }catch(error){alert((error as Error).message);return;}
+      }
+      F(rules);
       pick([]);
     }
     if (kind === "bulk") {
@@ -822,8 +832,11 @@ function Board({owner,email,space,switchSpace}:Identity&{space:string;switchSpac
   const done = filtered.filter((r: any) => r.status === 3).length;
   return (
     <div
+      style={{"--accent":b.accent||undefined,"--accent-ink":b.accent?inkFor(b.accent):undefined,"--sideWidth":Math.min(340,Math.max(215,+b.sidebarWidth||231))+"px",fontSize:Math.min(22,Math.max(14,+b.fontSize||14))+"px"} as React.CSSProperties}
+      data-custom={b.accent?"yes":undefined}
       data-tone={b.appearance} className={"shell "+(b.calm?"calm ":"")+(b.compact?"compact ":"")+ ((b.appearance?["Charcoal","AMOLED","Contrast"].includes(b.appearance):night) ? "night " : "") + (mobile ? "toggle" : "")}
     >
+      <Reminders {...{b,storageId,clock}} blocked={control.suspended||!available}/>
       <aside inert={sync === "Connecting…"}>
         <div className="word">
           <img src="/favicon.svg" alt="" width="35" />
@@ -1013,7 +1026,7 @@ function Board({owner,email,space,switchSpace}:Identity&{space:string;switchSpac
       </nav>
       <main>
         <header>
-          <Command {...{b,nav,plan,edit,today,quick}} blocked={!!dialog||tour>=0}/>
+          <Command {...{b,nav,plan,edit,today,quick,update}} startFocus={()=>{plan(today,"Focus");if(!stop&&left>0)run(Date.now()+left*1000)}} blocked={!!dialog||tour>=0}/>
           <button aria-label="Toggle menu" onClick={() => menu(!mobile)}>
             <PanelLeft />
           </button>
@@ -2065,6 +2078,12 @@ function Board({owner,email,space,switchSpace}:Identity&{space:string;switchSpac
                   select("Category", "group", [["", "Keep"], ...choices])
                 ) : (
                   <>
+                    {select("Category","group",[["","Any"],...choices])}
+                    {input("Save filter as (optional)","filterName")}
+                    {b.savedFilters?.map((x:any)=><div key={x.name} className="line">
+                      <button type="button" onClick={()=>open({kind:"filter",value:{...x.rules}})}>Load {x.name}</button>
+                      <button type="button" onClick={()=>update(n=>n.savedFilters=n.savedFilters.filter((f:any)=>f.name!==x.name))}>Remove {x.name}</button>
+                    </div>)}
                     {select("Type", "type", [
                       ["", "Any"],
                       ["Ticket", "Ticket"],

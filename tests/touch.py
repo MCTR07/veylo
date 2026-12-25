@@ -10,7 +10,7 @@ families={
  'iQOO 15 / 15s / 16 / 16s':[(360,800),(393,873),(412,919),(450,1000)]
 }
 with sync_playwright() as pw:
- for engine in ['chromium','webkit']:
+ for engine in os.getenv('TOUCH_ENGINES', 'chromium webkit').split():
   b=getattr(pw,engine).launch(**({'executable_path':os.environ.get('CHROMIUM'),'args':['--no-sandbox']} if engine=='chromium' else {}))
   if engine=='webkit':
    cases=[(name,dict(profile)) for name,profile in pw.devices.items() if name.startswith('iPhone')]

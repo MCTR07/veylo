@@ -1,5 +1,7 @@
-# Veylo preview checkpoints
+# VEYLO V4.9 stabilization history
 Rollback reference: production V4.4 at 166286da10692855522eddfff59be04b21954eb2. No production migration or promotion authorized. Local build and tests per checkpoint, browser mocks in CI. Never put account IDs, secrets or backups in source.
+The following V4.5–V4.9 preview notes are historical. The dated checkpoints below supersede them. Current release decision remains on hold.
+
 
 ### V4.5
 Review and import tasks from CSV, basic ICS and JSON. Export CSV, ICS and JSON. Microsoft and Google first-page read adapters require live consent testing. No background sync, write-back, full workspace restore or recurring ICS expansion.
@@ -43,3 +45,15 @@ This checkpoint adds reviewed conflict handling, file recovery, calendar recurre
 [Checkpoint 2](https://github.com/MCTR07/veylo/commit/209ddbd7d5c6d459cce8ba1ac1b2349a0e906d16) exposed an ambiguous file input selector in hosted browser tests. Reproduced the failure, targeted each input by name and added malformed-file and confirmation checks. The local 170-size display suite ran 1,870 checks each on Firefox and Chromium with zero problem groups at that checkpoint. Chromium touch checks passed 42 profiles. WebKit requires CI.
 
 Checkpoint 3 passed npm run build and 30 Node tests including independent workspace isolation and rollback, appointment conflicts, task dependencies, overnight and multi-day scheduling, invoice balances, semester and attendance calculations, ticket reopening and habit streaks. No proposal installed on hosted Supabase. The professional features are still personal, with dedicated fields for many workflows and some unfinished processes. The invoice output is a basic printable record. No payment processing, model request or external message was initiated.
+
+## Stabilization checkpoint 4 · calendars, controls and recovery
+
+[Checkpoint 3](https://github.com/MCTR07/veylo/commit/ffd681727a6adb364e55203ccf2f118874f0777e) passed [all four jobs](https://github.com/MCTR07/veylo/actions/runs/51804856141). The [preview](https://veylo-qmax0pf3m-mctr1.vercel.app/) was ready. Live accounts and production remained untouched.
+
+The current checkpoint adds a priority matrix, timeline, named filters, pinned desktop field, editable recurring time blocks, reminders while open, quiet hours, timer goals, generated noise, dashboard controls and linked focus reporting. Preview-only image storage needs the fifth proposal and an explicit flag. Images do not travel inside workspace JSON. The drill includes owner, revision, content and extended file data. It is separate from a full managed database recovery.
+
+- Node 24.24.0, TypeScript and Vite build passed. 38 Node tests passed, zero skipped or failed. The dependency audit returned zero known issues. See [evidence](EVIDENCE.md) for qualifications.
+- Browser automation found selector collisions with the Tickets label, a nested freeze selector and the dynamic All work count. Targeted the correct control by role and reran both Chromium workflows. Verified the exact D E C A B order after reload. The browser flows used a simulated identity provider and workspace API.
+- Chromium 158 and Firefox 153 each passed 1,870 viewport checks across 170 sizes and 185 panel checks. Chromium passed 42 touch profiles. The extended panel tests cover named filters, creating three dates, workspace switching and injected CSS magnification and font size. Native zoom and real hardware are outstanding.
+- Local anonymous Lighthouse 13.9.1 with Chromium and a synthetic configuration scored 100 performance and 100 accessibility for both mobile and desktop. LCP 0.762 s mobile and 0.210 s desktop. CLS 0 for both. Before deferred auth loading, mobile performance was 89 and LCP was 2.383 s. The entry script fell from 120.8 kB to 65.65 kB gzip. No field INP, signed-in Lighthouse or deployed performance claim.
+- No production deployment, migration, administrator assignment or real provider calls. No exception accepted. This continues as a development preview. Keep all open rows in [the register](REQUIREMENTS.md) until their matching gates pass.

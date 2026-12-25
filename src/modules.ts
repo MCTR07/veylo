@@ -206,7 +206,12 @@ export function recordTransitions(
   const byId = new Map(previous.map((r) => [r.id, r]));
   for (const r of current) {
     const old = byId.get(r.id);
-    if (!old) r.createdAt ??= time;
+    if (!old) {
+      r.createdAt = time;
+      delete r.attachmentKey;
+      delete r.completedAt;
+      delete r.revisions;
+    }
     if (r.status === 3 && old?.status !== 3) r.completedAt = time;
     if (r.status !== 3 && old?.status === 3) delete r.completedAt;
     if (r.archived && !old?.archived) r.archivedAt = time;

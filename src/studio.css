@@ -45,3 +45,15 @@
  .invoice .actions,.invoice::backdrop{display:none}
  .invoice{position:absolute;top:0;color:black;background:white;--ink:black;border:none}
 }
+.weekPlan{margin:12px 0;min-width:0}
+.weekPlan .studio{padding:10px 0}
+.weekPlan summary{padding:12px 0;cursor:pointer;line-height:1.45}
+.timeBlock{border-inline-start:4px solid var(--green);padding-inline:12px;margin-top:10px;background:var(--shade);border-radius:5px}
+.yearGrid{display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}
+@media(min-width:1100px){
+ .shell:not(.toggle) aside{width:var(--sideWidth,231px)}
+ .shell:not(.toggle) main{margin-left:var(--sideWidth,231px)}
+}
+.shell[data-custom=yes] :is(.solid,.primary,.studio button[aria-pressed=true],.studio form button[type=submit]){background:var(--accent);color:var(--accent-ink)}
+.shell .studio input[type=color]{min-height:48px;padding:5px}
+.shell .studio summary{cursor:pointer;line-height:1.5;padding:8px 0}

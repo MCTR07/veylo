@@ -1,12 +1,12 @@
-import { createClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { expired } from "./limits";
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-const isReady =
+export const configured =
   /^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url) &&
   key?.startsWith("sb_publishable_");
 export async function hasGoogle() {
-  if (!db) return false;
+  if (!configured) return false;
   const response = await fetch(url + "/auth/v1/settings", {
     headers: { apikey: key },
     cache: "no-store",
@@ -50,42 +50,64 @@ const storage = {
     localStorage.removeItem(k);
   },
 };
-export const db = isReady
-  ? createClient(url, key, {
-      auth: {
-        storage,
-        flowType: "pkce",
-        persistSession: true,
-        detectSessionInUrl: true,
-        autoRefreshToken: true,
-      },
+export let db: SupabaseClient | null = null;
+let pending: Promise<SupabaseClient> | undefined;
+export function loadClient() {
+  if (!configured) throw Error("Database unavailable");
+  return (pending ??= import("@supabase/supabase-js")
+    .then(({ createClient }) => {
+      db = createClient(url, key, {
+        auth: {
+          storage,
+          flowType: "pkce",
+          persistSession: true,
+          detectSessionInUrl: true,
+          autoRefreshToken: true,
+        },
+      });
+      return db;
     })
-  : null;
-export async function readBoard(owner:string,space="") {
+    .catch((error) => {
+      pending = undefined;
+      throw error;
+    }));
+}
+export const resumeAuth =
+  !!configured &&
+  (location.pathname === "/reset" ||
+    !!location.search ||
+    !!location.hash ||
+    !!store().getItem(
+      "sb-" + new URL(url).hostname.split(".")[0] + "-auth-token",
+    ) ||
+    sessionStorage.veyloReset === "1");
+
+export async function readBoard(owner: string, space = "") {
   let query = db!
-    .from(space?"veylo_spaces":"veylo_workspaces")
+    .from(space ? "veylo_spaces" : "veylo_workspaces")
     .select("board,revision")
-    .eq("owner", owner)
-  if(space)query=query.eq("id",space)
-  const {data,error}=await query.maybeSingle();
-  if(space&&!data)throw Error("Workspace unavailable")
+    .eq("owner", owner);
+  if (space) query = query.eq("id", space);
+  const { data, error } = await query.maybeSingle();
+  if (space && !data) throw Error("Workspace unavailable");
   if (error) throw error;
   return { board: data?.board, version: data?.revision || 0 };
 }
 export async function writeBoard(
   owner: string,
   board: unknown,
-  revision: number, space="",
+  revision: number,
+  space = "",
 ) {
-  if(space&&!revision)throw Error("Workspace unavailable")
-  const table = db!.from(space?"veylo_spaces":"veylo_workspaces");
+  if (space && !revision) throw Error("Workspace unavailable");
+  const table = db!.from(space ? "veylo_spaces" : "veylo_workspaces");
   const request = revision
     ? table
         .update({ board, revision: revision + 1 })
         .eq("owner", owner)
         .eq("revision", revision)
     : table.insert({ board });
-  if(space)request.eq("id",space)
+  if (space) request.eq("id", space);
   const { data, error } = await request.select("owner,revision").single();
   if (error || data.owner !== owner || data.revision !== revision + 1)
     throw error || Error("Write conflict");
