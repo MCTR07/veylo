@@ -32,3 +32,9 @@
 .shell .studio button{white-space:normal;overflow-wrap:anywhere}
 .shell .focus:fullscreen{background:var(--bg);color:var(--ink);padding:5vh;overflow:auto}
 @media(prefers-reduced-motion:reduce){.shell *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.exportSheet{display:none}
+@media print{
+ .shell:has(.exportSheet) :is(aside,nav,header,.ownerNotice,.studio>:not(.exportSheet)){display:none!important}
+ .shell:has(.exportSheet),.shell:has(.exportSheet) main,.studio:has(.exportSheet),.studio .exportSheet{display:block!important;position:static!important;margin:0!important;padding:0!important;width:100%!important;height:auto!important;overflow:visible!important;background:white!important;color:black!important;--ink:#111}
+ .exportSheet p{break-inside:avoid;border-bottom:1px solid #ccc;padding:8px 0}
+}

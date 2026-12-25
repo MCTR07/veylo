@@ -60,3 +60,6 @@ Preview includes command search, widget width and drag controls, timer recovery 
 - Isolate the client and AI route from production in development and previews.
 - Stage session access controls, versioned terms receipts, per-account AI metering and MFA checks. Add password and email controls.
 - Expand isolated permission, recovery and browser coverage. Track release evidence separately from feature claims.
+
+- Correct Graph /me endpoints. Review imported changes and cancellations, preserve unchanged records, and retain recent import counts.
+- Support bounded calendar recurrence in a worker, print-friendly task lists, reviewed workspace restore and merge of independent draft edits.

@@ -31,3 +31,9 @@ Local evidence on Node 24.24.0 with synthetic credentials and PGlite
 - tests/owner.test.mjs ran the proposed session transaction with rollback and reapplication, denied revoked and expired sessions, gated quota access by MFA and tested ownership. node scripts/recovery.mjs self-test compared contents, ownership, count and revision for one synthetic record.
 - tests/owner_browser.py passed 185 mocked checks per engine on Chromium 158 and Firefox 153. axe-core 4.10.3 reported no violations in the five scoped Chromium panels. Local WebKit was missing GTK4 and Graphene. No physical hardware, hosted identity service, real account consent, model calls or live database changes.
 - No promotion. Next work covers exchange, sync, planner and specialized modules. No feature has full release evidence yet.
+
+## Stabilization checkpoint 2 · files and provider reads
+
+Checkpoint 1 [57d8ad1](https://github.com/MCTR07/veylo/commit/57d8ad1f4159deda8cba3eadd4a19f4b316f68d9) passed [CI](https://github.com/MCTR07/veylo/actions/runs/51803286093) including WebKit. [Its preview](https://veylo-hvfg76yfu-mctr1.vercel.app) returned HTTP 200 for both document and application script. The script did not reference the production project hostname.
+
+This checkpoint adds reviewed conflict handling, file recovery, calendar recurrence tests, print output and paginated provider reads. Node tests cover mocked provider responses including 401, 429, paging, a weekly series crossing DST, excluded dates, duplicate detection, malformed backups and conflicting edits. Local Vite build passed. Reviewed ical.js 2.2.1 (MPL-2.0, no runtime dependencies) for bounded calendar expansion. Live OAuth, write-back, unattended sync, all-day multi-day blocks and delivery when the browser is closed remain open. The device draft path only reconciles edits when both versions and a common base are available. The app does not yet support full offline cold starts.

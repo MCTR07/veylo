@@ -40,13 +40,13 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 
 |Scope|Pending|Partial|Configuration|Blocked|Total|
 |---|---:|---:|---:|---:|---:|
-|4.5|40|14|39|0|93|
+|4.5|31|25|37|0|93|
 |4.6|39|11|12|0|62|
 |4.7|101|32|0|0|133|
 |4.8|93|21|5|0|119|
 |4.9|131|30|1|0|162|
-|Common|284|116|0|21|421|
-|All|688|224|57|21|990|
+|Common|283|117|0|21|421|
+|All|678|236|55|21|990|
 
 |ID|Section|State|Acceptance requirement|
 |---|---|---|---|
@@ -283,7 +283,7 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0310|4.5.1|PARTIAL|Support calendar event creation.|
 |L0311|4.5.1|CONFIG|Allow optional task synchronization.|
 |L0312|4.5.1|PARTIAL|Support selected calendar visibility.|
-|L0313|4.5.1|CONFIG|Handle time zones correctly.|
+|L0313|4.5.1|PENDING|Handle time zones correctly.|
 |L0314|4.5.1|CONFIG|Handle recurring events.|
 |L0315|4.5.1|CONFIG|Detect deleted and changed events.|
 |L0316|4.5.1|CONFIG|Prevent duplicate tasks and events.|
@@ -305,27 +305,27 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0343|4.5.2|CONFIG|Synchronize deadlines.|
 |L0344|4.5.2|CONFIG|Manage multiple calendars.|
 |L0345|4.5.2|CONFIG|Prevent duplicate records.|
-|L0346|4.5.2|CONFIG|Optional two-way synchronization.|
+|L0346|4.5.2|PENDING|Optional two-way synchronization.|
 |L0348|4.5.2|CONFIG|Google login and Google Workspace authorization must remain separate consent processes.|
-|L0357|4.5.3|PENDING|WhatsApp sharing drafts.|
-|L0358|4.5.3|PENDING|Microsoft Excel-compatible exports.|
+|L0357|4.5.3|PARTIAL|WhatsApp sharing drafts.|
+|L0358|4.5.3|PARTIAL|Microsoft Excel-compatible exports.|
 |L0359|4.5.3|PARTIAL|CSV import and export.|
-|L0360|4.5.3|PENDING|PDF export.|
-|L0361|4.5.3|PENDING|Print-friendly views.|
+|L0360|4.5.3|PARTIAL|PDF export.|
+|L0361|4.5.3|PARTIAL|Print-friendly views.|
 |L0362|4.5.3|PARTIAL|ICS calendar import and export.|
 |L0363|4.5.3|PARTIAL|Apple Calendar-compatible ICS.|
-|L0364|4.5.3|PENDING|JSON workspace backup and restore.|
+|L0364|4.5.3|PARTIAL|JSON workspace backup and restore.|
 |L0366|4.5.3|PENDING|Do not add GitHub, Jira, Discord, Telegram, Tableau, Trello or n8n as end-user integrations unless I explicitly approve them later.|
 |L0374|4.5.4|PARTIAL|Build a reusable synchronization architecture.|
-|L0378|4.5.4|PENDING|External record mapping.|
+|L0378|4.5.4|PARTIAL|External record mapping.|
 |L0379|4.5.4|PENDING|Provider-specific identifiers.|
-|L0380|4.5.4|PENDING|Incremental synchronization.|
-|L0381|4.5.4|PENDING|Duplicate prevention.|
-|L0382|4.5.4|PENDING|Conflict resolution.|
-|L0383|4.5.4|PENDING|Retry handling.|
+|L0380|4.5.4|PARTIAL|Incremental synchronization.|
+|L0381|4.5.4|PARTIAL|Duplicate prevention.|
+|L0382|4.5.4|PARTIAL|Conflict resolution.|
+|L0383|4.5.4|PARTIAL|Retry handling.|
 |L0384|4.5.4|PENDING|Rate-limit handling.|
 |L0385|4.5.4|PENDING|Secure token management.|
-|L0386|4.5.4|PENDING|Synchronization history.|
+|L0386|4.5.4|PARTIAL|Synchronization history.|
 |L0387|4.5.4|PENDING|Connection health.|
 |L0388|4.5.4|PENDING|Background synchronization where supported.|
 |L0389|4.5.4|PENDING|Manual synchronization fallback.|
@@ -869,7 +869,7 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L1227.912|5|PARTIAL|Check 912 CSS px on Chromium, Firefox and WebKit.|
 |L1227.1024|5|PARTIAL|Check 1024 CSS px on Chromium, Firefox and WebKit.|
 |L1228|5|PENDING|1280, 1366, 1440, 1536, 1600, 1728, 1920, 2560, 3440 and 3840 pixels.|
-|L1231|5|PENDING|Include browser zoom and font scaling tests.|
+|L1231|5|PARTIAL|Include browser zoom and font scaling tests.|
 |L1233|5|PENDING|Use Chromium, Firefox and WebKit where available.|
 |L1235|5|PENDING|Clearly distinguish simulated viewport testing from real physical-device testing.|
 |L1244|6|PENDING|Lighthouse performance above 90.|

@@ -7,6 +7,8 @@ import { Home, Profile } from "./Personal";
 import { House, UserRound, Timer } from "lucide-react";
 import Daily, { Tour } from "./Daily";
 import { Redo2, BookOpen } from "lucide-react";
+import {reconcile} from "./restore"
+import {download} from "./RestorePanel"
 import { db, readBoard, writeBoard } from "./client";
 import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { ShieldCheck } from "lucide-react";
@@ -299,6 +301,7 @@ export default function Planner({
           " – " +
           fmt(offset(end, -1), { ...short, year: "numeric" })
         : fmt(anchor, { weekday: "short", ...short, year: "numeric" });
+  const cloudBase=useRef<any>(null);
   const version = useRef(0),
     connected = useRef(false),
     tail = useRef(Promise.resolve()),
@@ -315,10 +318,12 @@ export default function Planner({
       try {
         const obj = await readBoard(owner);
         version.current = obj.version;
+        cloudBase.current=obj.board||null;
         connected.current = true;
         const pending =
           localStorage[draftKey] && JSON.parse(localStorage[draftKey]);
         if (pending) {
+          cloudBase.current=JSON.parse(localStorage.getItem(draftKey+".base")||"null")
           current.current = prepare(pending);
 
           set(current.current);
@@ -333,7 +338,10 @@ export default function Planner({
         report("Cloud ready");
       } catch {
         let local = localStorage[draftKey];
-        if (local) set((current.current = prepare(JSON.parse(local))));
+        if (local) try{
+          cloudBase.current=JSON.parse(localStorage.getItem(draftKey+".base")||"null")
+          set((current.current=prepare(JSON.parse(local))))
+        }catch{report("Draft needs recovery");return}
         report("This device only");
       }
     }
@@ -362,6 +370,8 @@ export default function Planner({
     current.current = next;
     try {
       localStorage[draftKey] = JSON.stringify(next);
+      localStorage.removeItem(draftKey+".base")
+      if(cloudBase.current)localStorage.setItem(draftKey+".base",JSON.stringify(cloudBase.current))
     } catch {
       report("Draft storage full");
     }
@@ -372,9 +382,12 @@ export default function Planner({
       try {
         await writeBoard(owner, next, version.current);
         version.current++;
+        cloudBase.current=next;
         if (current.current === next) {
-          if (localStorage[draftKey] === JSON.stringify(next))
-            localStorage.removeItem(draftKey);
+          if (localStorage[draftKey] === JSON.stringify(next)){
+            localStorage.removeItem(draftKey)
+            localStorage.removeItem(draftKey+".base")
+          }
           report("Saved");
         }
       } catch {
@@ -767,6 +780,7 @@ export default function Planner({
       kind: "layout",
       value: { hidden: b.hidden || [], height: b.height },
     });
+  if(sync==="Draft needs recovery")return <section role="alert"><p>Unable to read your device draft. Download it before recovery.</p><button onClick={()=>download("veylo-draft.json",localStorage[draftKey])}>Download draft</button><button onClick={logout}>Sign out</button></section>
   if(control.suspended) return <section className="ownerBlocked" role="alert"><h1>Workspace access suspended</h1><p>Your saved cloud workspace is unavailable. Your records have not been deleted.</p><button onClick={()=>location.reload()}>Retry</button><button onClick={logout}>Sign out</button></section>;
   if (sync === "Connecting…") return <p role="status">Opening workspace…</p>;
   if (!b.profile && sync === "This device only" && !localStorage[draftKey])
@@ -1033,7 +1047,7 @@ export default function Planner({
           )}
         </header>
         {(control.maintenance || control.announcements.length>0) && <section className="ownerNotice" aria-label="Service notices">{control.maintenance&&<p><strong>Maintenance:</strong> cloud workspace is read-only for regular users.</p>}{control.announcements.map(a=><p key={a.id}>{a.body}</p>)}</section>}
-        {page==="Intelligence"?<Suspense fallback={<p>Loading…</p>}><Intelligence {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="My modules"?<Suspense fallback={<p>Loading…</p>}><Modules {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="Security Center"?<Suspense fallback={<p>Loading…</p>}><Security {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="Insights"?<Suspense fallback={<p>Loading…</p>}><Insights {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="Integrations"?<Suspense fallback={<p>Loading integrations…</p>}><Connections {...{b,nav,update,today}} teams={control.flags.teams}/></Suspense>:page === "Owner Control Center" ? <Suspense fallback={<p>Opening owner controls…</p>}><OwnerCenter {...{control,available,reload}}/></Suspense> : page === "Microsoft Teams" && !control.flags.teams ? <article><p>Microsoft Teams is temporarily hidden.</p></article> : page === "Microsoft Teams" ? (
+        {page==="Intelligence"?<Suspense fallback={<p>Loading…</p>}><Intelligence {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="My modules"?<Suspense fallback={<p>Loading…</p>}><Modules {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="Security Center"?<Suspense fallback={<p>Loading…</p>}><Security {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="Insights"?<Suspense fallback={<p>Loading…</p>}><Insights {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="Integrations"?<Suspense fallback={<p>Loading integrations…</p>}><Connections replace={save} enabled={["Saved","Cloud ready"].includes(sync)&&!control.maintenance&&!stop} {...{b,nav,update,today}} teams={control.flags.teams}/></Suspense>:page === "Owner Control Center" ? <Suspense fallback={<p>Opening owner controls…</p>}><OwnerCenter {...{control,available,reload}}/></Suspense> : page === "Microsoft Teams" && !control.flags.teams ? <article><p>Microsoft Teams is temporarily hidden.</p></article> : page === "Microsoft Teams" ? (
           <Teams
             key={b.profile.teamsId || publicId}
             id={b.profile.teamsId || publicId}
@@ -2067,20 +2081,25 @@ export default function Planner({
                         open(null);
                         return;
                       }
-                      if (
-                        remote.board &&
-                        !confirm(
-                          "Replace the cloud copy with this device draft?",
-                        )
-                      )
-                        return;
-                      if (!remote.board && version.current > 0) {
-                        report("Cloud record unavailable");
-                        return;
+                      let next=current.current
+                      if(!remote.board&&(version.current>0||cloudBase.current)){
+                        report("Cloud record unavailable");return
                       }
-                      version.current = remote.version;
-                      connected.current = true;
-                      save(current.current);
+                      if(remote.board){
+                        try{
+                          if(!cloudBase.current)throw Error("Missing base")
+                          next=reconcile(cloudBase.current,current.current,remote.board)
+                          if(!confirm("Merge independent edits with the cloud workspace and save?"))return
+                        }catch{
+                          download("veylo-cloud.json",JSON.stringify(remote.board))
+                          download("veylo-device.json",JSON.stringify(current.current))
+                          if(!confirm("Overlapping edits. Both copies were offered for download. Replace the cloud copy with your device draft? Cancel to keep both unchanged."))return
+                        }
+                      }
+                      cloudBase.current=remote.board
+                      version.current=remote.version
+                      connected.current=true
+                      save(next)
                       open(null);
                     }}
                   >

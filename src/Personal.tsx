@@ -209,6 +209,7 @@ export function Profile({
         "Deletion did not complete. Sign out and sign back in within five minutes before trying again.",
       );
     localStorage.removeItem("veylo.draft." + owner);
+    localStorage.removeItem("veylo.draft." + owner+".base");
     await logout();
   }
   return (

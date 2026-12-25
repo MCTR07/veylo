@@ -35,3 +35,5 @@ Run the final commit on all three engines and actual representative Android, iOS
 ## Release · P0
 
 Preserve main. Only promote after all required rows are verified or exceptions explicitly accepted, rollback is rehearsed, no unresolved high-impact defects remain, and migration and promotion are separately approved. After approval, verify authentication, MFA, workspace writes and reads, ordering, notices and sign-out, then monitor error rate, failed saves, denied access and provider latency without logging personal content.
+
+For file exchange, run tests/exchange.test.mjs, tests/restore.test.mjs and tests/providers.test.mjs. Confirm that restore fits the 2 MB database constraint on staging. Do not import an untrusted backup. The credential-free import adapters still need real consent and additional calendars tested.
