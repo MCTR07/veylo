@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      VITE_SUPABASE_URL: https://veylo-test.supabase.co
+      VITE_SUPABASE_URL: https://veylotest.supabase.co
       VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_mock_test_only
     steps:
       - uses: actions/checkout@v4
