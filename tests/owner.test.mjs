@@ -16,20 +16,32 @@ test("owner control: singleton RBAC, live MFA, isolation, read-only maintenance,
  insert into auth.users(id,email,email_confirmed_at,last_sign_in_at) values ('${a}','owner@example.test',now(),now()),('${b}','user@example.test',now(),now()),('${c}','other@example.test',now(),null);
  insert into auth.sessions(id,user_id,aal) values ('${sa}','${a}','aal2'),('${sb}','${b}','aal2'),('${sc}','${c}','aal1');
  insert into auth.mfa_factors values ('${a}','verified','totp'),('${b}','verified','totp');`);
- for(const f of ["20261224000001_workspaces","20261225000001_self_delete","20261225000002_workspace_guard","20261225000003_owner_control"])await db.exec(await readFile("supabase/migrations/"+f+".sql","utf8"));
+ for(const f of ["20261224000001_workspaces","20261225000001_self_delete","20261225000002_workspace_guard","20261225000003_owner_control","20261225000004_workspace_columns"])await db.exec(await readFile("supabase/migrations/"+f+".sql","utf8"));
  const as=async(uid,sid,aal)=>db.exec(`reset role;set test.uid='${uid}';set test.sid='${sid}';set test.aal='${aal}';set role authenticated`);
  const act=(op,target,val)=>db.query("select public.veylo_owner_action($1,$2,$3::jsonb)",[op,target,JSON.stringify(val)]);
  const state=async()=> (await db.query("select veylo_control_state() as s")).rows[0].s;
  const overview=async()=> (await db.query("select veylo_owner_overview() as o")).rows[0].o;
  const insert=()=>db.query("insert into public.veylo_workspaces(board) values($1)",[JSON.stringify(defaults)]);
  const write=()=>db.query("update public.veylo_workspaces set revision=revision+1");
+ // A future server-only column must be hidden even from an MFA-verified owner.
+ await db.exec("alter table public.veylo_workspaces add column private_test text");
+ const verifyColumns=async()=>{
+   await assert.rejects(db.query("select private_test from public.veylo_workspaces"),/permission denied/);
+   await assert.rejects(db.query("update public.veylo_workspaces set private_test='x'"),/permission denied/);
+   await assert.rejects(db.query("update public.veylo_workspaces set owner=auth.uid()"),/permission denied/);
+   await assert.rejects(db.query("insert into public.veylo_workspaces(board,revision) values($1,2)",[JSON.stringify(defaults)]),/permission denied/);
+   const rows=(await db.query("select board,revision from public.veylo_workspaces where owner=auth.uid()")).rows;
+   assert.equal(rows.length,1);
+   assert.equal(rows[0].revision,1);
+ };
  await db.exec("set role anon");
+ await assert.rejects(db.query("select owner,board,revision from public.veylo_workspaces"),/permission denied/);
  await assert.rejects(db.query("select veylo_control_state()"),/permission denied/);
  await as(a,sa,"aal2");assert.equal((await state()).owner,false);
  await assert.rejects(overview(),/Owner MFA required/);
  await db.exec(`reset role;insert into veylo_internal.owner_account(user_id) values ('${a}')`);
  await assert.rejects(db.query("insert into veylo_internal.owner_account(user_id) values($1)",[b]),/duplicate key/);
- await as(b,sb,"aal2");await insert();
+ await as(b,sb,"aal2");await insert();await verifyColumns();
  await assert.rejects(overview(),/Owner MFA required/);
  await assert.rejects(db.query("select veylo_owner_users()"),/Owner MFA required/);
  await assert.rejects(act("maintenance","workspace",true),/Owner MFA required/);
@@ -39,7 +51,7 @@ test("owner control: singleton RBAC, live MFA, isolation, read-only maintenance,
  await as(a,sa,"aal1");assert.equal((await state()).owner,true);assert.equal((await state()).elevated,false);
  await assert.rejects(overview(),/Owner MFA required/);
  await as(a,sb,"aal2");await assert.rejects(overview(),/Owner MFA required/);
- await as(a,sa,"aal2");await insert();assert.equal((await state()).elevated,true);
+ await as(a,sa,"aal2");await insert();await verifyColumns();assert.equal((await state()).elevated,true);
  assert.equal((await overview()).accounts,3);assert.equal((await overview()).workspaces,2);
  assert.equal((await db.query("select veylo_owner_users('user@',0) as u")).rows[0].u.length,1);
  assert.deepEqual((await db.query("select owner from veylo_workspaces")).rows,[{owner:a}]);
@@ -50,7 +62,7 @@ test("owner control: singleton RBAC, live MFA, isolation, read-only maintenance,
  await act("flag","teams",false);await act("publish","announcement","Hello <script>");await act("maintenance","workspace",true);
  await as(b,sb,"aal2");assert.equal((await state()).flags.teams,false);
  assert.equal((await state()).announcements[0].body,"Hello <script>");
- assert.equal((await db.query("select * from veylo_workspaces")).rows.length,1);
+ assert.equal((await db.query("select owner,revision,board from veylo_workspaces")).rows.length,1);
  assert.equal((await write()).affectedRows,0);
  await as(c,sc,"aal1");await assert.rejects(insert(),/row-level security/);
  await as(a,sa,"aal2");assert.equal((await write()).affectedRows,1);
@@ -58,11 +70,11 @@ test("owner control: singleton RBAC, live MFA, isolation, read-only maintenance,
  const id=(await state()).announcements[0].id;
  await act("withdraw",id,null);
  await as(b,sb,"aal2");assert.equal((await state()).suspended,true);
- assert.equal((await state()).announcements.length,0);assert.equal((await db.query("select * from veylo_workspaces")).rows.length,0);
+ assert.equal((await state()).announcements.length,0);assert.equal((await db.query("select owner,revision,board from veylo_workspaces")).rows.length,0);
  assert.equal((await write()).affectedRows,0);
  await as(a,sa,"aal2");await act("suspension",b,false);assert.equal((await overview()).audit.length,7);
  await assert.rejects(db.query("select veylo_delete_self('DELETE')"),/foreign key constraint/);
- await as(b,sb,"aal2");assert.equal((await db.query("select * from veylo_workspaces")).rows.length,1);assert.equal((await write()).affectedRows,1);
+ await as(b,sb,"aal2");assert.equal((await db.query("select owner,revision,board from veylo_workspaces")).rows.length,1);assert.equal((await write()).affectedRows,1);
  await db.exec(`reset role;update auth.sessions set aal='aal1' where id='${sa}'`);
  await as(a,sa,"aal2");await assert.rejects(overview(),/Owner MFA required/);
  await db.exec(`reset role;update auth.sessions set aal='aal2' where id='${sa}';delete from auth.mfa_factors where user_id='${a}'`);

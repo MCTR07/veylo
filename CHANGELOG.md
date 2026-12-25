@@ -34,3 +34,7 @@ Profile previews profession-specific navigation and editable category suggestion
 - Single database-pinned owner identity, live authenticated session and TOTP MFA required for privileged RPCs. No role assignment from browser metadata; no owner access to other users' workspace contents.
 - Account directory, reversible cloud workspace suspension, real aggregate account counts, two UI visibility flags, read-only maintenance, plain-text announcements and append-only application audit history.
 - Additive database migration, default switches preserve existing behavior. Admin actions on the shared Supabase backend affect existing users even when the UI is a preview. No production promotion.
+
+### 4.4 workspace permissions
+
+Replaced table-wide workspace reads with an explicit allowlist of owner, revision and board. Only board can be inserted. Updates remain limited to board and the next revision. Tests cover denial of new private columns for regular users and the elevated application owner. Tasks, profile and settings remain together in the user's private board document.
