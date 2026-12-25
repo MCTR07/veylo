@@ -17,3 +17,36 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+  owner-responsive:
+    if: github.ref_name == 'feature/owner-control-v4.4'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VITE_SUPABASE_URL: https://veylo-test.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_mock_test_only
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: python -m pip install playwright==1.62.0
+      - run: python -m playwright install --with-deps chromium
+      - run: |
+          npm exec -- vite preview --host 127.0.0.1 --port 3178 &
+          python - <<'PY'
+          import time, urllib.request
+          for _ in range(40):
+              try:
+                  urllib.request.urlopen("http://127.0.0.1:3178", timeout=1)
+                  break
+              except Exception:
+                  time.sleep(0.5)
+          else:
+              raise RuntimeError("Preview did not start")
+          PY
+          python tests/owner_browser.py

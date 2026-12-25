@@ -4,8 +4,8 @@ import os,uuid,json
 APP=os.getenv("APP","http://127.0.0.1:3178")
 widths=[320,360,390,430,768,1024,1280,1366,1440,1536,1920,2560]
 with sync_playwright() as pw:
- browser=pw.chromium.launch(executable_path=os.getenv("CHROMIUM","/usr/bin/chromium"),args=["--no-sandbox"])
- page=browser.new_page(viewport={"width":1366,"height":850},has_touch=True)
+ browser=pw.chromium.launch(executable_path=os.getenv("CHROMIUM"),args=["--no-sandbox"])
+ page=browser.new_page(viewport={"width":1366,"height":850},has_touch=True,service_workers="block")
  page.set_default_timeout(7000)
  uid=str(uuid.uuid4());other=str(uuid.uuid4());user={"id":uid,"email":"owner@example.test"};record={}
  is_owner=True;elevated=False;calls=[];flags={"teams":True,"category_suggestions":True};announcements=[];maintenance=False;errors=[]
