@@ -54,4 +54,8 @@ jobs:
           else:
               raise RuntimeError("Preview did not start")
           PY
+          if [ "$ENGINE" = "chromium" ]; then
+            npm install --ignore-scripts --no-save --prefix "$RUNNER_TEMP/axe" axe-core@4.10.3
+            export AXE="$RUNNER_TEMP/axe/node_modules/axe-core/axe.min.js"
+          fi
           python tests/owner_browser.py

@@ -1,3 +1,4 @@
+import BreakClock from "./BreakClock"
 import { workspace } from "./workspace";
 import { budgetFor, swapPositions } from "./dailyModel";
 import { useState, useEffect, useRef } from "react";
@@ -944,6 +945,7 @@ export default function Daily({
           <p>
             The timer recovers after a refresh in this tab. Keep the tab open to record your session.
           </p>
+          <BreakClock/>
           <h2>Session history</h2>
           {(b.sessions || [])
             .slice(-30)

@@ -58,6 +58,10 @@ with sync_playwright() as pw:
    btn("Add module").click()
    page.get_by_role("heading",name="Study QA").wait_for()
    page.get_by_text("Customize modules",exact=True).click()
+  if engine=="chromium" and os.getenv("AXE"):
+   page.add_script_tag(path=os.environ["AXE"])
+   findings=page.evaluate("""async()=> (await axe.run(document.querySelector('article.studio'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(x=>[x.id,x.nodes.length])""")
+   print("Accessibility",section,findings,flush=True)
   for w in [320,360,375,390,393,412,414,430,480,540,600,768,820,912,1024,1280,1366,1440,1536,1600,1728,1920,2560,3440,3840]:
    page.set_viewport_size(dict(width=w,height=850))
    page.wait_for_timeout(45)
@@ -70,6 +74,7 @@ with sync_playwright() as pw:
  page.get_by_role("button",name="Task · Veylo QA").wait_for()
  page.keyboard.press("Escape")
  page.set_viewport_size(dict(width=1366,height=850))
+ print("Local browser paint timing",page.evaluate("performance.getEntriesByType('paint').map(e=>[e.name,e.startTime])"),flush=True)
  print(engine,checks,"preview layout checks and feature flows passed",flush=True)
  btn("Owner Control Center").click()
  page.get_by_role("heading",name="Verify your identity").wait_for()

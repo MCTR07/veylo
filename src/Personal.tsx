@@ -31,6 +31,20 @@ function customize(p: Row, set: (x: Row) => void) {
   return (
     <details>
       <summary>Home widgets</summary>
+      <div className="strip">
+        <button type="button" onClick={()=>{
+          const name=prompt("Name this Home layout")?.trim().slice(0,40)
+          if(!name)return
+          const layouts=(p.layouts||[]).filter((l:Row)=>l.name!==name)
+          if(layouts.length>=12)return alert("Remove a saved layout before adding another.")
+          set({...p,layouts:[...layouts,{name,widgets:chosen,wide:p.wide||{}}]})
+        }}>Save layout</button>
+        <button type="button" onClick={()=>set({...p,widgets:widgets.slice(0,4),wide:{}})}>Reset layout</button>
+      </div>
+      {(p.layouts||[]).map((l:Row)=><div className="strip" key={l.name}>
+        <button type="button" onClick={()=>set({...p,widgets:l.widgets,wide:l.wide})}>Load {l.name}</button>
+        <button type="button" onClick={()=>set({...p,layouts:p.layouts.filter((v:Row)=>v.name!==l.name)})}>Remove {l.name}</button>
+      </div>)}
       {[...chosen, ...widgets.filter((x) => !chosen.includes(x))].map(
         (x, i) => {
           function move(j: number) {

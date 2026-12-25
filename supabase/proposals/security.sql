@@ -77,3 +77,25 @@ end;
 $$;
 revoke all on function public.veylo_security(),public.veylo_delegate(uuid,text,boolean,boolean),public.veylo_delegate_publish(text) from public,anon,authenticated;
 grant execute on function public.veylo_security(),public.veylo_delegate(uuid,text,boolean,boolean),public.veylo_delegate_publish(text) to authenticated;
+
+-- Require TOTP assurance on cloud access for accounts that enrolled a factor.
+-- Roll out with the client challenge screen and tested recovery procedures.
+create function veylo_internal.factor_access() returns boolean
+language sql stable security definer set search_path='' as $$
+ select not exists(select from auth.mfa_factors where user_id=auth.uid() and status::text='verified' and factor_type::text='totp')
+ or veylo_internal.strong_session();
+$$;
+revoke all on function veylo_internal.factor_access() from public,anon;
+grant execute on function veylo_internal.factor_access() to authenticated;
+create policy workspace_mfa on public.veylo_workspaces as restrictive for all to authenticated
+ using ((select veylo_internal.factor_access())) with check ((select veylo_internal.factor_access()));
+create or replace function public.veylo_delete_self(confirmation text) returns void
+language plpgsql security definer set search_path='' as $$
+begin
+ if confirmation is distinct from 'DELETE' or auth.uid() is null or not veylo_internal.factor_access()
+ or not exists(select from auth.sessions where id=(auth.jwt()->>'session_id')::uuid and user_id=auth.uid() and created_at>now()-interval '5 minutes') then
+ raise exception 'Fresh verified sign-in required' using errcode='42501';
+ end if;
+ delete from auth.users where id=auth.uid();
+end;
+$$;

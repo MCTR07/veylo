@@ -54,7 +54,7 @@ export function Mfa({reload,personal=false}:Pick<Props,"reload">&{personal?:bool
   }
   return <section className="ownerPanel ownerMfa">
     <LockKeyhole aria-hidden="true"/><h2>Verify your identity</h2>
-    <p>{personal?"Verify a second factor for delegated tools. This does not enforce MFA on ordinary workspace access.":"Only the registered owner can open this area."} Use Google Authenticator or another compatible TOTP app. Your normal workspace remains available.</p>
+    <p>{personal?"After enrollment, this security release requires your authenticator for cloud workspace access. Keep access to your authenticator.":"Only the registered owner can open this area."} Use Google Authenticator or another compatible TOTP app.</p>
     {!factor?<button disabled={busy} onClick={start}>Set up or verify authenticator</button>:<form onSubmit={verify}>
       {qr&&<><p>Scan this QR code in your authenticator app. Keep it private.</p><img className="ownerQr" src={qr} alt="Authenticator enrollment QR code"/></>}
       <label>Six-digit authenticator code<input autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,""))}/></label>

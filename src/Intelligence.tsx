@@ -1,14 +1,15 @@
+import Assistant from "./Assistant"
 import {useState} from "react"
 import {capture,suggest} from "./suggest"
 import {validDay} from "./exchange"
 import "./studio.css"
-export default function Intelligence({b,today,edit,update,plan}:any){
+export default function Intelligence({b,today,edit,update,plan,control}:any){
  const [day,setDay]=useState(today),[raw,write]=useState(""),[error,say]=useState(""),[rest,pause]=useState(5)
  const {slots,minutes,capacity,work}=suggest(b.items,b.profile,day,new Date(),rest)
  const pending=b.items.filter((r:any)=>!r.archived&&r.status!==3)
  const late=pending.filter((r:any)=>r.date&&r.date<today)
  return <article className="studio"><h1>Veylo Intelligence</h1>
- <p>Local planning tools · No AI provider connected. Your text stays on this device until you save a task.</p>
+ <Assistant owner={control.elevated}/>
  <section><h2>Quick capture</h2><form onSubmit={e=>{
  e.preventDefault()
  try{const draft=capture(raw,today)

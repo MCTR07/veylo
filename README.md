@@ -62,3 +62,9 @@ Register the exact preview origin in Google Identity Services as a web app and s
 **V4.8** — Isolated SQL proposal for three restricted MFA-protected seats, account counts and notices. Security Center checks service availability. No grants or live migration. General login MFA, passkeys, recovery, login alerts and individual session revocation remain open.
 
 **V4.9** — Preview includes command search, widget width and drag controls, timer recovery within a tab, full-screen focus, rolling period analytics, notices, month navigation and optional palettes. Remaining: push delivery, recurring calendar editing, named dashboard layouts, full offline reconciliation, comprehensive accessibility and performance measurement. Requires security proposal review and provider testing before release.
+
+### V4.9 staged services
+
+Use a separate staging Supabase project with matching redirect allowlists and CSP. Do not apply proposals to live data without approval. Review supabase/proposals/security.sql with a recovery plan, then test with VITE_WORKSPACE_MFA=enabled in a coordinated deployment. The restrictive policy affects all enrolled accounts, including older clients. Use a staging account to confirm enrollment, sign-out, challenge, lost-device recovery and revocation first. No general MFA rollout has taken place.
+
+Optional assistant: review supabase/proposals/ai_limits.sql in staging. Configure VEYLO_AI_URL with a trusted HTTPS chat-completions compatible endpoint, VEYLO_AI_MODEL and server-only VEYLO_AI_KEY in Vercel. Set VEYLO_AI_PROVIDER and VITE_AI_PROVIDER to the same accurate provider label. The verified owner must enable requests and set limits under Intelligence. Reservations count attempted requests, even if the provider fails. Never enable billing without approval. No automatic access to notes or mail. User input only, explicit consent on every request.

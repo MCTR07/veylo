@@ -18,6 +18,7 @@ import "./v4.css";
 import "./personal.css";
 if (import.meta.env.PROD && "serviceWorker" in navigator)
   navigator.serviceWorker.register("/sw.js").catch(() => {});
+const StepUp=lazy(()=>import("./StepUp"));
 const Planner = lazy(() => import("./Planner"));
 type Mode = "login" | "signup" | "forgot" | "reset";
 const modes = {
@@ -211,11 +212,19 @@ function Auth() {
   if (user && mode !== "reset")
     return (
       <Suspense fallback={<p>Loading your planner…</p>}>
+        {import.meta.env.VITE_WORKSPACE_MFA==="enabled"?<StepUp key={user.id}>
         <Planner
           key={user.id}
           owner={user.id}
           email={user.email || "Signed in"}
         />
+        </StepUp>:(
+        <Planner
+          key={user.id}
+          owner={user.id}
+          email={user.email || "Signed in"}
+        />
+        )}
       </Suspense>
     );
   return (
