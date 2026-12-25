@@ -30,7 +30,7 @@ declare
  today date:=(now() at time zone 'UTC')::date;
  limits veylo_internal.ai_limits;
 begin
- if not veylo_internal.has_verified_session() or not veylo_internal.workspace_access(true) then raise exception 'Access denied' using errcode='42501'; end if;
+ if not veylo_internal.has_verified_session() or not veylo_internal.factor_access() or not veylo_internal.workspace_access(true) then raise exception 'Access denied' using errcode='42501'; end if;
  select * into limits from veylo_internal.ai_limits for share;
  if not limits.enabled then return false; end if;
  perform pg_advisory_xact_lock(hashtextextended(actor::text,0));

@@ -18,3 +18,16 @@ Preview includes command search, widget width and drag controls, timer recovery 
 
 ### V4.9 follow-up
 Added named Home layouts, break timer and stopwatch. Added staged optional MFA gate, workspace and self-delete MFA policies, server-side text assistant with consent and UTC account limits. Neither SQL proposal is installed. No external model requests have been sent. The earlier notes describe individual checkpoints. Outstanding requirements include provider setup, sync engine, complete restore, background delivery, admin recovery, specialized modules and field testing.
+
+## Stabilization checkpoint 1 · 25 December 2026
+
+GitHub main and the production alias matched 166286d. GitHub release/v4.9-premium at df56ff0 was ahead of all four preceding checkpoints and main. The working copy had different Git history. All 79 tracked blob IDs matched the remote V4.9 source. Six open dependency PRs were left unchanged. There was no current workflow result returned for the starting commit.
+
+The isolated staging branch is release/v4.9-stabilization. See [scope](REQUIREMENTS.md) and [release dependencies](BLOCKERS.md). The register tracks source clauses and test targets. Its counts include overlapping instructions and do not represent unique features or a completion percentage. It is an initial inventory with open review work.
+
+Local evidence on Node 24.24.0 with synthetic credentials and PGlite
+
+- Baseline npm test passed 18 tests. After changes npm test passed 19 with no skips. npm run build passed including TypeScript. VERCEL_ENV=preview build omitted the live URL and public key. npm audit reported zero known vulnerabilities at baseline.
+- tests/owner.test.mjs ran the proposed session transaction with rollback and reapplication, denied revoked and expired sessions, gated quota access by MFA and tested ownership. node scripts/recovery.mjs self-test compared contents, ownership, count and revision for one synthetic record.
+- tests/owner_browser.py passed 185 mocked checks per engine on Chromium 158 and Firefox 153. axe-core 4.10.3 reported no violations in the five scoped Chromium panels. Local WebKit was missing GTK4 and Graphene. No physical hardware, hosted identity service, real account consent, model calls or live database changes.
+- No promotion. Next work covers exchange, sync, planner and specialized modules. No feature has full release evidence yet.

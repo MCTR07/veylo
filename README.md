@@ -68,3 +68,9 @@ Register the exact preview origin in Google Identity Services as a web app and s
 Use a separate staging Supabase project with matching redirect allowlists and CSP. Do not apply proposals to live data without approval. Review supabase/proposals/security.sql with a recovery plan, then test with VITE_WORKSPACE_MFA=enabled in a coordinated deployment. The restrictive policy affects all enrolled accounts, including older clients. Use a staging account to confirm enrollment, sign-out, challenge, lost-device recovery and revocation first. No general MFA rollout has taken place.
 
 Optional assistant: review supabase/proposals/ai_limits.sql in staging. Configure VEYLO_AI_URL with a trusted HTTPS chat-completions compatible endpoint, VEYLO_AI_MODEL and server-only VEYLO_AI_KEY in Vercel. Set VEYLO_AI_PROVIDER and VITE_AI_PROVIDER to the same accurate provider label. The verified owner must enable requests and set limits under Intelligence. Reservations count attempted requests, even if the provider fails. Never enable billing without approval. No automatic access to notes or mail. User input only, explicit consent on every request.
+
+### Stabilization branch
+
+[Acceptance register](REQUIREMENTS.md) · [Checkpoint evidence](PROGRESS.md) · [Staging and recovery](BLOCKERS.md)
+
+Local development and preview builds ignore production Supabase configuration. To exercise mocked UI tests, build with VITE_SUPABASE_URL=https://veylotest.supabase.co and VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_mock_test_only. Serve the result on 127.0.0.1 port 3178 with Vite preview and run tests/owner_browser.py using Playwright. Never use production users for these checks.

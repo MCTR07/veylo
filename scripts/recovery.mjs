@@ -40,7 +40,10 @@ async function drill(rows, expected) {
     const actual = (
       await db.query("select count(*)::integer as n from restored")
     ).rows[0].n;
-    console.log({ actual, expected });
+    const restored = await db.query("select owner,revision,board from restored order by owner");
+    const ordered = rows.map(({owner,revision,board})=>({owner,revision,board})).sort((a,b)=>a.owner.localeCompare(b.owner));
+    assert.deepEqual(restored.rows, ordered);
+    console.log({ actual, expected, ownershipAndContentsMatch:true });
     assert.equal(
       actual,
       expected,

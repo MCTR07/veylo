@@ -54,3 +54,9 @@ Isolated SQL proposal for three restricted MFA-protected seats, account counts a
 ## V4.9
 Preview includes command search, widget width and drag controls, timer recovery within a tab, full-screen focus, rolling period analytics, notices, month navigation and optional palettes. Remaining: push delivery, recurring calendar editing, named dashboard layouts, full offline reconciliation, comprehensive accessibility and performance measurement. Requires security proposal review and provider testing before release.
 - Added saved Home configurations, break timer, stopwatch, optional staged login assurance and a disabled-by-default AI endpoint with isolated quota tests.
+
+## Unreleased V4.9 stabilization
+
+- Isolate the client and AI route from production in development and previews.
+- Stage session access controls, versioned terms receipts, per-account AI metering and MFA checks. Add password and email controls.
+- Expand isolated permission, recovery and browser coverage. Track release evidence separately from feature claims.

@@ -19,6 +19,10 @@ test("owner control: singleton RBAC, live MFA, isolation, read-only maintenance,
  for(const f of ["20261224000001_workspaces","20261225000001_self_delete","20261225000002_workspace_guard","20261225000003_owner_control","20261225000004_workspace_columns"])await db.exec(await readFile("supabase/migrations/"+f+".sql","utf8"));
  await db.exec(await readFile("supabase/proposals/security.sql","utf8"));
  await db.exec(await readFile("supabase/proposals/ai_limits.sql","utf8"));
+ const staged=await readFile("supabase/proposals/session_controls.sql","utf8")
+ await db.exec("begin;"+staged+";rollback;")
+ assert.equal((await db.query("select to_regclass('veylo_internal.session_blocks') t")).rows[0].t,null)
+ await db.exec("begin;"+staged+";commit;")
  const as=async(uid,sid,aal)=>db.exec(`reset role;set test.uid='${uid}';set test.sid='${sid}';set test.aal='${aal}';set role authenticated`);
  const act=(op,target,val)=>db.query("select public.veylo_owner_action($1,$2,$3::jsonb)",[op,target,JSON.stringify(val)]);
  const state=async()=> (await db.query("select veylo_control_state() as s")).rows[0].s;
@@ -91,6 +95,9 @@ test("owner control: singleton RBAC, live MFA, isolation, read-only maintenance,
  await grant(b,"user@example.test",true,false);
  assert.equal((await security()).admins.length,1)
  await as(b,sb,"aal1");assert.equal((await security()).accounts,undefined);
+ await assert.rejects(reserve(),/Access denied/)
+ await assert.rejects(db.query("select veylo_devices()"),/Access denied/)
+ await assert.rejects(db.query("select veylo_usage()"),/Access denied/)
  assert.equal((await db.query("select owner from veylo_workspaces")).rows.length,0)
  assert.equal((await write()).affectedRows,0)
  await assert.rejects(db.query("select veylo_delete_self('DELETE')"),/Fresh verified/)
@@ -102,6 +109,28 @@ test("owner control: singleton RBAC, live MFA, isolation, read-only maintenance,
  await as(b,sb,"aal2");await db.query("select veylo_delegate_publish('test')")
  await as(a,sa,"aal2");await grant(b,"user@example.test",false,false)
  await as(b,sb,"aal2");await assert.rejects(db.query("select veylo_delegate_publish('test')"),/Permission required/);
+ const sx=crypto.randomUUID()
+ await db.exec(`reset role;insert into auth.sessions(id,user_id,aal) values ('${sx}','${b}','aal2');`)
+ await as(b,sb,"aal2")
+ const devices=async()=> (await db.query("select veylo_devices() d")).rows[0].d
+ const block=id=>db.query("select veylo_revoke_device($1)",[id])
+ assert.equal((await devices()).length,2)
+ assert.equal((await devices()).some(d=>d.id===sa),false)
+ await assert.rejects(block(sa),/Unknown session/)
+ await assert.rejects(block(sb),/Unknown session/)
+ await db.query("select veylo_terms('2026-12')")
+ await db.query("select veylo_terms('2026-12')")
+ assert.equal((await db.query("select veylo_usage() u")).rows[0].u.monthly,1)
+ await block(sx)
+ assert.equal((await devices()).length,1)
+ await as(b,sx,"aal2")
+ await assert.rejects(state(),/Verified session/)
+ await assert.rejects(reserve(),/Access denied/)
+ assert.equal((await write()).affectedRows,0)
+ assert.equal((await db.query("select board from veylo_workspaces")).rows.length,0)
+ await db.exec("reset role;update auth.sessions set not_after=now()-interval '1 second' where user_id='"+c+"'")
+ await as(c,sc,"aal1");await assert.rejects(state(),/Verified session/)
+ await assert.rejects(insert(),/row-level security/)
  await as(a,sa,"aal2");
  await assert.rejects(db.query("select veylo_delete_self('DELETE')"),/foreign key constraint/);
  await as(b,sb,"aal2");assert.equal((await db.query("select owner,revision,board from veylo_workspaces")).rows.length,1);assert.equal((await write()).affectedRows,1);

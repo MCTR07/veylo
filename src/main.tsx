@@ -71,6 +71,8 @@ function Auth() {
       }
       if (event === "SIGNED_OUT") {
         sessionStorage.removeItem("veyloReset");
+        sessionStorage.removeItem("veylo.terms.pending");
+        sessionStorage.removeItem("veylo.terms.retry");
         change("login");
       }
       if (
@@ -82,6 +84,13 @@ function Auth() {
           "veylo.active." + session.user.id,
           String(Date.now()),
         );
+      if (session && (event === "SIGNED_IN" || event === "INITIAL_SESSION") && sessionStorage.getItem("veylo.terms.pending")==="2026-12") {
+        sessionStorage.removeItem("veylo.terms.pending")
+        setTimeout(async()=>{
+          const {error}=await db!.rpc("veylo_terms",{policy_version:"2026-12"})
+          if(error)sessionStorage.setItem("veylo.terms.retry",session.user.id)
+        },0)
+      }
       setUser(session?.user || null);
       load(false);
       if (
@@ -142,6 +151,8 @@ function Auth() {
       if (mode !== "reset")
         localStorage.veyloRemember = remember ? "yes" : "no";
       const redirectTo = location.origin + "/";
+      sessionStorage.removeItem("veylo.terms.pending")
+      if (needsTerms && accepted) sessionStorage.setItem("veylo.terms.pending","2026-12")
       if (google) {
         const { error } = await db.auth.signInWithOAuth({
           provider: "google",
@@ -195,6 +206,7 @@ function Auth() {
         change("login");
       }
     } catch (err: any) {
+      sessionStorage.removeItem("veylo.terms.pending")
       notify(
         err?.status === 429
           ? "Too many attempts. Please wait before retrying."
@@ -352,8 +364,7 @@ function Auth() {
           )}
           {!db && (
             <p role="status">
-              Setup pending. Sign-in is disabled until the new Supabase project
-              is connected.
+              Sign-in is disabled until a compatible database is configured for this environment.
             </p>
           )}
           {message && <p role="status">{message}</p>}

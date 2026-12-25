@@ -1,3 +1,4 @@
+import AccountAccess from "./AccountAccess"
 import {useState,useEffect} from "react"
 import {db} from "./client"
 import {Mfa} from "./OwnerCenter"
@@ -29,9 +30,10 @@ export default function Security({control}:any){
  }
  return <article className="studio ownerCenter"><h1>Security Center</h1>
  <section><h2>Your account</h2>
- {state&&<p>Sessions on record · {state.sessions}<br/>Last sign-in · {state.last?new Date(state.last).toLocaleString():"Unavailable"}</p>}
+ {state&&<p>Last sign-in · {state.last?new Date(state.last).toLocaleString():"Unavailable"}</p>}
  <button onClick={async()=>{if(confirm("Sign out on your other devices?")){const {error}=await db!.auth.signOut({scope:"others"});say(error?"Could not sign out other sessions.":"Requested sign-out. Existing tokens may remain valid until expiry.");void refresh()}}}>Sign out other sessions</button>
  <p>Profile contains your data export and account deletion settings.</p></section>
+ <AccountAccess/>
  {!state?<p role="status">{loading?"Checking security settings…":"The expanded security service is not enabled on this database. Existing owner verification remains in Owner Control Center."}</p>:!state.strong&&import.meta.env.VITE_WORKSPACE_MFA!=="enabled"?<p>Workspace MFA rollout pending.</p>:!state.strong?<Mfa personal reload={async()=>{const result=await refresh();return result?.strong?{...control,elevated:true}:null}}/>:<p>Authenticator verified for this session.</p>}
  {state?.admins&&control.elevated&&<section><h2>Admin management · {state.admins.length}/3</h2>
  <p>Only verified accounts qualify. Access requires MFA. Leaving both permissions unchecked revokes an existing grant.</p>

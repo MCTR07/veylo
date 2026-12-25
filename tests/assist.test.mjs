@@ -4,7 +4,7 @@ import assist from "../api/assist.js"
 test("assistant checks consent, authentication and quota before contacting provider",async t=>{
  const res={setHeader(){},status(s){this.code=s;return this},json(d){this.data=d}}
  const req={method:"POST",body:{mode:"briefing",prompt:"test"},headers:{}}
- Object.assign(process.env,{VEYLO_AI_PROVIDER:"Test",VEYLO_AI_URL:"https://example.invalid/chat",VEYLO_AI_KEY:"server-test",VEYLO_AI_MODEL:"example",VITE_SUPABASE_URL:"https://example.invalid",VITE_SUPABASE_PUBLISHABLE_KEY:"test"})
+ Object.assign(process.env,{VEYLO_AI_PROVIDER:"Test",VEYLO_AI_URL:"https://example.invalid/chat",VEYLO_AI_KEY:"server-test",VEYLO_AI_MODEL:"example",VITE_SUPABASE_URL:"https://veylotest.supabase.co",VITE_SUPABASE_PUBLISHABLE_KEY:"sb_publishable_test"})
  let allowed=false,requests=0
  t.mock.method(globalThis,"fetch",async(url,opts)=>{
  if(url.includes("/rpc/"))return Response.json(allowed)

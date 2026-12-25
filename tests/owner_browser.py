@@ -5,7 +5,7 @@ APP=os.getenv("APP","http://127.0.0.1:3178")
 widths=[320,360,390,430,768,1024,1280,1366,1440,1536,1920,2560]
 with sync_playwright() as pw:
  engine=os.getenv("ENGINE","chromium")
- browser=getattr(pw,engine).launch()
+ browser=getattr(pw,engine).launch(**({"executable_path":os.environ["CHROMIUM"]} if engine=="chromium" and os.getenv("CHROMIUM") else {}))
  page=browser.new_page(viewport={"width":1366,"height":850},has_touch=True,service_workers="block")
  page.set_default_timeout(7000)
  uid=str(uuid.uuid4());other=str(uuid.uuid4());user={"id":uid,"email":"owner@example.test"};record={}

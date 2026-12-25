@@ -307,6 +307,11 @@ export default function Planner({
     box = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     async function load() {
+      if(sessionStorage.getItem("veylo.terms.retry")===owner){
+        void db!.rpc("veylo_terms",{policy_version:"2026-12"}).then(({error})=>{
+          if(!error)sessionStorage.removeItem("veylo.terms.retry")
+        })
+      }
       try {
         const obj = await readBoard(owner);
         version.current = obj.version;

@@ -24,7 +24,7 @@ declare
  strong boolean:=veylo_internal.strong_session();
  result jsonb;
 begin
- if not veylo_internal.has_verified_session() then raise exception 'Sign in required' using errcode='42501'; end if;
+ if not veylo_internal.has_verified_session() or not veylo_internal.workspace_access(false) then raise exception 'Sign in required' using errcode='42501'; end if;
  result:=jsonb_build_object('strong',strong,'sessions',(select count(*) from auth.sessions where user_id=auth.uid() and (not_after is null or not_after>now())),
  'last', (select last_sign_in_at from auth.users where id=auth.uid()));
  if strong and veylo_internal.is_owner() then
@@ -92,7 +92,7 @@ create policy workspace_mfa on public.veylo_workspaces as restrictive for all to
 create or replace function public.veylo_delete_self(confirmation text) returns void
 language plpgsql security definer set search_path='' as $$
 begin
- if confirmation is distinct from 'DELETE' or auth.uid() is null or not veylo_internal.factor_access()
+ if confirmation is distinct from 'DELETE' or not veylo_internal.has_verified_session() or not veylo_internal.workspace_access(true) or not veylo_internal.factor_access()
  or not exists(select from auth.sessions where id=(auth.jwt()->>'session_id')::uuid and user_id=auth.uid() and created_at>now()-interval '5 minutes') then
  raise exception 'Fresh verified sign-in required' using errcode='42501';
  end if;
