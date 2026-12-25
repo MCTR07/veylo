@@ -23,6 +23,10 @@ test("owner control: singleton RBAC, live MFA, isolation, read-only maintenance,
  await db.exec("begin;"+staged+";rollback;")
  assert.equal((await db.query("select to_regclass('veylo_internal.session_blocks') t")).rows[0].t,null)
  await db.exec("begin;"+staged+";commit;")
+ const spaces=await readFile("supabase/proposals/spaces.sql","utf8")
+ await db.exec("begin;"+spaces+";rollback;")
+ assert.equal((await db.query("select to_regclass('public.veylo_spaces') t")).rows[0].t,null)
+ await db.exec("begin;"+spaces+";commit;")
  const as=async(uid,sid,aal)=>db.exec(`reset role;set test.uid='${uid}';set test.sid='${sid}';set test.aal='${aal}';set role authenticated`);
  const act=(op,target,val)=>db.query("select public.veylo_owner_action($1,$2,$3::jsonb)",[op,target,JSON.stringify(val)]);
  const state=async()=> (await db.query("select veylo_control_state() as s")).rows[0].s;
@@ -43,11 +47,19 @@ test("owner control: singleton RBAC, live MFA, isolation, read-only maintenance,
  await db.exec("set role anon");
  await assert.rejects(db.query("select owner,board,revision from public.veylo_workspaces"),/permission denied/);
  await assert.rejects(db.query("select veylo_control_state()"),/permission denied/);
+ await assert.rejects(db.query("select board from veylo_spaces"),/permission denied/);
  await as(a,sa,"aal2");assert.equal((await state()).owner,false);
  await assert.rejects(overview(),/Owner MFA required/);
  await db.exec(`reset role;insert into veylo_internal.owner_account(user_id) values ('${a}')`);
  await assert.rejects(db.query("insert into veylo_internal.owner_account(user_id) values($1)",[b]),/duplicate key/);
  await as(b,sb,"aal2");await insert();await verifyColumns();
+ const sid=(await db.query("insert into veylo_spaces(board) values ($1) returning id,label,revision",[JSON.stringify(defaults)])).rows[0]
+ assert.equal(sid.label,defaults.name)
+ const editSpace=()=>db.query("update veylo_spaces set revision=2 where id=$1 and revision=1",[sid.id])
+ assert.equal((await editSpace()).affectedRows,1)
+ assert.equal((await editSpace()).affectedRows,0)
+ await assert.rejects(db.query("update veylo_spaces set owner=$1",[a]),/permission denied/)
+ await assert.rejects(db.query("select * from veylo_spaces"),/permission denied/)
  await assert.rejects(overview(),/Owner MFA required/);
  await assert.rejects(db.query("select veylo_owner_users()"),/Owner MFA required/);
  await assert.rejects(act("maintenance","workspace",true),/Owner MFA required/);
@@ -58,6 +70,8 @@ test("owner control: singleton RBAC, live MFA, isolation, read-only maintenance,
  await assert.rejects(overview(),/Owner MFA required/);
  await as(a,sb,"aal2");await assert.rejects(overview(),/Owner MFA required/);
  await as(a,sa,"aal2");await insert();await verifyColumns();assert.equal((await state()).elevated,true);
+ assert.equal((await db.query("select board from veylo_spaces")).rows.length,0)
+ assert.equal((await editSpace()).affectedRows,0)
  assert.equal((await overview()).accounts,3);assert.equal((await overview()).workspaces,2);
  assert.equal((await db.query("select veylo_owner_users('user@',0) as u")).rows[0].u.length,1);
  assert.deepEqual((await db.query("select owner from veylo_workspaces")).rows,[{owner:a}]);
@@ -96,6 +110,7 @@ test("owner control: singleton RBAC, live MFA, isolation, read-only maintenance,
  assert.equal((await security()).admins.length,1)
  await as(b,sb,"aal1");assert.equal((await security()).accounts,undefined);
  await assert.rejects(reserve(),/Access denied/)
+ assert.equal((await db.query("select board from veylo_spaces")).rows.length,0)
  await assert.rejects(db.query("select veylo_devices()"),/Access denied/)
  await assert.rejects(db.query("select veylo_usage()"),/Access denied/)
  assert.equal((await db.query("select owner from veylo_workspaces")).rows.length,0)

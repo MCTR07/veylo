@@ -63,3 +63,7 @@ Preview includes command search, widget width and drag controls, timer recovery 
 
 - Correct Graph /me endpoints. Review imported changes and cancellations, preserve unchanged records, and retain recent import counts.
 - Support bounded calendar recurrence in a worker, print-friendly task lists, reviewed workspace restore and merge of independent draft edits.
+
+- Add dependency-aware planning for overnight and multi-day work, deadline parsing, skip controls, editable suggestions and review before applying.
+- Stage isolated personal workspaces. Add profession and sidebar controls, ticket activity, semester averages, attendance targets, habits, invoice printing and linked payment balances.
+- Select file inputs by their accessible names and test the new restore dialog separately.

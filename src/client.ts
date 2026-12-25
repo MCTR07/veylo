@@ -61,27 +61,31 @@ export const db = isReady
       },
     })
   : null;
-export async function readBoard(owner: string) {
-  const { data, error } = await db!
-    .from("veylo_workspaces")
+export async function readBoard(owner:string,space="") {
+  let query = db!
+    .from(space?"veylo_spaces":"veylo_workspaces")
     .select("board,revision")
     .eq("owner", owner)
-    .maybeSingle();
+  if(space)query=query.eq("id",space)
+  const {data,error}=await query.maybeSingle();
+  if(space&&!data)throw Error("Workspace unavailable")
   if (error) throw error;
   return { board: data?.board, version: data?.revision || 0 };
 }
 export async function writeBoard(
   owner: string,
   board: unknown,
-  revision: number,
+  revision: number, space="",
 ) {
-  const table = db!.from("veylo_workspaces");
+  if(space&&!revision)throw Error("Workspace unavailable")
+  const table = db!.from(space?"veylo_spaces":"veylo_workspaces");
   const request = revision
     ? table
         .update({ board, revision: revision + 1 })
         .eq("owner", owner)
         .eq("revision", revision)
     : table.insert({ board });
+  if(space)request.eq("id",space)
   const { data, error } = await request.select("owner,revision").single();
   if (error || data.owner !== owner || data.revision !== revision + 1)
     throw error || Error("Write conflict");

@@ -38,3 +38,10 @@
  .shell:has(.exportSheet),.shell:has(.exportSheet) main,.studio:has(.exportSheet),.studio .exportSheet{display:block!important;position:static!important;margin:0!important;padding:0!important;width:100%!important;height:auto!important;overflow:visible!important;background:white!important;color:black!important;--ink:#111}
  .exportSheet p{break-inside:avoid;border-bottom:1px solid #ccc;padding:8px 0}
 }
+.studio .invoice{margin:auto;max-width:min(92vw,540px);padding:32px;overflow-wrap:anywhere}
+@media print{
+ body:has(.invoice) *{visibility:hidden}
+ body:has(.invoice) .invoice,body:has(.invoice) .invoice *{visibility:visible}
+ .invoice .actions,.invoice::backdrop{display:none}
+ .invoice{position:absolute;top:0;color:black;background:white;--ink:black;border:none}
+}

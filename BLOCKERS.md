@@ -37,3 +37,7 @@ Run the final commit on all three engines and actual representative Android, iOS
 Preserve main. Only promote after all required rows are verified or exceptions explicitly accepted, rollback is rehearsed, no unresolved high-impact defects remain, and migration and promotion are separately approved. After approval, verify authentication, MFA, workspace writes and reads, ordering, notices and sign-out, then monitor error rate, failed saves, denied access and provider latency without logging personal content.
 
 For file exchange, run tests/exchange.test.mjs, tests/restore.test.mjs and tests/providers.test.mjs. Confirm that restore fits the 2 MB database constraint on staging. Do not import an untrusted backup. The credential-free import adapters still need real consent and additional calendars tested.
+
+## Private workspaces · P0 · 4.7, 4.8.3
+
+In isolation only, after the three security proposals apply spaces.sql transactionally. This additive owner-only table leaves all primary boards unchanged. It reuses the revision guard, session and MFA checks. Additional boards are separate cloud records. They are not shared team spaces. Export each workspace separately. Extend the operational backup and recovery drill to include additional workspaces before live rollout. Keep tasks and their date order together until migration, conflict reconciliation and performance are verified. Separate membership, attachment, integration and notification storage needs its own review before supporting shared access.

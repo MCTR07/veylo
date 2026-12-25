@@ -17,7 +17,7 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |4.6.1|Intelligence.tsx | suggest.test.mjs, owner_browser.py | Web|
 |4.6.2|suggest.ts | suggest.test.mjs | Web|
 |4.6.3|Assistant.tsx, ../api/assist.js | assist.test.mjs, owner.test.mjs | AI|
-|4.7|Modules.tsx, Personal.tsx, workspace.ts | workspace.test.mjs, modules.test.mjs | Web|
+|4.7|Modules.tsx, ModuleDetails.tsx, Spaces.tsx, Personal.tsx, workspace.ts | workspace.test.mjs, modules.test.mjs | Web|
 |4.8|Security.tsx, OwnerCenter.tsx | owner.test.mjs | DB|
 |4.8.2|AccountAccess.tsx, Security.tsx, StepUp.tsx | owner.test.mjs | DB|
 |4.8.3|../supabase, client.ts | owner.test.mjs, access.test.mjs, guard.test.mjs | DB|
@@ -40,13 +40,13 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 
 |Scope|Pending|Partial|Configuration|Blocked|Total|
 |---|---:|---:|---:|---:|---:|
-|4.5|31|25|37|0|93|
-|4.6|39|11|12|0|62|
-|4.7|101|32|0|0|133|
-|4.8|93|21|5|0|119|
-|4.9|131|30|1|0|162|
+|4.5|28|28|37|0|93|
+|4.6|4|46|12|0|62|
+|4.7|10|123|0|0|133|
+|4.8|72|42|5|0|119|
+|4.9|132|29|1|0|162|
 |Common|283|117|0|21|421|
-|All|678|236|55|21|990|
+|All|529|385|55|21|990|
 
 |ID|Section|State|Acceptance requirement|
 |---|---|---|---|
@@ -319,68 +319,68 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0374|4.5.4|PARTIAL|Build a reusable synchronization architecture.|
 |L0378|4.5.4|PARTIAL|External record mapping.|
 |L0379|4.5.4|PENDING|Provider-specific identifiers.|
-|L0380|4.5.4|PARTIAL|Incremental synchronization.|
+|L0380|4.5.4|PENDING|Incremental synchronization.|
 |L0381|4.5.4|PARTIAL|Duplicate prevention.|
 |L0382|4.5.4|PARTIAL|Conflict resolution.|
 |L0383|4.5.4|PARTIAL|Retry handling.|
-|L0384|4.5.4|PENDING|Rate-limit handling.|
+|L0384|4.5.4|PARTIAL|Rate-limit handling.|
 |L0385|4.5.4|PENDING|Secure token management.|
 |L0386|4.5.4|PARTIAL|Synchronization history.|
 |L0387|4.5.4|PENDING|Connection health.|
 |L0388|4.5.4|PENDING|Background synchronization where supported.|
-|L0389|4.5.4|PENDING|Manual synchronization fallback.|
+|L0389|4.5.4|PARTIAL|Manual synchronization fallback.|
 |L0390|4.5.4|PENDING|User-controlled sync frequency.|
-|L0391|4.5.4|PENDING|Safe disconnection.|
+|L0391|4.5.4|PARTIAL|Safe disconnection.|
 |L0392|4.5.4|PENDING|Data deletion preferences upon disconnection.|
-|L0394|4.5.4|PENDING|Use least-privilege OAuth scopes.|
+|L0394|4.5.4|PARTIAL|Use least-privilege OAuth scopes.|
 |L0396|4.5.4|PENDING|Keep confidential tokens and secrets server-side.|
 |L0402|4.6|PARTIAL|Build an optional AI-powered productivity assistant called Veylo Intelligence.|
 |L0405|4.6|PENDING|AI must never be required to use the application.|
 |L0411|4.6.1|PARTIAL|Support natural language requests such as:|
 |L0413|4.6.1|PARTIAL|Add a task tomorrow at 10 AM.|
-|L0414|4.6.1|PENDING|Schedule my assignment before Friday.|
-|L0415|4.6.1|PENDING|Show unfinished tasks.|
-|L0416|4.6.1|PENDING|Plan my week.|
-|L0417|4.6.1|PENDING|Find free time between meetings.|
+|L0414|4.6.1|PARTIAL|Schedule my assignment before Friday.|
+|L0415|4.6.1|PARTIAL|Show unfinished tasks.|
+|L0416|4.6.1|PARTIAL|Plan my week.|
+|L0417|4.6.1|PARTIAL|Find free time between meetings.|
 |L0418|4.6.1|PENDING|Break this project into smaller tasks.|
-|L0419|4.6.1|PENDING|Summarize today's workload.|
-|L0420|4.6.1|PENDING|Reschedule my pending work.|
-|L0421|4.6.1|PENDING|Prepare my evening review.|
-|L0422|4.6.1|PENDING|Find overdue critical tickets.|
+|L0419|4.6.1|PARTIAL|Summarize today's workload.|
+|L0420|4.6.1|PARTIAL|Reschedule my pending work.|
+|L0421|4.6.1|PARTIAL|Prepare my evening review.|
+|L0422|4.6.1|PARTIAL|Find overdue critical tickets.|
 |L0426|4.6.1|PARTIAL|Natural language task creation.|
-|L0427|4.6.1|PENDING|Task breakdown.|
+|L0427|4.6.1|PARTIAL|Task breakdown.|
 |L0428|4.6.1|PENDING|Suggested priorities.|
-|L0429|4.6.1|PENDING|Suggested categories.|
-|L0430|4.6.1|PENDING|Deadline extraction.|
-|L0431|4.6.1|PENDING|Smart scheduling.|
-|L0432|4.6.1|PENDING|Meeting summaries from authorized content.|
-|L0433|4.6.1|PENDING|Daily planning.|
+|L0429|4.6.1|PARTIAL|Suggested categories.|
+|L0430|4.6.1|PARTIAL|Deadline extraction.|
+|L0431|4.6.1|PARTIAL|Smart scheduling.|
+|L0432|4.6.1|PARTIAL|Meeting summaries from authorized content.|
+|L0433|4.6.1|PARTIAL|Daily planning.|
 |L0434|4.6.1|PARTIAL|Weekly planning.|
-|L0435|4.6.1|PENDING|Monthly planning.|
-|L0436|4.6.1|PENDING|Productivity insights.|
-|L0437|4.6.1|PENDING|Workload balancing.|
-|L0438|4.6.1|PENDING|Deadline risk detection.|
-|L0439|4.6.1|PENDING|Smart carry-forward.|
-|L0440|4.6.1|PENDING|Focus session recommendations.|
+|L0435|4.6.1|PARTIAL|Monthly planning.|
+|L0436|4.6.1|PARTIAL|Productivity insights.|
+|L0437|4.6.1|PARTIAL|Workload balancing.|
+|L0438|4.6.1|PARTIAL|Deadline risk detection.|
+|L0439|4.6.1|PARTIAL|Smart carry-forward.|
+|L0440|4.6.1|PARTIAL|Focus session recommendations.|
 |L0442|4.6.1|PENDING|Use deterministic local logic for simple functionality where possible, reducing unnecessary AI API calls.|
 |L0451|4.6.2|PARTIAL|Working hours.|
 |L0452|4.6.2|PARTIAL|Working days.|
-|L0453|4.6.2|PENDING|Existing meetings.|
-|L0454|4.6.2|PENDING|Task priorities.|
-|L0455|4.6.2|PENDING|Deadlines.|
-|L0456|4.6.2|PENDING|Estimated duration.|
-|L0457|4.6.2|PENDING|Breaks.|
-|L0458|4.6.2|PENDING|Personal preferences.|
+|L0453|4.6.2|PARTIAL|Existing meetings.|
+|L0454|4.6.2|PARTIAL|Task priorities.|
+|L0455|4.6.2|PARTIAL|Deadlines.|
+|L0456|4.6.2|PARTIAL|Estimated duration.|
+|L0457|4.6.2|PARTIAL|Breaks.|
+|L0458|4.6.2|PARTIAL|Personal preferences.|
 |L0459|4.6.2|PARTIAL|Time zones.|
-|L0460|4.6.2|PENDING|Dependencies.|
-|L0461|4.6.2|PENDING|Available time.|
-|L0463|4.6.2|PENDING|Provide a preview of proposed schedule changes.|
-|L0467|4.6.2|PENDING|Accept suggestions.|
-|L0468|4.6.2|PENDING|Reject suggestions.|
-|L0469|4.6.2|PENDING|Edit suggestions.|
-|L0470|4.6.2|PENDING|Undo changes.|
-|L0471|4.6.2|PENDING|Lock selected tasks against rescheduling.|
-|L0473|4.6.2|PENDING|Never silently rearrange important user commitments.|
+|L0460|4.6.2|PARTIAL|Dependencies.|
+|L0461|4.6.2|PARTIAL|Available time.|
+|L0463|4.6.2|PARTIAL|Provide a preview of proposed schedule changes.|
+|L0467|4.6.2|PARTIAL|Accept suggestions.|
+|L0468|4.6.2|PARTIAL|Reject suggestions.|
+|L0469|4.6.2|PARTIAL|Edit suggestions.|
+|L0470|4.6.2|PARTIAL|Undo changes.|
+|L0471|4.6.2|PARTIAL|Lock selected tasks against rescheduling.|
+|L0473|4.6.2|PARTIAL|Never silently rearrange important user commitments.|
 |L0481|4.6.3|CONFIG|Provider-independent AI architecture.|
 |L0482|4.6.3|CONFIG|Secure server-side API requests.|
 |L0483|4.6.3|CONFIG|Explicit user opt-in.|
@@ -399,147 +399,147 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0508|4.7|PARTIAL|Expand the existing profession-based customization.|
 |L0512|4.7|PARTIAL|Select multiple professions.|
 |L0513|4.7|PARTIAL|Change their primary profession.|
-|L0514|4.7|PENDING|Add a custom profession.|
+|L0514|4.7|PARTIAL|Add a custom profession.|
 |L0515|4.7|PARTIAL|Enable individual modules.|
 |L0516|4.7|PARTIAL|Disable individual modules.|
-|L0517|4.7|PENDING|Rename workspace sections.|
-|L0518|4.7|PENDING|Rearrange sidebar sections.|
+|L0517|4.7|PARTIAL|Rename workspace sections.|
+|L0518|4.7|PARTIAL|Rearrange sidebar sections.|
 |L0519|4.7|PARTIAL|Create personal workspaces.|
-|L0520|4.7|PENDING|Switch between workspaces.|
-|L0521|4.7|PENDING|Save workspace configurations.|
-|L0522|4.7|PENDING|Restore default configurations.|
-|L0523|4.7|PENDING|Customize suggested categories.|
-|L0525|4.7|PENDING|Changing a profession must never delete existing data.|
+|L0520|4.7|PARTIAL|Switch between workspaces.|
+|L0521|4.7|PARTIAL|Save workspace configurations.|
+|L0522|4.7|PARTIAL|Restore default configurations.|
+|L0523|4.7|PARTIAL|Customize suggested categories.|
+|L0525|4.7|PARTIAL|Changing a profession must never delete existing data.|
 |L0533|4.7.1|PARTIAL|Dedicated Tickets section.|
-|L0534|4.7.1|PENDING|Incident management.|
-|L0535|4.7.1|PENDING|Service requests.|
-|L0536|4.7.1|PENDING|Access requests.|
-|L0537|4.7.1|PENDING|Bugs.|
-|L0538|4.7.1|PENDING|Change requests.|
-|L0539|4.7.1|PENDING|Sprint planning.|
+|L0534|4.7.1|PARTIAL|Incident management.|
+|L0535|4.7.1|PARTIAL|Service requests.|
+|L0536|4.7.1|PARTIAL|Access requests.|
+|L0537|4.7.1|PARTIAL|Bugs.|
+|L0538|4.7.1|PARTIAL|Change requests.|
+|L0539|4.7.1|PARTIAL|Sprint planning.|
 |L0540|4.7.1|PARTIAL|Backlog.|
-|L0541|4.7.1|PENDING|Release tracking.|
-|L0542|4.7.1|PENDING|Daily stand-up notes.|
-|L0543|4.7.1|PENDING|Meeting notes.|
+|L0541|4.7.1|PARTIAL|Release tracking.|
+|L0542|4.7.1|PARTIAL|Daily stand-up notes.|
+|L0543|4.7.1|PARTIAL|Meeting notes.|
 |L0544|4.7.1|PARTIAL|Timesheets.|
 |L0545|4.7.1|PARTIAL|Knowledge base.|
-|L0549|4.7.1|PENDING|Editable ticket ID and title.|
-|L0550|4.7.1|PENDING|Automatic ticket numbering.|
-|L0551|4.7.1|PENDING|Editable categories.|
-|L0552|4.7.1|PENDING|Subcategories.|
-|L0553|4.7.1|PENDING|Custom labels.|
+|L0549|4.7.1|PARTIAL|Editable ticket ID and title.|
+|L0550|4.7.1|PARTIAL|Automatic ticket numbering.|
+|L0551|4.7.1|PARTIAL|Editable categories.|
+|L0552|4.7.1|PARTIAL|Subcategories.|
+|L0553|4.7.1|PARTIAL|Custom labels.|
 |L0554|4.7.1|PARTIAL|Priority.|
-|L0555|4.7.1|PENDING|Severity.|
-|L0556|4.7.1|PENDING|Status.|
-|L0557|4.7.1|PENDING|Assignee.|
-|L0558|4.7.1|PENDING|Reporter.|
+|L0555|4.7.1|PARTIAL|Severity.|
+|L0556|4.7.1|PARTIAL|Status.|
+|L0557|4.7.1|PARTIAL|Assignee.|
+|L0558|4.7.1|PARTIAL|Reporter.|
 |L0559|4.7.1|PENDING|Description.|
 |L0560|4.7.1|PENDING|Attachments with secure storage.|
-|L0561|4.7.1|PENDING|Comments.|
-|L0562|4.7.1|PENDING|Internal notes.|
-|L0563|4.7.1|PENDING|Dependencies.|
-|L0564|4.7.1|PENDING|Linked tasks.|
+|L0561|4.7.1|PARTIAL|Comments.|
+|L0562|4.7.1|PARTIAL|Internal notes.|
+|L0563|4.7.1|PARTIAL|Dependencies.|
+|L0564|4.7.1|PARTIAL|Linked tasks.|
 |L0565|4.7.1|PARTIAL|Ticket history.|
 |L0566|4.7.1|PARTIAL|Ticket aging.|
 |L0567|4.7.1|PARTIAL|SLA countdown.|
-|L0568|4.7.1|PENDING|Escalation indicators.|
-|L0569|4.7.1|PENDING|Resolution notes.|
-|L0570|4.7.1|PENDING|Reopen ticket.|
-|L0571|4.7.1|PENDING|Archive and restore.|
-|L0572|4.7.1|PARTIAL|Saved filters.|
-|L0573|4.7.1|PENDING|List view.|
-|L0574|4.7.1|PENDING|Kanban view.|
+|L0568|4.7.1|PARTIAL|Escalation indicators.|
+|L0569|4.7.1|PARTIAL|Resolution notes.|
+|L0570|4.7.1|PARTIAL|Reopen ticket.|
+|L0571|4.7.1|PARTIAL|Archive and restore.|
+|L0572|4.7.1|PENDING|Saved filters.|
+|L0573|4.7.1|PARTIAL|List view.|
+|L0574|4.7.1|PARTIAL|Kanban view.|
 |L0575|4.7.1|PENDING|Calendar view.|
-|L0577|4.7.1|PENDING|Allow configurable SLA rules.|
+|L0577|4.7.1|PARTIAL|Allow configurable SLA rules.|
 |L0579|4.7.1|PENDING|Do not fabricate external ticket synchronization.|
-|L0587|4.7.2|PENDING|Subject management.|
-|L0588|4.7.2|PENDING|Semester planner.|
-|L0589|4.7.2|PENDING|Class timetable.|
+|L0587|4.7.2|PARTIAL|Subject management.|
+|L0588|4.7.2|PARTIAL|Semester planner.|
+|L0589|4.7.2|PARTIAL|Class timetable.|
 |L0590|4.7.2|PARTIAL|Attendance tracker.|
-|L0591|4.7.2|PENDING|Assignment tracker.|
-|L0592|4.7.2|PENDING|Examination countdown.|
-|L0593|4.7.2|PENDING|Lab records.|
-|L0594|4.7.2|PENDING|Coding practice tracker.|
-|L0595|4.7.2|PENDING|DSA progress.|
-|L0596|4.7.2|PENDING|Project milestones.|
-|L0597|4.7.2|PENDING|Internship applications.|
-|L0598|4.7.2|PENDING|Placement preparation.|
-|L0599|4.7.2|PENDING|Certification tracker.|
-|L0600|4.7.2|PENDING|Study sessions.|
-|L0601|4.7.2|PENDING|Revision planner.|
-|L0602|4.7.2|PENDING|GPA and CGPA calculator with configurable rules.|
-|L0603|4.7.2|PENDING|Research paper tracker.|
+|L0591|4.7.2|PARTIAL|Assignment tracker.|
+|L0592|4.7.2|PARTIAL|Examination countdown.|
+|L0593|4.7.2|PARTIAL|Lab records.|
+|L0594|4.7.2|PARTIAL|Coding practice tracker.|
+|L0595|4.7.2|PARTIAL|DSA progress.|
+|L0596|4.7.2|PARTIAL|Project milestones.|
+|L0597|4.7.2|PARTIAL|Internship applications.|
+|L0598|4.7.2|PARTIAL|Placement preparation.|
+|L0599|4.7.2|PARTIAL|Certification tracker.|
+|L0600|4.7.2|PARTIAL|Study sessions.|
+|L0601|4.7.2|PARTIAL|Revision planner.|
+|L0602|4.7.2|PARTIAL|GPA and CGPA calculator with configurable rules.|
+|L0603|4.7.2|PARTIAL|Research paper tracker.|
 |L0611|4.7.3|PARTIAL|Subjects.|
 |L0612|4.7.3|PARTIAL|Timetable.|
 |L0613|4.7.3|PARTIAL|Attendance.|
 |L0614|4.7.3|PARTIAL|Assignments.|
-|L0615|4.7.3|PENDING|Practical examinations.|
-|L0616|4.7.3|PENDING|Internal assessments.|
-|L0617|4.7.3|PENDING|Semester examinations.|
+|L0615|4.7.3|PARTIAL|Practical examinations.|
+|L0616|4.7.3|PARTIAL|Internal assessments.|
+|L0617|4.7.3|PARTIAL|Semester examinations.|
 |L0618|4.7.3|PARTIAL|Notes.|
-|L0619|4.7.3|PENDING|Revision timetable.|
+|L0619|4.7.3|PARTIAL|Revision timetable.|
 |L0620|4.7.3|PARTIAL|Study goals.|
-|L0621|4.7.3|PENDING|Academic calendar.|
-|L0622|4.7.3|PENDING|Grade tracker.|
-|L0623|4.7.3|PENDING|Research projects.|
-|L0631|4.7.4|PENDING|Client management.|
-|L0632|4.7.4|PENDING|Project tracking.|
+|L0621|4.7.3|PARTIAL|Academic calendar.|
+|L0622|4.7.3|PARTIAL|Grade tracker.|
+|L0623|4.7.3|PARTIAL|Research projects.|
+|L0631|4.7.4|PARTIAL|Client management.|
+|L0632|4.7.4|PARTIAL|Project tracking.|
 |L0633|4.7.4|PARTIAL|Proposals.|
 |L0634|4.7.4|PARTIAL|Deliverables.|
-|L0635|4.7.4|PENDING|Revision requests.|
-|L0636|4.7.4|PENDING|Invoice generation.|
-|L0637|4.7.4|PENDING|Payment tracking.|
+|L0635|4.7.4|PARTIAL|Revision requests.|
+|L0636|4.7.4|PARTIAL|Invoice generation.|
+|L0637|4.7.4|PARTIAL|Payment tracking.|
 |L0638|4.7.4|PARTIAL|Billable hours.|
-|L0639|4.7.4|PENDING|Project budgets.|
-|L0640|4.7.4|PENDING|Contract reminders.|
-|L0641|4.7.4|PENDING|Client deadlines.|
-|L0642|4.7.4|PENDING|Portfolio management.|
-|L0650|4.7.5|PENDING|Meeting management.|
+|L0639|4.7.4|PARTIAL|Project budgets.|
+|L0640|4.7.4|PARTIAL|Contract reminders.|
+|L0641|4.7.4|PARTIAL|Client deadlines.|
+|L0642|4.7.4|PARTIAL|Portfolio management.|
+|L0650|4.7.5|PARTIAL|Meeting management.|
 |L0651|4.7.5|PARTIAL|Reports.|
 |L0652|4.7.5|PARTIAL|Follow-ups.|
-|L0653|4.7.5|PENDING|Work approvals.|
-|L0654|4.7.5|PENDING|Project deadlines.|
-|L0655|4.7.5|PENDING|Personal objectives.|
+|L0653|4.7.5|PARTIAL|Work approvals.|
+|L0654|4.7.5|PARTIAL|Project deadlines.|
+|L0655|4.7.5|PARTIAL|Personal objectives.|
 |L0656|4.7.5|PARTIAL|Timesheets.|
-|L0657|4.7.5|PENDING|Performance goals.|
-|L0658|4.7.5|PENDING|Document tracking.|
+|L0657|4.7.5|PARTIAL|Performance goals.|
+|L0658|4.7.5|PARTIAL|Document tracking.|
 |L0666|4.7.6|PARTIAL|Projects.|
-|L0667|4.7.6|PENDING|Objectives and key results.|
-|L0668|4.7.6|PENDING|Business goals.|
-|L0669|4.7.6|PENDING|Client tracking.|
-|L0670|4.7.6|PENDING|Expense tracking.|
-|L0671|4.7.6|PENDING|Revenue records.|
-|L0672|4.7.6|PENDING|Invoice tracking.|
-|L0673|4.7.6|PENDING|Team planning.|
+|L0667|4.7.6|PARTIAL|Objectives and key results.|
+|L0668|4.7.6|PARTIAL|Business goals.|
+|L0669|4.7.6|PARTIAL|Client tracking.|
+|L0670|4.7.6|PARTIAL|Expense tracking.|
+|L0671|4.7.6|PARTIAL|Revenue records.|
+|L0672|4.7.6|PARTIAL|Invoice tracking.|
+|L0673|4.7.6|PARTIAL|Team planning.|
 |L0674|4.7.6|PARTIAL|Business calendar.|
 |L0676|4.7.6|PENDING|Keep financial data private.|
 |L0678|4.7.6|PENDING|Only display genuine user-entered data.|
 |L0679|4.7.6|PENDING|Do not present financial recommendations as professional financial advice.|
-|L0688|4.7.7|PENDING|Habit tracking.|
-|L0689|4.7.7|PENDING|Personal goals.|
-|L0690|4.7.7|PENDING|Daily routines.|
-|L0691|4.7.7|PENDING|Shopping lists.|
-|L0692|4.7.7|PENDING|Reading tracker.|
-|L0693|4.7.7|PENDING|Travel planner.|
+|L0688|4.7.7|PARTIAL|Habit tracking.|
+|L0689|4.7.7|PARTIAL|Personal goals.|
+|L0690|4.7.7|PARTIAL|Daily routines.|
+|L0691|4.7.7|PARTIAL|Shopping lists.|
+|L0692|4.7.7|PARTIAL|Reading tracker.|
+|L0693|4.7.7|PARTIAL|Travel planner.|
 |L0694|4.7.7|PARTIAL|Important dates.|
-|L0695|4.7.7|PENDING|Personal reminders.|
+|L0695|4.7.7|PARTIAL|Personal reminders.|
 |L0696|4.7.7|PARTIAL|Journal.|
-|L0697|4.7.7|PENDING|Gratitude notes.|
-|L0698|4.7.7|PENDING|Personal projects.|
-|L0699|4.7.7|PENDING|Digital notes.|
+|L0697|4.7.7|PARTIAL|Gratitude notes.|
+|L0698|4.7.7|PARTIAL|Personal projects.|
+|L0699|4.7.7|PARTIAL|Digital notes.|
 |L0701|4.7.7|PENDING|All profession-specific modules should be optional.|
 |L0703|4.7.7|PENDING|Do not overcrowd the default interface.|
 |L0709|4.8|PARTIAL|Strengthen existing V4.4 security.|
 |L0717|4.8.1|PARTIAL|Exactly one Super Admin.|
-|L0718|4.8.1|PENDING|Up to three additional restricted Admins.|
-|L0719|4.8.1|PENDING|Regular users.|
+|L0718|4.8.1|PARTIAL|Up to three additional restricted Admins.|
+|L0719|4.8.1|PARTIAL|Regular users.|
 |L0721|4.8.1|PARTIAL|Preserve the existing verified Super Admin account.|
-|L0725|4.8.1|PENDING|Only the Super Admin can — Grant admin access.|
-|L0726|4.8.1|PENDING|Only the Super Admin can — Revoke admin access.|
-|L0727|4.8.1|PENDING|Only the Super Admin can — Change admin permissions.|
-|L0728|4.8.1|PENDING|Only the Super Admin can — Manage maintenance mode.|
+|L0725|4.8.1|PARTIAL|Only the Super Admin can — Grant admin access.|
+|L0726|4.8.1|PARTIAL|Only the Super Admin can — Revoke admin access.|
+|L0727|4.8.1|PARTIAL|Only the Super Admin can — Change admin permissions.|
+|L0728|4.8.1|PARTIAL|Only the Super Admin can — Manage maintenance mode.|
 |L0729|4.8.1|PENDING|Only the Super Admin can — Manage global security settings.|
-|L0730|4.8.1|PENDING|Only the Super Admin can — Configure platform-wide AI limits.|
+|L0730|4.8.1|PARTIAL|Only the Super Admin can — Configure platform-wide AI limits.|
 |L0731|4.8.1|PENDING|Only the Super Admin can — Manage critical integrations.|
 |L0732|4.8.1|PENDING|Only the Super Admin can — Access sensitive administrative configuration.|
 |L0734|4.8.1|PENDING|Additional Admins may receive configurable access to:|
@@ -580,23 +580,23 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0789|4.8.2|PARTIAL|Personal data export.|
 |L0791|4.8.2|PENDING|Mandatory MFA for all administrative roles.|
 |L0793|4.8.2|CONFIG|Never store raw biometric information.|
-|L0801|4.8.3|PENDING|Role-based access control.|
+|L0801|4.8.3|PARTIAL|Role-based access control.|
 |L0802|4.8.3|PARTIAL|Row-level security.|
 |L0803|4.8.3|PARTIAL|Column-level security.|
 |L0804|4.8.3|PARTIAL|User-level data ownership.|
-|L0805|4.8.3|PENDING|Workspace membership permissions.|
+|L0805|4.8.3|PARTIAL|Workspace membership permissions.|
 |L0806|4.8.3|PENDING|Field-level access where required.|
 |L0807|4.8.3|PENDING|Private storage policies.|
 |L0808|4.8.3|PENDING|Secure file uploads.|
-|L0809|4.8.3|PENDING|Database constraints.|
-|L0810|4.8.3|PENDING|Foreign keys.|
-|L0811|4.8.3|PENDING|Audit logs.|
-|L0812|4.8.3|PENDING|Input validation.|
-|L0813|4.8.3|PENDING|Concurrent update protection.|
+|L0809|4.8.3|PARTIAL|Database constraints.|
+|L0810|4.8.3|PARTIAL|Foreign keys.|
+|L0811|4.8.3|PARTIAL|Audit logs.|
+|L0812|4.8.3|PARTIAL|Input validation.|
+|L0813|4.8.3|PARTIAL|Concurrent update protection.|
 |L0815|4.8.3|PENDING|The current application stores much of its data inside a JSON workspace document.|
-|L0818|4.8.3|PENDING|Evaluate a gradual migration toward normalized PostgreSQL tables for sensitive and independently managed resources.|
+|L0818|4.8.3|PARTIAL|Evaluate a gradual migration toward normalized PostgreSQL tables for sensitive and independently managed resources.|
 |L0824|4.8.3|PENDING|Consider separate tables for — Profiles.|
-|L0825|4.8.3|PENDING|Consider separate tables for — Workspaces.|
+|L0825|4.8.3|PARTIAL|Consider separate tables for — Workspaces.|
 |L0826|4.8.3|PENDING|Consider separate tables for — Memberships.|
 |L0827|4.8.3|PENDING|Consider separate tables for — Tasks.|
 |L0828|4.8.3|PENDING|Consider separate tables for — Tickets.|
@@ -608,12 +608,12 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0834|4.8.3|PENDING|Consider separate tables for — Integration connections.|
 |L0835|4.8.3|PENDING|Consider separate tables for — Notifications.|
 |L0836|4.8.3|PENDING|Consider separate tables for — Attachments.|
-|L0837|4.8.3|PENDING|Consider separate tables for — Administrative permissions.|
-|L0838|4.8.3|PENDING|Consider separate tables for — Audit logs.|
+|L0837|4.8.3|PARTIAL|Consider separate tables for — Administrative permissions.|
+|L0838|4.8.3|PARTIAL|Consider separate tables for — Audit logs.|
 |L0840|4.8.3|PENDING|Do not migrate blindly.|
-|L0842|4.8.3|PENDING|Preserve compatibility with existing records.|
-|L0844|4.8.3|PENDING|Use transactional, reversible migrations.|
-|L0845|4.8.3|PENDING|Test record counts, ownership and data integrity.|
+|L0842|4.8.3|PARTIAL|Preserve compatibility with existing records.|
+|L0844|4.8.3|PARTIAL|Use transactional, reversible migrations.|
+|L0845|4.8.3|PARTIAL|Test record counts, ownership and data integrity.|
 |L0846|4.8.3|PENDING|Keep a recovery path before changing live storage.|
 |L0854|4.8.4|PENDING|XSS prevention.|
 |L0855|4.8.4|PENDING|SQL injection prevention.|
@@ -770,7 +770,7 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L1094|4.9.5|PENDING|Calendar import and export.|
 |L1102|4.9.6|PARTIAL|Daily completion rate.|
 |L1103|4.9.6|PARTIAL|Weekly completion rate.|
-|L1104|4.9.6|PARTIAL|Monthly completion rate.|
+|L1104|4.9.6|PENDING|Monthly completion rate.|
 |L1105|4.9.6|PENDING|Productivity trends.|
 |L1106|4.9.6|PENDING|Time spent per category.|
 |L1107|4.9.6|PENDING|Focus session history.|

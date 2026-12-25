@@ -63,7 +63,7 @@ export function restore(raw: string, current: Doc) {
     p.modules,
     p.widgets,
     b.seen,
-    p.sidebar,
+    p.sidebar, p.customProfessions,
   ]) {
     if (list !== undefined)
       check(Array.isArray(list) && list.every((x: any) => text(x)));
@@ -152,7 +152,7 @@ export function restore(raw: string, current: Doc) {
         Array.isArray(layout.widgets) &&
         layout.widgets.every((v: any) => text(v)),
     );
-  for (const data of [b.journal, b.reviews, b.titles])
+  for (const data of [b.journal, b.reviews, p.labels, b.titles])
     if (data)
       check(object(data) && Object.values(data).every((x) => text(x, 100000)));
   check(new TextEncoder().encode(JSON.stringify(b)).length <= 1_750_000);

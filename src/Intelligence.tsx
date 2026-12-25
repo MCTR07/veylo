@@ -1,34 +1,279 @@
-import Assistant from "./Assistant"
-import {useState} from "react"
-import {capture,suggest} from "./suggest"
-import {validDay} from "./exchange"
-import "./studio.css"
-export default function Intelligence({b,today,edit,update,plan,control}:any){
- const [day,setDay]=useState(today),[raw,write]=useState(""),[error,say]=useState(""),[rest,pause]=useState(5)
- const {slots,minutes,capacity,work}=suggest(b.items,b.profile,day,new Date(),rest)
- const pending=b.items.filter((r:any)=>!r.archived&&r.status!==3)
- const late=pending.filter((r:any)=>r.date&&r.date<today)
- return <article className="studio"><h1>Veylo Intelligence</h1>
- <Assistant owner={control.elevated}/>
- <section><h2>Quick capture</h2><form onSubmit={e=>{
- e.preventDefault()
- try{const draft=capture(raw,today)
- if(!draft.title||!validDay(draft.date))throw Error()
- say("");edit({...draft,type:"Task",group:"auto",owner:"Me",status:0})
- }catch{say("Include a title, a valid date and a time like 10 AM.")}}}>
- <label>Describe a task<input required maxLength={500} value={raw} onChange={e=>write(e.target.value)} placeholder="Review proposal tomorrow at 10 AM for 45 minutes"/></label>
- <button type="submit">Review task</button>{error&&<span role="alert">{error}</span>}</form></section>
- <section><h2>Find time for your tasks</h2>
- <div className="actions"><label>Planning date<input type="date" value={day} onChange={e=>{if(e.target.value)setDay(e.target.value)}}/></label>
- <label>Break between tasks<select value={rest} onChange={e=>pause(+e.target.value)}>{[0,5,10,15,30].map(n=><option key={n} value={n}>{n} min</option>)}</select></label></div>
- <p>{minutes} min planned · {capacity} min working time. {minutes>capacity?"Work exceeds your budget.":""}</p>
- <p>Uses daytime hours from Profile and a 30-minute estimate when missing. Scheduled items stay fixed. Only tasks already in Veylo are considered.</p>
- {!work&&<p>Outside your working days.</p>}
- {slots.map(r=><div key={r.id} className="actions"><strong>{r.time||"No slot"}</strong><span>{r.title}</span>
- <button onClick={()=>edit(r)}>Review</button><button onClick={()=>update((n:any)=>n.items.find((x:any)=>x.id===r.id).locked=true)}>Lock</button></div>)}
- {!slots.length&&<p>No unscheduled tasks to place.</p>}
- {pending.filter((r:any)=>r.locked&&r.date===day).map((r:any)=><button key={r.id} onClick={()=>update((n:any)=>n.items.find((x:any)=>x.id===r.id).locked=false)}>Unlock {r.title}</button>)}
- <div className="actions"><button disabled={!slots.some(r=>r.time)} onClick={()=>update((n:any)=>{for(const r of slots)if(r.time)n.items.find((x:any)=>x.id===r.id).time=r.time})}>Apply suggested times</button><button onClick={()=>plan(day)}>Open planner</button></div></section>
- <section><h2>Carry forward</h2><p>{late.length} unfinished from earlier days. Choose individually to review a new date.</p>
- {late.map((r:any)=><button key={r.id} disabled={r.locked} onClick={()=>edit({...r,date:day,time:""})}>{r.date} · {r.title}</button>)}</section></article>
+import Assistant from "./Assistant";
+import { useState, useMemo } from "react";
+import { capture, suggest, horizon } from "./suggest";
+import { validDay } from "./exchange";
+import "./studio.css";
+
+export default function Intelligence({
+  b,
+  today,
+  edit,
+  update,
+  plan,
+  control,
+}: any) {
+  const [day, setDay] = useState(today),
+    [raw, write] = useState(""),
+    [error, say] = useState(""),
+    [rest, pause] = useState(5);
+  const [period, range] = useState(1),
+    [carry, include] = useState(false),
+    [query, show] = useState("");
+  const [skip, reject] = useState<number[]>([]);
+  const { minutes, capacity, work, focus } = suggest(
+    b.items,
+    b.profile,
+    day,
+    new Date(),
+    rest,
+  );
+  const pending = b.items.filter((r: any) => !r.archived && r.status !== 3);
+  const late = pending.filter((r: any) => r.date && r.date < today);
+  const slots = useMemo(
+    () =>
+      horizon(
+        b.items.map((r: any) =>
+          skip.includes(r.id) ? { ...r, locked: true } : r,
+        ),
+        b.profile,
+        day,
+        period,
+        new Date(),
+        rest,
+        carry,
+      ),
+    [b, day, period, rest, carry, skip],
+  );
+  const proposed = slots.filter((s) => s.time);
+  function ask() {
+    const request = raw.trim().toLowerCase();
+    say("");
+    show("");
+    if (/^(show |find )?.*(unfinished|overdue critical)/.test(request)) {
+      show(request.includes("critical") ? "critical" : "open");
+      return;
+    }
+    if (
+      /^(plan my|reschedule|find free|summarize today|prepare my evening)/.test(
+        request,
+      )
+    ) {
+      range(request.includes("month") ? 30 : request.includes("week") ? 7 : 1);
+      include(request.startsWith("reschedule"));
+      reject([]);
+      setDay(today);
+      show("day");
+      return;
+    }
+    try {
+      const draft = capture(raw, today);
+      if (!draft.title || !validDay(draft.date)) throw Error();
+      edit({ ...draft, type: "Task", group: "auto", owner: "Me", status: 0 });
+    } catch {
+      say("Include a title, a valid date and a time like 10 AM.");
+    }
+  }
+  function apply() {
+    const now = Date.now();
+    if (proposed.some((s) => new Date(s.date + "T" + s.time).valueOf() < now)) {
+      reject([...skip]);
+      say("Time has moved on. Review the refreshed plan.");
+      return;
+    }
+    update((n: any) => {
+      for (const r of proposed) {
+        const item = n.items.find((x: any) => x.id === r.id);
+        if (item && !item.locked && !item.time) {
+          item.time = r.time;
+          item.date = r.date;
+        }
+      }
+    });
+    say(
+      "Applied " +
+        proposed.length +
+        " time blocks. Use Undo in the toolbar to revert.",
+    );
+    reject([]);
+  }
+  return (
+    <article className="studio">
+      <h1>Veylo Intelligence</h1>
+      <Assistant owner={control.elevated} />
+      <section>
+        <h2>Quick capture</h2>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            ask();
+          }}
+        >
+          <label>
+            Describe a task
+            <input
+              required
+              maxLength={500}
+              value={raw}
+              onChange={(e) => write(e.target.value)}
+              placeholder="Review proposal tomorrow at 10 AM for 45 minutes"
+            />
+          </label>
+          <button type="submit">Review task</button>
+        </form>
+        <p>
+          Try “Plan my week”, “Show unfinished tasks” or “Find overdue critical
+          tickets”.
+        </p>
+        {query === "day" && (
+          <p>
+            {pending.filter((r: any) => r.date === today).length} open today ·{" "}
+            {late.length} overdue · {minutes} min of work on {day}.
+          </p>
+        )}
+        {["critical", "open"].includes(query) && (
+          <div className="actions">
+            {(query === "open"
+              ? pending
+              : late.filter((r: any) => r.type === "Ticket" && r.priority === 0)
+            ).map((r: any) => (
+              <button key={r.id} onClick={() => edit(r)}>
+                {r.date} · {r.title}
+              </button>
+            ))}
+            <button onClick={() => show("")}>Close results</button>
+          </div>
+        )}
+        <p role="status">{error}</p>
+      </section>
+      <section>
+        <h2>Find time for your tasks</h2>
+        <div className="actions">
+          <label>
+            Planning date
+            <input
+              type="date"
+              value={day}
+              onChange={(e) => {
+                if (validDay(e.target.value)) setDay(e.target.value);
+              }}
+            />
+          </label>
+          <label>
+            Plan ahead
+            <select
+              value={period}
+              onChange={(e) => {
+                range(+e.target.value);
+                reject([]);
+              }}
+            >
+              {[1, 7, 30].map((n) => (
+                <option key={n} value={n}>
+                  {n} {n === 1 ? "day" : "days"}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Break between tasks
+            <select value={rest} onChange={(e) => pause(+e.target.value)}>
+              {[0, 5, 10, 15, 30].map((n) => (
+                <option key={n} value={n}>
+                  {n} min
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <label className="choice">
+          <input
+            type="checkbox"
+            checked={carry}
+            onChange={(e) => include(e.target.checked)}
+          />
+          Include unfinished work from earlier dates
+        </label>
+        <p>
+          {day} · {minutes} min planned · {capacity} min working time.{" "}
+          {minutes > capacity ? "Work exceeds your budget." : ""}
+        </p>
+        <p>
+          Uses your Profile hours in{" "}
+          {Intl.DateTimeFormat().resolvedOptions().timeZone}. Timed items and
+          meetings stay fixed. Tasks without estimates use 30 minutes. Overflow
+          moves to the next working day in this preview.
+        </p>
+        {!work && <p>Outside your working days.</p>}
+        {focus && (
+          <p>
+            Next 25-minute focus opportunity after today’s proposed tasks ·{" "}
+            {focus}
+          </p>
+        )}
+        {slots.map((r) => (
+          <div key={r.id} className="actions">
+            <strong>
+              {r.date} · {r.time || r.reason}
+            </strong>
+            <span>{r.title}</span>
+            <button onClick={() => edit(r)}>Review</button>
+            <button onClick={() => reject([...skip, r.id])}>Skip</button>
+            <button
+              onClick={() =>
+                update(
+                  (n: any) =>
+                    (n.items.find((x: any) => x.id === r.id).locked = true),
+                )
+              }
+            >
+              Lock
+            </button>
+          </div>
+        ))}
+        {!slots.length && <p>No unscheduled tasks to place.</p>}
+        {!!skip.length && (
+          <button onClick={() => reject([])}>
+            Restore skipped suggestions
+          </button>
+        )}
+        {pending
+          .filter((r: any) => r.locked)
+          .map((r: any) => (
+            <button
+              key={r.id}
+              onClick={() =>
+                update(
+                  (n: any) =>
+                    (n.items.find((x: any) => x.id === r.id).locked = false),
+                )
+              }
+            >
+              Unlock {r.title}
+            </button>
+          ))}
+        <div className="actions">
+          <button disabled={!proposed.length} onClick={apply}>
+            Apply suggested times
+          </button>
+          <button onClick={() => plan(day)}>Open planner</button>
+        </div>
+      </section>
+      <section>
+        <h2>Carry forward</h2>
+        <p>
+          {late.length} unfinished from earlier days. Review a new date before
+          saving.
+        </p>
+        {late.map((r: any) => (
+          <button
+            key={r.id}
+            disabled={r.locked || r.meeting}
+            onClick={() => edit({ ...r, date: day, time: "" })}
+          >
+            {r.date} · {r.title}
+          </button>
+        ))}
+      </section>
+    </article>
+  );
 }

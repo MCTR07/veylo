@@ -1,3 +1,5 @@
+import {ModuleFields} from "./ModuleDetails"
+import {recordTransitions} from "./modules"
 import { combination, ticketMatches, queues, type Queue } from "./workspace";
 import { GraduationCap, BriefcaseBusiness } from "lucide-react";
 import { defaults, initBoard as prepare } from "./dailyModel";
@@ -134,17 +136,17 @@ function initials(s: string) {
     .slice(0, 2)
     .toUpperCase();
 }
-export default function Planner({
-  owner,
-  email,
-}: {
-  owner: string;
-  email: string;
-}) {
-  const draftKey = "veylo.draft." + owner;
+type Identity={owner:string;email:string}
+export default function Planner(props:Identity){
+ const [space,switchSpace]=useState("")
+ return <Board key={space} {...props} space={space} switchSpace={switchSpace}/>
+}
+function Board({owner,email,space,switchSpace}:Identity&{space:string;switchSpace:(id:string)=>void}) {
+  const storageId=space?owner+"."+space:owner
+  const draftKey = "veylo.draft." + storageId;
   const {control,available,reload}=useControl();
   async function logout() {
-    sessionStorage.removeItem("veylo.timer."+owner);
+    sessionStorage.removeItem("veylo.timer."+storageId);
     await tail.current;
     const { error } = await db!.auth.signOut({ scope: "local" });
     if (error) alert("Could not sign out. Check your connection and retry.");
@@ -170,7 +172,7 @@ export default function Planner({
   const [visit, renew] = useState(0);
   const [entry, view] = useState("Plan"),
     [clock, refresh] = useState(0);
-  const resumeKey = "veylo.last." + owner;
+  const resumeKey = "veylo.last." + storageId;
   const [resume, resumeSet] = useState(sessionStorage.getItem(resumeKey));
   function plan(d: string, v = "Plan") {
     renew((i) => i + 1);
@@ -245,7 +247,7 @@ export default function Planner({
     return () => document.removeEventListener("keydown", keys);
   });
   const today = dayKey(new Date());
-  const timerKey="veylo.timer."+owner;
+  const timerKey="veylo.timer."+storageId;
   const [initialTimer]=useState(()=>{
     try{return JSON.parse(sessionStorage.getItem(timerKey)||"null")}catch{return null}
   })
@@ -316,7 +318,7 @@ export default function Planner({
         })
       }
       try {
-        const obj = await readBoard(owner);
+        const obj = await readBoard(owner,space);
         version.current = obj.version;
         cloudBase.current=obj.board||null;
         connected.current = true;
@@ -380,7 +382,7 @@ export default function Planner({
     tail.current = tail.current.then(async () => {
       if (!connected.current) return;
       try {
-        await writeBoard(owner, next, version.current);
+        await writeBoard(owner, next, version.current,space);
         version.current++;
         cloudBase.current=next;
         if (current.current === next) {
@@ -423,6 +425,7 @@ export default function Planner({
       });
       r.nextId = id;
     }
+    recordTransitions(current.current.items,n.items,Date.now())
     save(n);
   }
   function change(id: number, v: any) {
@@ -636,7 +639,8 @@ export default function Planner({
       {name}
       <input
         type={type}
-        min={k === "minutes" ? 0 : undefined}
+        step={k==="amount"?"0.01":undefined}
+        min={k === "minutes" || k==="amount" ? 0 : undefined}
         max={k === "minutes" ? 1440 : undefined}
         required={required}
         pattern={required && type === "text" ? ".*[^ ].*" : undefined}
@@ -669,10 +673,13 @@ export default function Planner({
         group: v.group === "auto" ? automatic(v.title).id : v.group,
       };
       if(v.module==="Attendance"&&Number(v.attended)>Number(v.classes)){alert("Attended classes cannot exceed total classes.");return}
-      if(item.type==="Ticket"){
-        if(!item.id)item.createdAt=Date.now()
-        const old=b.items.find((r:any)=>r.id===item.id)
-        if(old)item.revisions=[...(old.revisions||[]).slice(-19),{at:Date.now(),title:old.title,owner:old.owner,status:old.status}]
+      if(item.type==="Ticket"&&!item.id&&!item.sla&&b.slaHours){
+        const due=new Date(Date.now()+Number(b.slaHours)*3600000)
+        due.setMinutes(due.getMinutes()-due.getTimezoneOffset())
+        item.sla=due.toISOString().slice(0,16)
+      }
+      if(item.module==="Payments"&&item.invoiceId&&!b.items.some((x:any)=>x.module==="Invoices"&&x.id===item.invoiceId&&x.currency===item.currency&&!x.archived)){
+        alert("Choose an active invoice with the same currency.");return
       }
       if (v.id) change(v.id, item);
       else {
@@ -787,6 +794,7 @@ export default function Planner({
     return (
       <section role="alert">
         Could not load your workspace.
+        {space&&<button onClick={()=>switchSpace("")}>Open primary workspace</button>}
         <button onClick={() => location.reload()}>Retry</button>
         <button onClick={logout}>Sign out</button>
       </section>
@@ -855,6 +863,10 @@ export default function Planner({
                 "Archive",
               ].includes(String(key)) || role.visible(String(key))),
           )
+          .sort(([a],[c])=>{
+            const rank=(name:string)=>b.profile.sidebar?.includes(name)?b.profile.sidebar.indexOf(name):99
+            return rank(String(a))-rank(String(c))
+          })
           .map(([label, Icon]: any) => (
             <button
               key={label}
@@ -868,7 +880,7 @@ export default function Planner({
               }
             >
               <Icon />
-              {label === role.space ? role.shortcut : label}
+              {b.profile.labels?.[String(label)]||(label === role.space ? role.shortcut : label)}
               {label === "Tickets" && (
                 <b aria-hidden="true" title="Open tickets">
                   {b.items.filter((r: any) => ticketMatches(r, "Open")).length}
@@ -1047,7 +1059,7 @@ export default function Planner({
           )}
         </header>
         {(control.maintenance || control.announcements.length>0) && <section className="ownerNotice" aria-label="Service notices">{control.maintenance&&<p><strong>Maintenance:</strong> cloud workspace is read-only for regular users.</p>}{control.announcements.map(a=><p key={a.id}>{a.body}</p>)}</section>}
-        {page==="Intelligence"?<Suspense fallback={<p>Loading…</p>}><Intelligence {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="My modules"?<Suspense fallback={<p>Loading…</p>}><Modules {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="Security Center"?<Suspense fallback={<p>Loading…</p>}><Security {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="Insights"?<Suspense fallback={<p>Loading…</p>}><Insights {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="Integrations"?<Suspense fallback={<p>Loading integrations…</p>}><Connections replace={save} enabled={["Saved","Cloud ready"].includes(sync)&&!control.maintenance&&!stop} {...{b,nav,update,today}} teams={control.flags.teams}/></Suspense>:page === "Owner Control Center" ? <Suspense fallback={<p>Opening owner controls…</p>}><OwnerCenter {...{control,available,reload}}/></Suspense> : page === "Microsoft Teams" && !control.flags.teams ? <article><p>Microsoft Teams is temporarily hidden.</p></article> : page === "Microsoft Teams" ? (
+        {page==="Intelligence"?<Suspense fallback={<p>Loading…</p>}><Intelligence {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="My modules"?<Suspense fallback={<p>Loading…</p>}><Modules {...{b,today,edit,update,plan,nav,owner,control,space,switchSpace}} ready={["Cloud ready","Saved"].includes(sync)&&!stop&&!control.maintenance}/></Suspense>:page==="Security Center"?<Suspense fallback={<p>Loading…</p>}><Security {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="Insights"?<Suspense fallback={<p>Loading…</p>}><Insights {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="Integrations"?<Suspense fallback={<p>Loading integrations…</p>}><Connections replace={save} enabled={["Saved","Cloud ready"].includes(sync)&&!control.maintenance&&!stop} {...{b,nav,update,today}} teams={control.flags.teams}/></Suspense>:page === "Owner Control Center" ? <Suspense fallback={<p>Opening owner controls…</p>}><OwnerCenter {...{control,available,reload}}/></Suspense> : page === "Microsoft Teams" && !control.flags.teams ? <article><p>Microsoft Teams is temporarily hidden.</p></article> : page === "Microsoft Teams" ? (
           <Teams
             key={b.profile.teamsId || publicId}
             id={b.profile.teamsId || publicId}
@@ -1734,6 +1746,14 @@ export default function Planner({
             {kind === "item" && (
               <>
                 {input("Name", "title", "text", true)}
+                <details><summary>Scheduling and dependencies</summary>
+                  {input("Finish by","deadline","date")}
+                  <label><input type="checkbox" checked={!!v.locked} onChange={e=>patch("locked",e.target.checked)}/> Lock schedule</label>
+                  <label>Prerequisites<select multiple value={(v.dependencies||[]).map(String)} onChange={e=>patch("dependencies",Array.from(e.target.selectedOptions,o=>Number(o.value)))}>
+                   {b.items.filter((t:any)=>!t.archived&&t.id!==v.id).map((t:any)=><option key={t.id} value={t.id}>{t.title}</option>)}
+                  </select></label>
+                  <button type="button" onClick={()=>patch("dependencies",[])}>Clear prerequisites</button>
+                </details>
                 {v.type==="Ticket"&&<details><summary>Service details</summary>
                   {input("Ticket reference","reference")}
                   {input("Reporter","reporter")}
@@ -1742,6 +1762,7 @@ export default function Planner({
                   {input("Linked tasks and dependencies","links")}
                   {input("Resolution","resolution")}
                 </details>}
+                <ModuleFields {...{v,b,patch}}/>
                 {v.module==="Grades"&&<><label>Credits<input required type="number" min="0.01" step="any" value={v.credits||""} onChange={e=>patch("credits",e.target.value)}/></label><label>Grade points<input required type="number" min="0" step="any" value={v.points||""} onChange={e=>patch("points",e.target.value)}/></label></>}
                 {v.module==="Attendance"&&["attended","classes"].map(k=><label key={k}>{k==="classes"?"Total classes":"Classes attended"}<input required type="number" min={k==="classes"?1:0} value={v[k]||""} onChange={e=>patch(k,e.target.value)}/></label>)}
                 {["Expenses","Payments","Budgets","Invoices","Revenue"].includes(v.module)&&input("Amount (same currency per module)","amount","number",true)}
@@ -2075,7 +2096,7 @@ export default function Planner({
                     onClick={async () => {
                       let remote;
                       try {
-                        remote = await readBoard(owner);
+                        remote = await readBoard(owner,space);
                       } catch {
                         report("This device only");
                         open(null);

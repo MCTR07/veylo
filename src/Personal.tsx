@@ -141,6 +141,11 @@ export function Profile({
     b.profile || { theme: "system", days: [1, 2, 3, 4, 5] },
   );
   const first = !b.profile;
+  const sidebar:string[]=p.sidebar||["Home","Tickets","Daily planner","College","Work","Personal","Calendar","Focus","All work","Assigned to me","Tasks","Microsoft Teams","Starred","Archive"]
+  function moveSidebar(i:number,by:number){
+    const copy=[...sidebar]
+    copy.splice(i+by,0,...copy.splice(i,1));set({...p,sidebar:copy})
+  }
   const hasTickets = b.items.some(
     (r: Row) => r.type === "Ticket" && !r.archived,
   );
@@ -208,8 +213,9 @@ export function Profile({
       return alert(
         "Deletion did not complete. Sign out and sign back in within five minutes before trying again.",
       );
-    localStorage.removeItem("veylo.draft." + owner);
-    localStorage.removeItem("veylo.draft." + owner+".base");
+    for(const store of [localStorage,sessionStorage])for(const key of Object.keys(store)){
+      if(["draft","last","timer"].some(part=>key.startsWith("veylo."+part+"."+owner)))store.removeItem(key)
+    }
     await logout();
   }
   return (
@@ -229,7 +235,19 @@ export function Profile({
         }}
       >
         {field("name", "Preferred name")}
-        {field("profession", "Profession", professions)}
+        {field("profession", "Profession", [...professions,...(p.customProfessions||[])])}
+        {!first&&<details><summary>Profession and sidebar</summary>
+        <button type="button" onClick={()=>{
+          const name=prompt("Custom profession")?.trim().slice(0,50)
+          if(name&&!professions.includes(name)&&!["__proto__","constructor","prototype"].includes(name))set({...p,profession:name,workspaceLabel:name,customProfessions:[...new Set([...(p.customProfessions||[]),name])]})
+        }}>Add custom profession</button>
+        <p>Rename and reorder the main navigation. Choose optional modules in My modules.</p>
+        {sidebar.map((name,i)=><div key={name} className="strip">
+          <label>{name}<input maxLength={32} value={p.labels?.[name]||""} placeholder={name} onChange={e=>set({...p,labels:{...p.labels,[name]:e.target.value}})}/></label>
+          <button type="button" aria-label={"Move "+name+" up"} disabled={!i} onClick={()=>moveSidebar(i,-1)}>↑</button>
+          <button type="button" aria-label={"Move "+name+" down"} disabled={i===sidebar.length-1} onClick={()=>moveSidebar(i,1)}>↓</button>
+        </div>)}
+        <button type="button" onClick={()=>set({...p,sidebar:undefined,labels:undefined})}>Reset sidebar</button></details>}
         <div className="mix">
           <div className="rolePreview" aria-live="polite">
             <strong>{mix.heading}</strong>

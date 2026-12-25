@@ -71,6 +71,10 @@ const roles: Record<string, Workspace> = {
       ["Reports", "report, review"],
     ],
   },
+  "Business owner": {
+    heading:"Business workspace",space:"Work",shortcut:"Business",
+    categories:[["Clients","client, lead"],["Operations","budget, revenue, expense"],["Strategy","okr, objective"]]
+  },
   Other: {
     heading: "Personal workspace",
     space: "Personal",
