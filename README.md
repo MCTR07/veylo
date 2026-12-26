@@ -59,7 +59,7 @@ Register the exact preview origin in Google Identity Services as a web app and s
 
 |Version|Built for review|Open gates|
 |---|---|---|
-|4.5|Source and date-window controls, reviewed task refresh and field conflicts, printing, JSON restore, limited recurrence and opt-in calendar creation in isolation|Hosted consent, persistent synchronization, provider change tracking, verified writes and reliable offline starts|
+|4.5|Reviewed task refresh, conditional field updates and scheduled task checks in isolation, printing, JSON restore, recurrence and opt-in calendar creation|Hosted consent, persistent synchronization, provider change tracking, verified writes and reliable offline starts|
 |4.6|Local project checklists, priority suggestions, free windows, overnight planning and optional metered AI route|Live approved provider, advanced time zones, full conflict and command verification|
 |4.7|Private space proposal, profession presets, grade scale controls, timetable overlaps, billing drafts, project metrics, decisions, ticket history and staged images|Complete workflows, protected documents, hosted account separation and restoration|
 |4.8|Staged sign-in review, account controls, optional TOTP, passkey and app-grant controls, owner calendar switches and separate support queues|Hosted MFA and WebAuthn, recovery codes, provider revocation, operational retention and migration testing|
@@ -106,3 +106,9 @@ Daily planner dates with over 100 tasks have pages of 40. Select a range or use 
 The ordinary import stays read-only. In an isolated preview with task updates enabled, open Integrations and choose the service that supplied the task. After saving local edits, select a task under **Update a linked task**, authorize the separate review with the original account and check the title and list. Choose individual fields and confirm. Cancel at either step to leave the provider untouched.
 
 Google Tasks supports changes to the title, completion, existing schedule and a nonempty deadline. Microsoft To Do and Planner support title and completion. Reopening resets completion to the provider's initial open state. Notes, assignees, date removal and Microsoft schedule changes are excluded. An expired review or changed record requires a fresh read. After any uncertain result, check the provider and refresh the import before deciding whether to retry. Clearing a review does not revoke permissions at the provider.
+
+### Scheduled task checks in isolated staging
+
+Choose Google Tasks, Microsoft To Do or Planner in Integrations. **Authorize read-only task checks** is a separate opt-in from signing in, one-time import and task updates. Choose manual, 15, 30 or 60 minute checks. A check reads the default Google list, up to 20 To Do lists or assigned Planner tasks. Checks are limited to 1,000 tasks and run only while the service stays open. The server keeps encrypted renewal credentials separately from your board. Pending reviews and failed reads pause automatic checks. Preview items before importing. The server limits manual reads to one per minute.
+
+Use **Disconnect task checks** to remove the saved grant and keep previously imported items. **Clear session** clears the current preview and one-time browser authorization. It leaves the server grant intact. Google has an additional explicit revocation option. Review Microsoft consent in My Apps. See [staging configuration and verification](BLOCKERS.md) before enabling this option.

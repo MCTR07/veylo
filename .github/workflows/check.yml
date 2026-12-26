@@ -87,6 +87,7 @@ jobs:
         env:
           APP: http://localhost:3181
           VITE_WORKSPACE_MFA: enabled
+          VITE_TASK_SYNC: enabled
           VITE_PASSKEYS: enabled
           VITE_APP_GRANTS: enabled
         run: |

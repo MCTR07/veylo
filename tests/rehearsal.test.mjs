@@ -14,6 +14,7 @@ const steps = [
   "support",
   "calendar",
   "integrity",
+  "task_grants",
 ];
 test("full rehearsal preserves both accounts, exact rank order and near-limit workspace through rollback and replay", async (t) => {
   const db = new PGlite();

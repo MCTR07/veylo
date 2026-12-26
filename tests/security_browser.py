@@ -203,6 +203,62 @@ with sync_playwright() as pw:
     assert "credential" not in json.dumps(board) and "QA renamed" not in json.dumps(board)
     cdp.send("WebAuthn.removeVirtualAuthenticator",device)
     print("Local assertion verification, terms gate, rejected MFA, subsequent step-up and passkey removal passed.")
+    if os.getenv("VITE_TASK_SYNC")=="enabled":
+        flow=[]
+        state=secrets.token_urlsafe(32)
+        link={"connected":False}
+        def refresh_tasks(route):
+            request=route.request
+            payload=request.post_data_json
+            action=payload["action"]
+            assert request.method=="POST" and request.headers["authorization"].startswith("Bearer ")
+            assert payload["space"] is None and payload["service"]=="Google Tasks"
+            flow.append(action)
+            if action=="start":
+                return route.fulfill(json={"url":f"https://accounts.google.com/o/oauth2/v2/auth?state={state}&redirect_uri={origin}/google-task-callback.html"})
+            if action=="finish":
+                assert payload["state"]==state and payload["code"]=="local-test-only"
+                link.update(connected=True,frequency=0)
+            if action=="schedule":
+                assert payload["frequency"]==15
+                link.update(frequency=15,checkedAt="2025-01-01T00:00:00Z")
+            if action in ("automatic","read"):
+                link.update(checkedAt="2030-01-01T00:00:00Z")
+                return route.fulfill(json={**link,"tasks":[{"id":"server-1","title":"Local check","due":"2027-01-10T00:00:00Z","status":"needsAction"}]})
+            if action=="remove":
+                assert payload["revoke"] is False
+                link.update(connected=False,frequency=0)
+            route.fulfill(json=link)
+        def fake_consent(route):
+            route.fulfill(status=302,headers={"Location":origin+"/google-task-callback.html?code=local-test-only&state="+state})
+        page.route(origin+"/api/task-sync",refresh_tasks)
+        page.context.route("https://accounts.google.com/**",fake_consent)
+        page.locator("aside").get_by_role("button",name="Integrations",exact=True).click()
+        page.get_by_role("combobox",name="Service",exact=True).select_option("Google Tasks")
+        button("Authorize read-only task checks").click()
+        button("Check linked tasks").wait_for()
+        assert flow==["status","start","finish"],flow
+        page.get_by_role("combobox",name="Check frequency").select_option("15")
+        button("Select all").wait_for()
+        assert flow[-2:]==["schedule","automatic"],flow
+        assert "Local check" not in json.dumps(board)
+        assert button("Check linked tasks").is_disabled()
+        button("Select all").click()
+        button("Import selected (1)").click()
+        button("Saved").wait_for()
+        assert "Local check" in json.dumps(board)
+        assert state not in json.dumps(board) and "local-test-only" not in json.dumps(board)
+        button("Check linked tasks").click()
+        page.get_by_text("0 new · 0 updates · 1 skipped",exact=True).wait_for()
+        page.once("dialog",lambda d:d.dismiss())
+        button("Disconnect task checks").click()
+        assert "remove" not in flow
+        page.once("dialog",lambda d:d.accept())
+        button("Disconnect task checks").click()
+        button("Authorize read-only task checks").wait_for()
+        assert flow[-2:]==["read","remove"] and "Local check" in json.dumps(board),flow
+        assert not errors,errors
+        print("Read-only task callback, scheduled review, approval, repeat read and disconnect passed (simulated).")
     # A verified token alone must not open the cached board after access is revoked.
     key="veylo.draft."+uid
     page.evaluate("([key,board])=>localStorage.setItem(key, JSON.stringify(board))",[key,board["board"]])

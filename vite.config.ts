@@ -1,5 +1,10 @@
 import { defineConfig, loadEnv } from "vite";
-import { backend, stagingAuth, taskWriteEnabled } from "./lib/environment.js";
+import {
+  backend,
+  stagingAuth,
+  taskSyncEnabled,
+  taskWriteEnabled,
+} from "./lib/environment.js";
 export default defineConfig(({ mode }) => {
   const env = { ...loadEnv(mode, process.cwd(), ""), ...process.env };
   const target = backend(env);
@@ -11,6 +16,9 @@ export default defineConfig(({ mode }) => {
       ),
       "import.meta.env.VITE_APP_GRANTS": JSON.stringify(
         auth.grants ? "enabled" : "",
+      ),
+      "import.meta.env.VITE_TASK_SYNC": JSON.stringify(
+        taskSyncEnabled(env) ? "enabled" : "",
       ),
       "import.meta.env.VITE_TASK_WRITE": JSON.stringify(
         taskWriteEnabled(env) ? "enabled" : "",
@@ -29,7 +37,12 @@ export default defineConfig(({ mode }) => {
     },
     build: {
       rolldownOptions: {
-        input: { app: "index.html", teams: "teams-callback.html" },
+        input: {
+          app: "index.html",
+          teams: "teams-callback.html",
+          googleTask: "google-task-callback.html",
+          microsoftTask: "microsoft-task-callback.html",
+        },
       },
     },
   };

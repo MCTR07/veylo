@@ -30,6 +30,15 @@
       ]
     },
     {
+      "source": "/:provider(google|microsoft)-task-callback.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
       "source": "/sw.js",
       "headers": [
         {

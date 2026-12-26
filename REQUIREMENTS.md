@@ -9,10 +9,10 @@ AWAITING means implemented and awaiting independent verification. See [the teste
 |Section|Implementation or review target|Test family|Dependency|
 |---|---|---|---|
 |4.5|Connections.tsx, SourceInfo.tsx | owner_browser.py | OAuth|
-|4.5.1|providers.ts, Teams.tsx, CalendarPublish.tsx, calendarWrite.ts, ../supabase/proposals/calendar.sql, Connections.tsx, exchange.ts, taskRefresh.ts, modules.ts, TaskPublish.tsx, taskWrite.ts | workspace.test.mjs, providers.test.mjs, calendar-write.test.mjs, owner.test.mjs, task-refresh.test.mjs, owner_browser.py, task-write.test.mjs | OAuth|
-|4.5.2|providers.ts, Connections.tsx, CalendarPublish.tsx, calendarWrite.ts, ../supabase/proposals/calendar.sql, exchange.ts, taskRefresh.ts, modules.ts, TaskPublish.tsx, taskWrite.ts | providers.test.mjs, calendar-write.test.mjs, owner.test.mjs, owner_browser.py, task-refresh.test.mjs, task-write.test.mjs | OAuth|
+|4.5.1|providers.ts, Teams.tsx, CalendarPublish.tsx, calendarWrite.ts, ../supabase/proposals/calendar.sql, Connections.tsx, exchange.ts, taskRefresh.ts, modules.ts, TaskPublish.tsx, taskWrite.ts, TaskSync.tsx, taskCallback.ts, ../api/task-sync.js, ../lib/taskFeed.js, ../supabase/proposals/task_grants.sql | workspace.test.mjs, providers.test.mjs, calendar-write.test.mjs, owner.test.mjs, task-refresh.test.mjs, owner_browser.py, task-write.test.mjs, task-sync.test.mjs, grants.test.mjs, security_browser.py | OAuth|
+|4.5.2|providers.ts, Connections.tsx, CalendarPublish.tsx, calendarWrite.ts, ../supabase/proposals/calendar.sql, exchange.ts, taskRefresh.ts, modules.ts, TaskPublish.tsx, taskWrite.ts, TaskSync.tsx, taskCallback.ts, ../api/task-sync.js, ../lib/taskFeed.js, ../supabase/proposals/task_grants.sql | providers.test.mjs, calendar-write.test.mjs, owner.test.mjs, owner_browser.py, task-refresh.test.mjs, task-write.test.mjs, task-sync.test.mjs, grants.test.mjs, security_browser.py | OAuth|
 |4.5.3|exchange.ts, Connections.tsx, Daily.tsx | exchange.test.mjs | Web|
-|4.5.4|providers.ts, exchange.ts, Connections.tsx, taskRefresh.ts, modules.ts, TaskPublish.tsx, taskWrite.ts | providers.test.mjs, task-refresh.test.mjs, owner_browser.py, task-write.test.mjs | OAuth|
+|4.5.4|providers.ts, exchange.ts, Connections.tsx, taskRefresh.ts, modules.ts, TaskPublish.tsx, taskWrite.ts, TaskSync.tsx, taskCallback.ts, ../api/task-sync.js, ../lib/taskFeed.js, ../supabase/proposals/task_grants.sql | providers.test.mjs, task-refresh.test.mjs, owner_browser.py, task-write.test.mjs, task-sync.test.mjs, grants.test.mjs, security_browser.py | OAuth|
 |4.6|Assistant.tsx, Intelligence.tsx | assist.test.mjs | AI|
 |4.6.1|Intelligence.tsx, LocalCoach.tsx, coach.ts | suggest.test.mjs, owner_browser.py | Web|
 |4.6.2|suggest.ts | suggest.test.mjs | Web|
@@ -48,13 +48,13 @@ AWAITING means implemented and awaiting independent verification. See [the teste
 
 |Scope|Pending|Partial|Configuration|Blocked|Awaiting verification|Verified|Deferred|Not applicable|Total|
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-|4.5|4|57|32|0|0|0|0|0|93|
+|4.5|0|61|32|0|0|0|0|0|93|
 |4.6|0|61|1|0|0|0|0|0|62|
 |4.7|0|133|0|0|0|0|0|0|133|
 |4.8|0|114|4|1|0|0|0|0|119|
 |4.9|0|147|1|0|14|0|0|0|162|
 |Common|32|379|0|20|0|0|0|0|431|
-|All|36|891|38|21|14|0|0|0|1000|
+|All|32|895|38|21|14|0|0|0|1000|
 
 |ID|Section|State|Acceptance requirement|
 |---|---|---|---|
@@ -332,16 +332,16 @@ AWAITING means implemented and awaiting independent verification. See [the teste
 |L0382|4.5.4|PARTIAL|Conflict resolution.|
 |L0383|4.5.4|PARTIAL|Retry handling.|
 |L0384|4.5.4|PARTIAL|Rate-limit handling.|
-|L0385|4.5.4|PENDING|Secure token management.|
+|L0385|4.5.4|PARTIAL|Secure token management.|
 |L0386|4.5.4|PARTIAL|Synchronization history.|
 |L0387|4.5.4|PARTIAL|Connection health.|
-|L0388|4.5.4|PENDING|Background synchronization where supported.|
+|L0388|4.5.4|PARTIAL|Background synchronization where supported.|
 |L0389|4.5.4|PARTIAL|Manual synchronization fallback.|
-|L0390|4.5.4|PENDING|User-controlled sync frequency.|
+|L0390|4.5.4|PARTIAL|User-controlled sync frequency.|
 |L0391|4.5.4|PARTIAL|Safe disconnection.|
 |L0392|4.5.4|PARTIAL|Data deletion preferences upon disconnection.|
 |L0394|4.5.4|PARTIAL|Use least-privilege OAuth scopes.|
-|L0396|4.5.4|PENDING|Keep confidential tokens and secrets server-side.|
+|L0396|4.5.4|PARTIAL|Keep confidential tokens and secrets server-side.|
 |L0402|4.6|PARTIAL|Build an optional AI-powered productivity assistant called Veylo Intelligence.|
 |L0405|4.6|PARTIAL|AI must never be required to use the application.|
 |L0411|4.6.1|PARTIAL|Support natural language requests such as:|

@@ -129,3 +129,10 @@ Preview includes command search, widget width and drag controls, timer recovery 
 - Added optional task updates with separate authorization for Google Tasks, Microsoft To Do and Planner in isolated builds. Standard imports keep their existing read permissions.
 - Added a fresh comparison of linked tasks, field selection, final confirmation, short review lifetime, provider version checks and read-back validation. Duplicate links, changed snapshots and missing versions stop the update.
 - Added application and provider simulations for cancelled, stale, denied and uncertain updates. No unattended write or live configuration was enabled.
+
+## V4.9 stabilization · checkpoint 15
+
+- Added an opt-in server authorization path for Google Tasks, Microsoft To Do and Planner with PKCE, session-bound state, separate callbacks, narrow read permissions and encrypted grant rotation.
+- Added a ninth staging proposal with server-only access, versioned updates, check intervals, expiry and removal. Rehearsed the combined proposal set in an isolated database.
+- Added manual and timed checks with review before import, cancellation, disconnect and optional Google revocation. The selected integration must remain open.
+- Added role and account tests, server request simulations and a Chromium authorization callback exercise under the existing virtual MFA flow.

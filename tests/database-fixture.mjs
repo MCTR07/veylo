@@ -6,7 +6,7 @@ export async function baseline(db) {
     sa = crypto.randomUUID(),
     sb = crypto.randomUUID(),
     sc = crypto.randomUUID();
-  await db.exec(`create role anon;create role authenticated;create schema auth;
+  await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;
  create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,created_at timestamptz default now(),last_sign_in_at timestamptz);
  create table auth.sessions(id uuid primary key,user_id uuid,created_at timestamptz default now(),aal text,not_after timestamptz);
  create table auth.mfa_factors(user_id uuid,status text,factor_type text);

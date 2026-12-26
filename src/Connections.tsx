@@ -1,3 +1,4 @@
+import TaskSync from "./TaskSync";
 import { useEffect, useRef, useState } from "react";
 import { db } from "./client";
 import { showChange, type TaskChoice } from "./taskRefresh";
@@ -277,8 +278,8 @@ export default function Connections({
         <h2>Bring work into your planner</h2>
         <p>
           Read-only import · Review additions and changes before saving them.
-          Items without a date use today. Each refresh needs authorization.
-          Automatic sync is off.
+          Items without a date use today. This one-time read needs authorization
+          each time.
         </p>
         <label>
           Service
@@ -481,6 +482,20 @@ export default function Connections({
             clear={() => {
               void client.current?.clearCache?.().catch(() => {});
             }}
+          />
+        )}
+      {import.meta.env.VITE_TASK_SYNC === "enabled" &&
+        (service === "Google Tasks" ||
+          service === "Microsoft To Do" ||
+          service === "Planner") && (
+          <TaskSync
+            key={service + space}
+            {...{ service, space, today, stage }}
+            ready={enabled}
+            setBusy={setWriting}
+            busy={busy || writing}
+            pending={!!rows.length || !!catalog}
+            clear={reset}
           />
         )}
       {import.meta.env.VITE_TASK_WRITE === "enabled" &&
