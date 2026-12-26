@@ -5,6 +5,7 @@ export default defineConfig(({mode})=>{
  const target = backend(env);
  return {
    define:{
+     "import.meta.env.VITE_CALENDAR_WRITE":JSON.stringify(target && env.VERCEL_ENV!=="production" && env.VITE_CALENDAR_WRITE==="enabled" ? "enabled" : ""),
      "import.meta.env.VITE_SUPABASE_URL":JSON.stringify(target?.url ?? ""),
      "import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY":JSON.stringify(target?.key ?? ""),
    },

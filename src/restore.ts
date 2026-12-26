@@ -42,6 +42,16 @@ export function restore(raw: string, current: Doc) {
       b.counter > 0,
   );
   const p = b.profile;
+  if (b.importDays !== undefined)
+    check(
+      object(b.importDays) &&
+        Object.entries(b.importDays).every(
+          ([s, d]) =>
+            ["Google Calendar", "Outlook Calendar"].includes(s) &&
+            typeof d === "number" &&
+            [7, 14, 30, 60, 90].includes(d),
+        ),
+    );
   if (b.gradeScale !== undefined)
     check(
       Number.isFinite(b.gradeScale) && b.gradeScale >= 1 && b.gradeScale <= 100,

@@ -138,3 +138,100 @@ test("Outlook optional calendar selection and Google Task lists reject unknown o
   );
   await assert.rejects(read("Google Tasks", ".."), /identifier/i);
 });
+test("calendar reads skip our own receipts while keeping unrelated events", async (t) => {
+  const k = crypto.randomUUID(),
+    ignore = new Set([k]);
+  const req = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({
+      items: [
+        { id: k.replaceAll("-", ""), summary: "Already here" },
+        { id: "new", summary: "External" },
+      ],
+    }),
+  );
+  const read = (s) =>
+    pull(s, "fake", new AbortController().signal, "2027-01-08", undefined, {
+      published: ignore,
+      days: 7,
+    });
+  assert.deepEqual(
+    (await read("Google Calendar")).map((r) => r.title),
+    ["External"],
+  );
+  const range = req.mock.calls[0].arguments[0].searchParams;
+  assert.equal(
+    (Date.parse(range.get("timeMax")) - Date.parse(range.get("timeMin"))) /
+      86400000,
+    7,
+  );
+  req.mock.mockImplementation(async () =>
+    Response.json({
+      value: [
+        { id: "external", subject: "External" },
+        { id: "remote", transactionId: k, subject: "Local" },
+      ],
+    }),
+  );
+  assert.deepEqual(
+    (await read("Outlook Calendar")).map((r) => r.title),
+    ["External"],
+  );
+});
+test("time-zone aware provider feeds refuse ambiguous clocks and bad response bodies", async (t) => {
+  const req = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({
+      value: [
+        {
+          id: "local",
+          subject: "Local",
+          start: {
+            dateTime: "2026-03-02T09:00:00.0000000",
+            timeZone: "India Standard Time",
+          },
+        },
+      ],
+    }),
+  );
+  await assert.rejects(run("Outlook Calendar"), /time zone/i);
+  req.mock.mockImplementation(async () =>
+    Response.json({
+      items: [
+        {
+          id: "missing",
+          start: { dateTime: "2026-03-02T09:00:00", timeZone: "Asia/Kolkata" },
+        },
+      ],
+    }),
+  );
+  await assert.rejects(run("Google Calendar"), /time zone/i);
+  req.mock.mockImplementation(async () =>
+    Response.json({ items: [{ id: "bad", start: { dateTime: "invalidZ" } }] }),
+  );
+  await assert.rejects(run("Google Calendar"), /time zone/i);
+});
+test("a refresh stops on expired scopes or cancellation without scheduling retries", async (t) => {
+  const abort = new AbortController();
+  const req = t.mock.method(
+    globalThis,
+    "fetch",
+    async () => new Response(null, { status: 403 }),
+  );
+  await assert.rejects(run("Google Drive"), /expired/);
+  abort.abort();
+  await assert.rejects(
+    pull("Planner", "test", abort.signal, "2027-01-01"),
+    /abort/i,
+  );
+  await assert.rejects(
+    pull(
+      "Google Calendar",
+      "test",
+      new AbortController().signal,
+      "2027-01-01",
+      undefined,
+      { days: 365 },
+    ),
+    /range/,
+  );
+  assert.equal(req.mock.callCount(), 1);
+});

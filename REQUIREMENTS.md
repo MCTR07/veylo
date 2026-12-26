@@ -8,9 +8,9 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 
 |Section|Implementation or review target|Test family|Dependency|
 |---|---|---|---|
-|4.5|Connections.tsx | owner_browser.py | OAuth|
-|4.5.1|providers.ts, Teams.tsx | workspace.test.mjs, providers.test.mjs | OAuth|
-|4.5.2|providers.ts, Connections.tsx | providers.test.mjs | OAuth|
+|4.5|Connections.tsx, SourceInfo.tsx | owner_browser.py | OAuth|
+|4.5.1|providers.ts, Teams.tsx, CalendarPublish.tsx, calendarWrite.ts, ../supabase/proposals/calendar.sql | workspace.test.mjs, providers.test.mjs, calendar-write.test.mjs, owner.test.mjs | OAuth|
+|4.5.2|providers.ts, Connections.tsx, CalendarPublish.tsx, calendarWrite.ts, ../supabase/proposals/calendar.sql | providers.test.mjs, calendar-write.test.mjs, owner.test.mjs, owner_browser.py | OAuth|
 |4.5.3|exchange.ts, Connections.tsx, Daily.tsx | exchange.test.mjs | Web|
 |4.5.4|providers.ts, exchange.ts | providers.test.mjs | OAuth|
 |4.6|Assistant.tsx, Intelligence.tsx | assist.test.mjs | AI|
@@ -47,13 +47,13 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 
 |Scope|Pending|Partial|Configuration|Blocked|Total|
 |---|---:|---:|---:|---:|---:|
-|4.5|18|43|32|0|93|
+|4.5|10|51|32|0|93|
 |4.6|0|61|1|0|62|
 |4.7|1|132|0|0|133|
 |4.8|17|97|5|0|119|
 |4.9|0|161|1|0|162|
-|Common|55|356|0|20|431|
-|All|91|850|39|20|1000|
+|Common|54|357|0|20|431|
+|All|82|859|39|20|1000|
 
 |ID|Section|State|Acceptance requirement|
 |---|---|---|---|
@@ -91,7 +91,7 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0014.7|Contract|PARTIAL|No extra admin grants.|
 |L0015.2|Contract|PARTIAL|V4.5: finish every Microsoft and Google service in the brief, including optional consent services, not just first-page adapters.|
 |L0015.3|Contract|PARTIAL|Implement secure server-side token lifecycle, least privilege, pagination, incremental/background sync, retries/backoff, rate limits, deduplication, recurrence/time zones, deletion/update handling, conflict resolution, connection history/health, manual fallback, disconnect/revoke and data retention controls.|
-|L0015.4|Contract|PENDING|Implement authorized write-back with preview/confirmation and idempotency.|
+|L0015.4|Contract|PARTIAL|Implement authorized write-back with preview/confirmation and idempotency.|
 |L0015.5|Contract|PARTIAL|Finish CSV/Excel-compatible, ICS/Apple, JSON complete restore, PDF/print and WhatsApp drafts.|
 |L0015.6|Contract|PARTIAL|Test expired/revoked tokens, offline/network failure, duplicate imports, malformed files, cross-account access and real provider consent.|
 |L0015.7|Contract|PARTIAL|No shortcut masquerading as a connected service.|
@@ -250,14 +250,14 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0244|4|PENDING|Use subtle 3D interactions only where they improve the user experience and device performance permits.|
 |L0251|4.5|PARTIAL|Create a dedicated section called Integrations.|
 |L0253|4.5|PARTIAL|Build a premium integration management center.|
-|L0257|4.5|PENDING|Service icon.|
+|L0257|4.5|PARTIAL|Service icon.|
 |L0258|4.5|PARTIAL|Service name.|
-|L0259|4.5|PENDING|Description.|
+|L0259|4.5|PARTIAL|Description.|
 |L0260|4.5|PARTIAL|Connection status.|
 |L0261|4.5|PARTIAL|Connect button.|
 |L0262|4.5|PARTIAL|Disconnect button.|
-|L0263|4.5|PENDING|Manage permissions.|
-|L0264|4.5|PENDING|Synchronization settings.|
+|L0263|4.5|PARTIAL|Manage permissions.|
+|L0264|4.5|PARTIAL|Synchronization settings.|
 |L0265|4.5|PARTIAL|Last successful synchronization.|
 |L0266|4.5|PARTIAL|Manual refresh.|
 |L0267|4.5|PARTIAL|Error handling.|
@@ -287,10 +287,10 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0307|4.5.1|CONFIG|Detect scheduling conflicts.|
 |L0308|4.5.1|CONFIG|Show tasks beside meetings.|
 |L0309|4.5.1|CONFIG|Allow users to convert meetings into tasks.|
-|L0310|4.5.1|PENDING|Support calendar event creation.|
+|L0310|4.5.1|PARTIAL|Support calendar event creation.|
 |L0311|4.5.1|PENDING|Allow optional task synchronization.|
 |L0312|4.5.1|PARTIAL|Support selected calendar visibility.|
-|L0313|4.5.1|PENDING|Handle time zones correctly.|
+|L0313|4.5.1|PARTIAL|Handle time zones correctly.|
 |L0314|4.5.1|PARTIAL|Handle recurring events.|
 |L0315|4.5.1|PARTIAL|Detect deleted and changed events.|
 |L0316|4.5.1|CONFIG|Prevent duplicate tasks and events.|
@@ -305,7 +305,7 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0336|4.5.2|CONFIG|Import calendar events.|
 |L0337|4.5.2|CONFIG|Display upcoming meetings.|
 |L0338|4.5.2|CONFIG|Display Google Meet links.|
-|L0339|4.5.2|PENDING|Create calendar events.|
+|L0339|4.5.2|PARTIAL|Create calendar events.|
 |L0340|4.5.2|CONFIG|Import Google Tasks.|
 |L0341|4.5.2|CONFIG|Convert selected emails into tasks.|
 |L0342|4.5.2|CONFIG|Attach authorized Drive file links.|
@@ -333,7 +333,7 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0384|4.5.4|PARTIAL|Rate-limit handling.|
 |L0385|4.5.4|PENDING|Secure token management.|
 |L0386|4.5.4|PARTIAL|Synchronization history.|
-|L0387|4.5.4|PENDING|Connection health.|
+|L0387|4.5.4|PARTIAL|Connection health.|
 |L0388|4.5.4|PENDING|Background synchronization where supported.|
 |L0389|4.5.4|PARTIAL|Manual synchronization fallback.|
 |L0390|4.5.4|PENDING|User-controlled sync frequency.|

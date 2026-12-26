@@ -59,7 +59,7 @@ Register the exact preview origin in Google Identity Services as a web app and s
 
 |Version|Built for review|Open gates|
 |---|---|---|
-|4.5|Paginated, optional source selection, reviewed file imports, printing, JSON restore, limited recurring calendar support and conflict review|Hosted consent, persistent synchronization, provider change tracking, write operations and reliable offline starts|
+|4.5|Source and date-window controls, reviewed imports, printing, JSON restore, limited recurrence and opt-in calendar creation in isolation|Hosted consent, persistent synchronization, provider change tracking, verified writes and reliable offline starts|
 |4.6|Local project checklists, priority suggestions, free windows, overnight planning and optional metered AI route|Live approved provider, advanced time zones, full conflict and command verification|
 |4.7|Private space proposal, profession presets, grade scale controls, timetable overlaps, billing drafts, project metrics, decisions, ticket history and staged images|Complete workflows, protected documents, hosted account separation and restoration|
 |4.8|Staged sign-in review, account controls, optional TOTP, owner-managed permissions and separate support queues|Hosted MFA, account recovery, passkeys, external app access, operational retention and migration testing|
@@ -78,3 +78,7 @@ Optional assistant: review supabase/proposals/ai_limits.sql in staging. Configur
 [Acceptance register](REQUIREMENTS.md) · [Checkpoint evidence](PROGRESS.md) · [Staging and recovery](BLOCKERS.md)
 
 Local development and preview builds ignore production Supabase configuration. To exercise mocked UI tests, build with VITE_SUPABASE_URL=https://veylotest.supabase.co and VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_mock_test_only. Serve the result on 127.0.0.1 port 3178 with Vite preview and run tests/owner_browser.py using Playwright. Never use production users for these checks.
+
+### Calendar creation in isolated development
+
+The read-only import button never requests write access. Calendar creation has a separate build flag, staging schema, delegated scope and confirmation. See [the staging instructions](BLOCKERS.md) and [tests](EVIDENCE.md). The default build leaves it off. It does not send invitations, update or delete existing events, or synchronize in the background.

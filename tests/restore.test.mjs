@@ -28,6 +28,8 @@ test("restore validates before replacing, preserves dismissed example and reject
   assert.deepEqual(read({}), { ...board, example: false });
   for (const v of [
     { counter: 1 },
+    { importDays: { Gmail: 7 } },
+    { importDays: { "Google Calendar": 366 } },
     { items: [...board.items, ...board.items] },
     { groups: [] },
     { profile: { role: "admin" } },

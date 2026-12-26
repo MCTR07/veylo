@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { db } from "./client";
+import { SourceInfo } from "./SourceInfo";
+import CalendarPublish from "./CalendarPublish";
 import { callback, publicId } from "./Teams";
 import {
   pull,
@@ -54,6 +57,7 @@ export default function Connections({
   teams,
   replace,
   enabled,
+  space,
 }: any) {
   const [service, choose] = useState<Service>("Outlook Calendar"),
     [rows, preview] = useState<Draft[]>([]),
@@ -61,6 +65,7 @@ export default function Connections({
     [message, say] = useState(""),
     [busy, wait] = useState(false);
   const [many, selectMany] = useState(false);
+  const [writing, setWriting] = useState(false);
   const [selection, chooseLists] = useState<string[]>([]);
   const [catalog, showLists] = useState<{
     items: Collection[];
@@ -75,11 +80,16 @@ export default function Connections({
     abort = useRef(new AbortController());
   const google = isGoogle(service),
     id = google ? googleId : b.profile.teamsId || publicId;
+  const calendar = service.endsWith("Calendar");
+  const days = b.importDays?.[service] ?? 30;
+  const [issue, setIssue] = useState(false);
+  const saved = b.syncHistory?.find((h: any) => h.source === service);
   const active = b.items.filter((r: any) => !r.archived);
   const imported = active.filter((r: any) =>
     r.sourceKey?.startsWith(service + ":"),
   ).length;
   function reset() {
+    setIssue(false);
     showLists(undefined);
     chooseLists([]);
 
@@ -90,7 +100,7 @@ export default function Connections({
     stamp("");
     say("");
     wait(false);
-    void client.current?.clearCache?.();
+    void client.current?.clearCache?.().catch(() => {});
   }
   useEffect(() => {
     let alive = true;
@@ -132,7 +142,7 @@ export default function Connections({
     return () => {
       alive = false;
       abort.current.abort();
-      void client.current?.clearCache?.();
+      void client.current?.clearCache?.().catch(() => {});
     };
   }, [google, id]);
   function stage(list: Draft[], origin = "File") {
@@ -150,34 +160,51 @@ export default function Connections({
         " skipped",
     );
   }
+  async function authorize(scopes: string[]): Promise<string> {
+    return google
+      ? await new Promise<string>((resolve, reject) =>
+          (window as any).google.accounts.oauth2
+            .initTokenClient({
+              client_id: id,
+              scope: scopes
+                .map((s) => "https://www.googleapis.com/auth/" + s)
+                .join(" "),
+              include_granted_scopes: false,
+              callback: (r: any) =>
+                r.access_token ? resolve(r.access_token) : reject(),
+              error_callback: reject,
+            })
+            .requestAccessToken(),
+        )
+      : (
+          await client.current.loginPopup({
+            scopes: scopes.map((s) => "https://graph.microsoft.com/" + s),
+            prompt: "select_account",
+          })
+        ).accessToken;
+  }
   async function connect() {
     const signal = abort.current.signal;
+    setIssue(false);
     wait(true);
     say("");
     preview([]);
     pick([]);
     try {
-      const token = google
-        ? await new Promise<string>((resolve, reject) =>
-            (window as any).google.accounts.oauth2
-              .initTokenClient({
-                client_id: id,
-                scope: scopes
-                  .map((s) => "https://www.googleapis.com/auth/" + s)
-                  .join(" "),
-                include_granted_scopes: false,
-                callback: (r: any) =>
-                  r.access_token ? resolve(r.access_token) : reject(),
-                error_callback: reject,
-              })
-              .requestAccessToken(),
-          )
-        : (
-            await client.current.loginPopup({
-              scopes: scopes.map((s) => "https://graph.microsoft.com/" + s),
-              prompt: "select_account",
-            })
-          ).accessToken;
+      const token = await authorize(scopes);
+      if (!token?.trim()) throw Error();
+      const published = new Set<string>();
+      if (import.meta.env.VITE_CALENDAR_WRITE === "enabled" && calendar) {
+        const { data, error } = await db!
+          .rpc("veylo_calendar_status", {
+            board_id: space || null,
+            provider: service,
+          })
+          .abortSignal(signal);
+        if (error || !Array.isArray(data))
+          throw Error("Calendar history unavailable. Retry before importing.");
+        for (const row of data) if (row.marker) published.add(row.marker);
+      }
       if (signal.aborted) return;
       const select = (items: Collection[]) =>
         new Promise<string[]>((resolve, reject) => {
@@ -200,16 +227,18 @@ export default function Connections({
         signal,
         today,
         many ? select : undefined,
+        { published, days },
       );
       if (!signal.aborted) {
         stage(list, service);
         stamp(new Date().toLocaleString());
       }
     } catch (error) {
+      if (!signal.aborted) setIssue(true);
       if (!signal.aborted)
         say(
           error instanceof Error &&
-            /^(Rate limited|Authorization expired|Narrow the selection|Too many pages)/.test(
+            /^(Rate limited|Authorization expired|Narrow the selection|Too many pages|Check time zone|Calendar history)/.test(
               error.message,
             )
             ? error.message
@@ -225,15 +254,15 @@ export default function Connections({
       <section>
         <h2>Bring work into your planner</h2>
         <p>
-          One-time, read-only imports. Review changes before saving. Gmail reads
-          up to 50 message subjects. Calendar imports cover the next 30 days.
-          Undated items default to today.
+          Read-only import · Review additions and changes before saving them.
+          Items without a date use today. Each refresh needs authorization.
+          Automatic sync is off.
         </p>
         <label>
           Service
           <select
             value={service}
-            disabled={busy}
+            disabled={busy || writing}
             onChange={(e) => {
               reset();
               selectMany(false);
@@ -245,11 +274,50 @@ export default function Connections({
             ))}
           </select>
         </label>
+        <SourceInfo
+          service={service}
+          last={saved?.at}
+          health={
+            !id
+              ? "Setup required"
+              : issue
+                ? "Last read failed · reconnect to retry"
+                : busy
+                  ? "Reading…"
+                  : last
+                    ? "Last read · " + last
+                    : ready
+                      ? "Ready for authorization"
+                      : "Waiting for authorization service"
+          }
+        />
+        {calendar && (
+          <label>
+            Import window
+            <select
+              value={days}
+              disabled={!enabled || busy || writing}
+              onChange={(e) => {
+                const amount = +e.target.value;
+                reset();
+                update((n: any) => {
+                  n.importDays = { ...n.importDays, [service]: amount };
+                });
+              }}
+            >
+              {[7, 14, 30, 60, 90].map((d) => (
+                <option key={d} value={d}>
+                  Next {d} days
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {selectable[service] && (
           <label className="choice">
             <input
               type="checkbox"
-              disabled={busy}
+              disabled={busy || writing}
               checked={many}
               onChange={(e) => {
                 reset();
@@ -290,18 +358,10 @@ export default function Connections({
             <button onClick={reset}>Cancel import</button>
           </fieldset>
         )}
-        <p>
-          Requested permission · {scopes.join(", ")}
-          <br />
-          {last
-            ? "Last read · " + last
-            : id
-              ? "Ready for authorization"
-              : "Setup required"}
-        </p>
+        <p>Requested permission · {scopes.join(", ")}</p>
         <div className="actions">
           {id ? (
-            <button disabled={!ready || busy} onClick={connect}>
+            <button disabled={!ready || busy || writing} onClick={connect}>
               {busy
                 ? "Reading…"
                 : last
@@ -315,10 +375,12 @@ export default function Connections({
               Set up Microsoft in Profile
             </button>
           )}
-          <button onClick={reset}>Clear session</button>
+          <button disabled={writing} onClick={reset}>
+            Clear session
+          </button>
           {imported > 0 && (
             <button
-              disabled={!enabled || busy}
+              disabled={!enabled || busy || writing}
               onClick={() => {
                 if (
                   !confirm(
@@ -344,7 +406,8 @@ export default function Connections({
         </div>
         <p>
           Clearing the session discards the preview. Saved items stay in your
-          workspace unless you archive them. Manage consent at{" "}
+          workspace unless you archive them. To disconnect, clear this session
+          and remove authorization through the provider.{" "}
           <a
             href={
               google
@@ -354,11 +417,28 @@ export default function Connections({
             target="_blank"
             rel="noreferrer"
           >
-            {google ? "Google" : "Microsoft"}
+            Manage {google ? "Google" : "Microsoft"} permissions
           </a>
           .
         </p>
       </section>
+      {import.meta.env.VITE_CALENDAR_WRITE === "enabled" &&
+        id &&
+        (service === "Google Calendar" || service === "Outlook Calendar") && (
+          <CalendarPublish
+            key={service + id}
+            service={service}
+            space={space}
+            items={active}
+            ready={ready && enabled}
+            authorize={authorize}
+            busy={busy || writing}
+            onBusy={setWriting}
+            clear={() => {
+              void client.current?.clearCache?.().catch(() => {});
+            }}
+          />
+        )}
       <section>
         <h2>Files</h2>
         <p>
@@ -389,7 +469,7 @@ export default function Connections({
           Import CSV, JSON or ICS
           <input
             type="file"
-            disabled={busy}
+            disabled={busy || writing}
             accept=".csv,.json,.ics"
             onChange={async (e) => {
               const f = e.target.files?.[0];

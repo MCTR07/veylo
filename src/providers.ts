@@ -47,12 +47,22 @@ export async function pull(
   signal: AbortSignal,
   today: string,
   select?: SelectCollections,
+  options: { published?: ReadonlySet<string>; days?: number } = {},
 ): Promise<Draft[]> {
   const google = isGoogle(s),
     base = google
       ? "https://www.googleapis.com/"
       : "https://graph.microsoft.com/v1.0/me/";
-  const headers = { Authorization: "Bearer " + token };
+  const days = options.days ?? 30;
+  if (![7, 14, 30, 60, 90].includes(days))
+    throw Error("Invalid calendar range.");
+  const ignored = new Set<string>();
+  for (const key of options.published || [])
+    ignored.add(google ? key.replaceAll("-", "") : key);
+  const headers = {
+    Authorization: "Bearer " + token,
+    ...(s === "Outlook Calendar" ? { Prefer: 'outlook.timezone="UTC"' } : {}),
+  };
   let calls = 0;
   async function get(url: URL) {
     for (let i = 0; i < 3; i++) {
@@ -114,7 +124,7 @@ export async function pull(
   }
   const start = new Date(today + "T00:00"),
     end = new Date(start);
-  end.setDate(end.getDate() + 30);
+  end.setDate(end.getDate() + days);
   const range = [start, end].map((d) => encodeURIComponent(d.toISOString()));
   let path: string = services[s][1];
   if (s === "Outlook Calendar")
@@ -203,12 +213,25 @@ export async function pull(
     }
     rows = tasks;
   }
-  const stamp = (t: string) =>
-    new Date(t + (!google && !/(?:Z|[+-]\d\d:\d\d)$/i.test(t) ? "Z" : ""));
+  const stamp = (t: string, zone?: string) => {
+    const offset = /(?:Z|[+-]\d\d:\d\d)$/i.test(t);
+    const d = new Date(offset ? t : t + "Z");
+    if (
+      !Number.isFinite(d.getTime()) ||
+      (!offset && (google || (zone && zone !== "UTC")))
+    )
+      throw Error(
+        "Check time zone and date in the source calendar before importing.",
+      );
+    return d;
+  };
   return rows
     .filter(
       (r) =>
         r.id &&
+        !(
+          s.endsWith("Calendar") && ignored.has(google ? r.id : r.transactionId)
+        ) &&
         !r.completedDateTime &&
         r.status !== "completed" &&
         r.percentComplete !== 100,
@@ -216,11 +239,13 @@ export async function pull(
     .map((r) => {
       identifier(r.id);
       const raw = r.start?.dateTime;
-      const date = raw && !r.isAllDay ? stamp(raw) : null;
+      const date = raw && !r.isAllDay ? stamp(raw, r.start?.timeZone) : null;
       const minutes =
         date && r.end?.dateTime
           ? Math.round(
-              (stamp(r.end.dateTime).valueOf() - date.valueOf()) / 60000,
+              (stamp(r.end.dateTime, r.end.timeZone).valueOf() -
+                date.valueOf()) /
+                60000,
             )
           : 0;
       const join =

@@ -79,3 +79,8 @@ Preview includes command search, widget width and drag controls, timer recovery 
 - Stage five additional restricted permissions, separate submitted support and issue queues, scoped administrative activity, session recognition and in-app sign-in review. No hosted access changes.
 - Add configurable grade weighting, timetables with conflict indicators, billing drafts from time entries, project metrics, objective progress and local approval history.
 - Add automated checks for register IDs, all 25 acceptance widths, referenced test paths and count drift.
+
+## V4.9 stabilization · checkpoint 7
+
+- Added provider details, status, consent management links and separate saved import windows for Google and Outlook. Reject unreliable event clocks. Keep unknown provider data out of the workspace.
+- Added an opt-in calendar creation flow for one timed task at a time with separate consent, preview, confirmation, duplicate protection and private attempt history. Production builds cannot enable this experimental path. Live service verification is outstanding.

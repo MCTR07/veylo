@@ -31,6 +31,10 @@ test("owner control: singleton RBAC, live MFA, isolation, read-only maintenance,
  await db.exec("begin;"+files+";rollback;")
  assert.equal((await db.query("select to_regclass('veylo_internal.attachments') t")).rows[0].t,null)
  await db.exec("begin;"+files+";commit;")
+ const calendar=await readFile("supabase/proposals/calendar.sql","utf8")
+ await db.exec("begin;"+calendar+";rollback;")
+ assert.equal((await db.query("select to_regclass('veylo_internal.calendar_receipts') t")).rows[0].t,null)
+ await db.exec("begin;"+calendar+";commit;")
  const as=async(uid,sid,aal)=>db.exec(`reset role;set test.uid='${uid}';set test.sid='${sid}';set test.aal='${aal}';set role authenticated`);
  const act=(op,target,val)=>db.query("select public.veylo_owner_action($1,$2,$3::jsonb)",[op,target,JSON.stringify(val)]);
  const state=async()=> (await db.query("select veylo_control_state() as s")).rows[0].s;
@@ -52,6 +56,7 @@ test("owner control: singleton RBAC, live MFA, isolation, read-only maintenance,
  await assert.rejects(db.query("select owner,board,revision from public.veylo_workspaces"),/permission denied/);
  await assert.rejects(db.query("select veylo_control_state()"),/permission denied/);
  await assert.rejects(db.query("select board from veylo_spaces"),/permission denied/);
+ await assert.rejects(db.query("select veylo_calendar_status(null,'Google Calendar')"),/permission denied/);
  await as(a,sa,"aal2");assert.equal((await state()).owner,false);
  await assert.rejects(overview(),/Owner MFA required/);
  await db.exec(`reset role;insert into veylo_internal.owner_account(user_id) values ('${a}')`);
@@ -189,8 +194,41 @@ test("owner control: singleton RBAC, live MFA, isolation, read-only maintenance,
  await assert.rejects(respond(report,"in progress",2),/Permission required/);
  const link=crypto.randomUUID()
  const ticket={id:1,title:"Receipt",group:"inbox",priority:1,status:1,type:"Ticket",attachmentKey:link}
- const data=JSON.stringify({...defaults,counter:2,items:[ticket]})
+ const timed={id:2,title:"Block",type:"Task",priority:2,status:1,group:"inbox",date:"2027-01-05",time:"12:00",minutes:25}
+ const data=JSON.stringify({...defaults,counter:3,items:[ticket,timed]})
  await db.query("update veylo_spaces set revision=3,board=$1 where id=$2",[data,sid.id])
+ const startCalendar=async(space=sid.id,fields=timed,service="Google Calendar")=>
+   (await db.query("select veylo_calendar_begin($1,$2,$3,$4,$5,$6,$7) key",[space,service,fields.id,fields.title,fields.date,fields.time,fields.minutes])).rows[0].key
+ const finishCalendar=(key,status)=>db.query("select veylo_calendar_finish($1,$2)",[key,status])
+ const receipts=async()=> (await db.query("select veylo_calendar_status($1,'Google Calendar') records",[sid.id])).rows[0].records
+ await assert.rejects(startCalendar(null),/Task unavailable/)
+ await assert.rejects(startCalendar(sid.id,{...timed,title:"Stale"}),/Task unavailable/)
+ await assert.rejects(startCalendar(sid.id,{...timed,id:1}),/Task unavailable/)
+ await assert.rejects(startCalendar(sid.id,timed,"Drive"),/Invalid request/)
+ assert.deepEqual(await receipts(),[])
+ const rejected=await startCalendar()
+ await assert.rejects(startCalendar(),/Check calendar/)
+ await finishCalendar(rejected,"rejected")
+ const attempt=await startCalendar()
+ assert.notEqual(attempt,rejected)
+ await assert.rejects(finishCalendar(rejected,"created"),/Receipt unavailable/)
+ assert.equal((await receipts())[0].state,"pending")
+ await as(a,sa,"aal2")
+ await assert.rejects(startCalendar(),/Task unavailable/)
+ assert.deepEqual(await receipts(),[])
+ await assert.rejects(finishCalendar(attempt,"created"),/Receipt unavailable/)
+ await as(b,sb,"aal1")
+ await assert.rejects(startCalendar(),/Access denied/)
+ await assert.rejects(receipts(),/Access denied/)
+ await as(b,sb,"aal2")
+ await finishCalendar(attempt,"created")
+ await assert.rejects(finishCalendar(attempt,"rejected"),/Receipt unavailable/)
+ await assert.rejects(startCalendar(),/Check calendar/)
+ assert.equal((await receipts())[0].state,"created")
+ const otherProvider=await startCalendar(sid.id,timed,"Outlook Calendar")
+ await finishCalendar(otherProvider,"unknown")
+ await assert.rejects(startCalendar(sid.id,timed,"Outlook Calendar"),/Check calendar/)
+ await assert.rejects(db.query("select * from veylo_internal.calendar_receipts"),/permission denied/)
  const upload=(body)=>db.query("select veylo_attach($1,$2,$3,$4) id",[sid.id,link,"receipt.jpg",body])
  const jpeg=Buffer.from("ffd8ff"+("00".repeat(32))+"ffd9","hex").toString("base64")
  await assert.rejects(upload("aGVsbG8="),/Invalid JPEG/)

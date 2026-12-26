@@ -10,6 +10,7 @@ with sync_playwright() as pw:
  page.set_default_timeout(7000)
  uid=str(uuid.uuid4());other=str(uuid.uuid4());user={"id":uid,"email":"owner@example.test"};record={};spaces={};requests=[]
  devices=[dict(id=str(uuid.uuid4()),current=True,started="2026-12-26T10:00Z",mfa=True,recognized=False),dict(id=str(uuid.uuid4()),current=False,started="2026-12-25T10:00Z",mfa=True,recognized=False)]
+ calendar_records=[];event_writes=[];reservation=str(uuid.uuid4())
  is_owner=True;elevated=False;calls=[];flags={"teams":True,"category_suggestions":True};announcements=[];maintenance=False;errors=[]
  def mock(route):
   global elevated,maintenance
@@ -38,6 +39,15 @@ with sync_playwright() as pw:
   elif "veylo_withdraw_request" in url:
    assert requests[0]["id"]==payload["request_id"]
    requests.clear();out=None
+  elif "veylo_calendar_status" in url:out=calendar_records
+  elif "veylo_calendar_begin" in url:
+   assert payload["task_name"]=="Veylo QA" and payload["duration"]==30 and payload["provider"]=="Google Calendar"
+   assert not calendar_records and not event_writes
+   calendar_records.append(dict(task=payload["task_id"],state="pending",marker=reservation,updated_at="2026-12-26T12:32Z"))
+   out=reservation
+  elif "veylo_calendar_finish" in url:
+   assert payload=={"receipt":reservation,"outcome":"created"} and len(event_writes)==1
+   calendar_records[0]["state"]="created";out=None
   elif "veylo_spaces" in url:
    if req.method=="POST":
     sid=str(uuid.uuid4());out={"id":sid,"owner":uid,"board":payload["board"],"revision":1,"label":payload["board"]["name"]};spaces[sid]=out
@@ -59,15 +69,23 @@ with sync_playwright() as pw:
   service_reads=[]
   def google_mock(route):
    url=route.request.url
-   if "calendarList" in url:
+   if "/calendars/primary/events?sendUpdates=none" in url and route.request.method=="POST":
+    body=route.request.post_data_json
+    assert set(body.keys())=={"summary","start","end","id"} and body["summary"]=="Veylo QA"
+    assert body["id"]==reservation.replace("-","") and calendar_records[0]["state"]=="pending"
+    event_writes.append(body)
+    route.fulfill(json=body)
+   elif "calendarList" in url:
     route.fulfill(json={"items":[dict(id="primary",summary="Work QA",primary=True),dict(id="home",summary="Home QA")]})
+   elif "/calendars/primary/events" in url and route.request.method=="GET" and event_writes:
+    route.fulfill(json={"items":event_writes})
    elif "/calendars/home/events" in url:
     service_reads.append("home")
     route.fulfill(json={"items":[dict(id="example",summary="Calendar QA",start=dict(date="2026-12-26"))]})
    else:errors.append("unselected provider request");route.abort()
   page.route("https://www.googleapis.com/**",google_mock)
   page.route("https://accounts.google.com/**",lambda r:r.fulfill(content_type="application/javascript",body="""window.google={accounts:{oauth2:{initTokenClient(opts){
-     if (!opts.scope.includes("calendar.calendarlist.readonly")||opts.include_granted_scopes)throw Error("invalid permissions");
+     if ((!opts.scope.includes("calendar.calendarlist.readonly") && opts.scope!=="https://www.googleapis.com/auth/calendar.events.owned")||opts.include_granted_scopes)throw Error("invalid permissions");
      return {requestAccessToken(){opts.callback({access_token:"stub_for_test"})}}
   }}}}"""))
  page.goto(APP)
@@ -81,7 +99,7 @@ with sync_playwright() as pw:
   page.locator("aside").get_by_role("button",name=section,exact=True).click()
   page.locator("article.studio").wait_for()
   if section=="Integrations":
-   page.get_by_label('Import CSV, JSON or ICS',exact=True).set_input_files({"name":"qa.csv","mimeType":"text/csv","buffer":b"Title,Date\nVeylo QA,2026-12-25"})
+   page.get_by_label('Import CSV, JSON or ICS',exact=True).set_input_files({"name":"qa.csv","mimeType":"text/csv","buffer":b"Title,Date,Time,Notes\nVeylo QA,2026-12-25,10:45,Private"})
    btn("Select all").click();btn("Import selected (1)").click()
    page.get_by_text("Added to your planner.",exact=False).wait_for()
    page.get_by_text("Restore a complete workspace",exact=True).click()
@@ -95,6 +113,9 @@ with sync_playwright() as pw:
    page.get_by_text("Restore a complete workspace",exact=True).click()
    if os.getenv("PROVIDER_TEST"):
     page.get_by_role("combobox",name="Service",exact=True).select_option("Google Calendar")
+    page.get_by_label("Import window").select_option("7")
+    btn("Saved").wait_for()
+    assert record["board"]["importDays"]=={"Google Calendar":7}
     page.get_by_role("checkbox",name="Choose calendars before reading items").check()
     btn("Connect and review").click()
     page.get_by_role("checkbox",name="Home QA").check()
@@ -108,6 +129,27 @@ with sync_playwright() as pw:
     btn("Archive imports (1)").click()
     btn("Saved").wait_for()
     assert record["board"]["items"][-1]["archived"] and not record["board"]["items"][0].get("archived")
+    if os.getenv("VITE_CALENDAR_WRITE")=="enabled":
+     page.get_by_label("Task for calendar").select_option(index=1)
+     page.once("dialog",lambda d:d.dismiss())
+     btn("Authorize and review event").click()
+     page.get_by_text("Cancelled. No event request sent.",exact=True).wait_for()
+     assert not event_writes and not calendar_records
+     def confirm_event(dialog):
+      assert "Veylo QA" in dialog.message and "Google Calendar" in dialog.message and "Private" not in dialog.message
+      dialog.accept()
+     page.once("dialog",confirm_event)
+     btn("Authorize and review event").click()
+     page.get_by_text("Calendar event created.",exact=True).wait_for()
+     btn("Refresh calendar history").click()
+     page.get_by_text("Created. Editing or archiving",exact=False).wait_for()
+     assert not btn("Authorize and review event").count() and len(event_writes)==1 and "stub_for_test" not in json.dumps(record)
+     btn("Connect and review").click()
+     page.get_by_role("checkbox",name="Work QA").check()
+     btn("Read selected sources").click()
+     page.get_by_text("0 new · 0 updates · 0 skipped",exact=True).wait_for()
+     assert len(event_writes)==1 and not btn("Select all").count()
+     print("Confirmed calendar write, cancellation, minimal payload, history and duplicate suppression passed (simulated).",flush=True)
     print("Provider permission picker, single-source read and scoped archive passed (simulated).",flush=True)
   if section=="Intelligence":
    page.get_by_label("Describe a task").fill("Read tomorrow at 10 AM")
