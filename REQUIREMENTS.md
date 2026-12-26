@@ -9,10 +9,10 @@ AWAITING means implemented and awaiting independent verification. See [the teste
 |Section|Implementation or review target|Test family|Dependency|
 |---|---|---|---|
 |4.5|Connections.tsx, SourceInfo.tsx | owner_browser.py | OAuth|
-|4.5.1|providers.ts, Teams.tsx, CalendarPublish.tsx, calendarWrite.ts, ../supabase/proposals/calendar.sql | workspace.test.mjs, providers.test.mjs, calendar-write.test.mjs, owner.test.mjs | OAuth|
-|4.5.2|providers.ts, Connections.tsx, CalendarPublish.tsx, calendarWrite.ts, ../supabase/proposals/calendar.sql | providers.test.mjs, calendar-write.test.mjs, owner.test.mjs, owner_browser.py | OAuth|
+|4.5.1|providers.ts, Teams.tsx, CalendarPublish.tsx, calendarWrite.ts, ../supabase/proposals/calendar.sql, Connections.tsx, exchange.ts, taskRefresh.ts, modules.ts | workspace.test.mjs, providers.test.mjs, calendar-write.test.mjs, owner.test.mjs, task-refresh.test.mjs, owner_browser.py | OAuth|
+|4.5.2|providers.ts, Connections.tsx, CalendarPublish.tsx, calendarWrite.ts, ../supabase/proposals/calendar.sql, exchange.ts, taskRefresh.ts, modules.ts | providers.test.mjs, calendar-write.test.mjs, owner.test.mjs, owner_browser.py, task-refresh.test.mjs | OAuth|
 |4.5.3|exchange.ts, Connections.tsx, Daily.tsx | exchange.test.mjs | Web|
-|4.5.4|providers.ts, exchange.ts | providers.test.mjs | OAuth|
+|4.5.4|providers.ts, exchange.ts, Connections.tsx, taskRefresh.ts, modules.ts | providers.test.mjs, task-refresh.test.mjs, owner_browser.py | OAuth|
 |4.6|Assistant.tsx, Intelligence.tsx | assist.test.mjs | AI|
 |4.6.1|Intelligence.tsx, LocalCoach.tsx, coach.ts | suggest.test.mjs, owner_browser.py | Web|
 |4.6.2|suggest.ts | suggest.test.mjs | Web|
@@ -48,13 +48,13 @@ AWAITING means implemented and awaiting independent verification. See [the teste
 
 |Scope|Pending|Partial|Configuration|Blocked|Awaiting verification|Verified|Deferred|Not applicable|Total|
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-|4.5|10|51|32|0|0|0|0|0|93|
+|4.5|6|55|32|0|0|0|0|0|93|
 |4.6|0|61|1|0|0|0|0|0|62|
 |4.7|0|133|0|0|0|0|0|0|133|
 |4.8|0|114|4|1|0|0|0|0|119|
 |4.9|0|147|1|0|14|0|0|0|162|
 |Common|35|376|0|20|0|0|0|0|431|
-|All|45|882|38|21|14|0|0|0|1000|
+|All|41|886|38|21|14|0|0|0|1000|
 
 |ID|Section|State|Acceptance requirement|
 |---|---|---|---|
@@ -268,7 +268,7 @@ AWAITING means implemented and awaiting independent verification. See [the teste
 |L0274|4.5|PARTIAL|Sharing drafts.|
 |L0275|4.5|PARTIAL|Import/export functionality.|
 |L0276|4.5|PARTIAL|Authenticated API connections.|
-|L0277|4.5|PENDING|One-way synchronization.|
+|L0277|4.5|PARTIAL|One-way synchronization.|
 |L0278|4.5|PENDING|Two-way synchronization.|
 |L0280|4.5|PARTIAL|Never present a shortcut as a connected account.|
 |L0286|4.5.1|PARTIAL|Implement Microsoft Graph integration using Microsoft Entra ID and secure OAuth.|
@@ -289,7 +289,7 @@ AWAITING means implemented and awaiting independent verification. See [the teste
 |L0308|4.5.1|CONFIG|Show tasks beside meetings.|
 |L0309|4.5.1|CONFIG|Allow users to convert meetings into tasks.|
 |L0310|4.5.1|PARTIAL|Support calendar event creation.|
-|L0311|4.5.1|PENDING|Allow optional task synchronization.|
+|L0311|4.5.1|PARTIAL|Allow optional task synchronization.|
 |L0312|4.5.1|PARTIAL|Support selected calendar visibility.|
 |L0313|4.5.1|PARTIAL|Handle time zones correctly.|
 |L0314|4.5.1|PARTIAL|Handle recurring events.|
@@ -310,7 +310,7 @@ AWAITING means implemented and awaiting independent verification. See [the teste
 |L0340|4.5.2|CONFIG|Import Google Tasks.|
 |L0341|4.5.2|CONFIG|Convert selected emails into tasks.|
 |L0342|4.5.2|CONFIG|Attach authorized Drive file links.|
-|L0343|4.5.2|PENDING|Synchronize deadlines.|
+|L0343|4.5.2|PARTIAL|Synchronize deadlines.|
 |L0344|4.5.2|PARTIAL|Manage multiple calendars.|
 |L0345|4.5.2|CONFIG|Prevent duplicate records.|
 |L0346|4.5.2|PENDING|Optional two-way synchronization.|
@@ -327,7 +327,7 @@ AWAITING means implemented and awaiting independent verification. See [the teste
 |L0374|4.5.4|PARTIAL|Build a reusable synchronization architecture.|
 |L0378|4.5.4|PARTIAL|External record mapping.|
 |L0379|4.5.4|PARTIAL|Provider-specific identifiers.|
-|L0380|4.5.4|PENDING|Incremental synchronization.|
+|L0380|4.5.4|PARTIAL|Incremental synchronization.|
 |L0381|4.5.4|PARTIAL|Duplicate prevention.|
 |L0382|4.5.4|PARTIAL|Conflict resolution.|
 |L0383|4.5.4|PARTIAL|Retry handling.|

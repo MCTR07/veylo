@@ -22,11 +22,11 @@ const descriptions = {
   ],
   "Google Tasks": [
     ListTodo,
-    "Bring in open tasks and their due dates from a list you choose.",
+    "Review open tasks, scheduled dates and deadlines. Refresh to review completion and removal of linked tasks.",
   ],
   "Microsoft To Do": [
     CheckSquare,
-    "Review unfinished tasks and deadlines across your lists.",
+    "Review open tasks, deadlines and changes to linked task completion across your lists.",
   ],
   Planner: [
     Columns3,

@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { db } from "./client";
+import { showChange, type TaskChoice } from "./taskRefresh";
+import { storedSize } from "./restore";
+import { recordTransitions } from "./modules";
+import { recordInsights } from "./premium";
 import { SourceInfo } from "./SourceInfo";
 import CalendarPublish from "./CalendarPublish";
 import { callback, publicId } from "./Teams";
@@ -73,7 +77,14 @@ export default function Connections({
   }>();
   const scopes = readScopes(service, many);
   const [source, from] = useState("File");
-  const { changes } = reviewRows(rows, b.items);
+  const [since, setSince] = useState("");
+  const [decisions, decide] = useState(new Map<string, TaskChoice>());
+  const { changes, taskChanges } = reviewRows(rows, b.items);
+  const missingDecision = picked.some((i) =>
+    taskChanges
+      .get(rows[i]?.sourceKey || "")
+      ?.some((delta) => delta.conflict && !decisions.has(delta.key)),
+  );
   const [ready, setReady] = useState(false),
     [last, stamp] = useState("");
   const client = useRef<any>(null),
@@ -89,6 +100,8 @@ export default function Connections({
     r.sourceKey?.startsWith(service + ":"),
   ).length;
   function reset() {
+    decide(new Map());
+    setSince("");
     setIssue(false);
     showLists(undefined);
     chooseLists([]);
@@ -148,6 +161,7 @@ export default function Connections({
   function stage(list: Draft[], origin = "File") {
     const result = reviewRows(list, b.items);
     from(origin);
+    decide(new Map());
     preview(result.list);
     pick([]);
     say(
@@ -157,7 +171,10 @@ export default function Connections({
         result.changes.size +
         " updates · " +
         (list.length - result.list.length) +
-        " skipped",
+        " skipped" +
+        (result.ambiguous.size
+          ? " · Conflicting source IDs were skipped. Compare the linked entries or read one list at a time."
+          : ""),
     );
   }
   async function authorize(scopes: string[]): Promise<string> {
@@ -227,7 +244,11 @@ export default function Connections({
         signal,
         today,
         many ? select : undefined,
-        { published, days },
+        {
+          published,
+          days,
+          changedSince: service === "Google Tasks" ? since : undefined,
+        },
       );
       if (!signal.aborted) {
         stage(list, service);
@@ -291,6 +312,28 @@ export default function Connections({
                       : "Waiting for authorization service"
           }
         />
+        {service === "Google Tasks" && (
+          <label>
+            Changed since (UTC)
+            <input
+              type="date"
+              max={today}
+              value={since}
+              disabled={busy || writing}
+              onChange={(event) => {
+                const value = event.currentTarget.value;
+                if (event.currentTarget.validity.valid) {
+                  reset();
+                  setSince(value);
+                }
+              }}
+            />
+            <small>
+              Leave blank for a full read. Selected lists include reported
+              deletions and completion changes for linked tasks.
+            </small>
+          </label>
+        )}
         {calendar && (
           <label>
             Import window
@@ -551,54 +594,107 @@ export default function Connections({
             <button onClick={() => pick([])}>Clear selection</button>
           </div>
           {rows.map((r, i) => (
-            <label className="choice" key={i}>
-              <input
-                type="checkbox"
-                checked={picked.includes(i)}
-                onChange={(e) =>
-                  pick(
-                    e.target.checked
-                      ? [...picked, i]
-                      : picked.filter((x) => x !== i),
-                  )
-                }
-              />
-              <span>
-                {changes.has(r.sourceKey || "") && (
-                  <strong>
-                    {r.cancelled
-                      ? "Archive cancelled event"
-                      : "Replace imported details"}{" "}
-                    · {changes.get(r.sourceKey!)?.title}{" "}
-                    {changes.get(r.sourceKey!)?.date}{" "}
-                    {changes.get(r.sourceKey!)?.time}
-                    <br />
-                  </strong>
-                )}
-                {r.title} · {r.date} {r.time} {r.organizer} {r.calendar}
-                <br />
-                {r.notes}
-              </span>
-            </label>
+            <div key={i}>
+              <label className="choice">
+                <input
+                  type="checkbox"
+                  checked={picked.includes(i)}
+                  onChange={(e) =>
+                    pick(
+                      e.target.checked
+                        ? [...picked, i]
+                        : picked.filter((x) => x !== i),
+                    )
+                  }
+                />
+                <span>
+                  {changes.has(r.sourceKey || "") && (
+                    <strong>
+                      {r.cancelled
+                        ? r.sourceTask
+                          ? "Archive removed task"
+                          : "Archive cancelled event"
+                        : r.sourceTask
+                          ? taskChanges.get(r.sourceKey!)?.length === 0
+                            ? "Update source history only"
+                            : "Review linked task"
+                          : "Replace imported details"}{" "}
+                      · {changes.get(r.sourceKey!)?.title}{" "}
+                      {changes.get(r.sourceKey!)?.date}{" "}
+                      {changes.get(r.sourceKey!)?.time}
+                      <br />
+                    </strong>
+                  )}
+                  {r.title} · {r.date} {r.time} {r.organizer} {r.calendar}
+                  {r.deadline && <> · Deadline {r.deadline}</>}
+                  <br />
+                  {r.notes}
+                </span>
+              </label>
+              {taskChanges.get(r.sourceKey || "")?.map((delta) => (
+                <div className="sourceChange" key={delta.key}>
+                  <b>{delta.field}</b> · {showChange(delta.field, delta.before)}{" "}
+                  → {showChange(delta.field, delta.after)}
+                  {delta.conflict && (
+                    <label>
+                      Resolve {delta.field} for {r.title}
+                      <select
+                        value={decisions.get(delta.key) || ""}
+                        disabled={!picked.includes(i)}
+                        onChange={(e) => {
+                          const choice = e.target.value;
+                          decide((old) => {
+                            const next = new Map(old);
+                            if (choice === "local" || choice === "provider")
+                              next.set(delta.key, choice);
+                            else next.delete(delta.key);
+                            return next;
+                          });
+                        }}
+                      >
+                        <option value="">Choose which value to keep</option>
+                        <option value="local">Keep my edit</option>
+                        <option value="provider">Use provider value</option>
+                      </select>
+                    </label>
+                  )}
+                </div>
+              ))}
+            </div>
           ))}
+          {missingDecision && (
+            <p role="status">
+              Review conflicting fields on the selected tasks.
+            </p>
+          )}
           <button
-            disabled={!picked.length}
+            disabled={
+              !picked.length || missingDecision || busy || writing || !enabled
+            }
             onClick={() => {
               const list = rows.filter((_, i) => picked.includes(i));
               if (
                 list.some((r) => changes.has(r.sourceKey || "")) &&
                 !confirm(
-                  "Apply selected changes? Updated details will replace local edits to those fields. Cancelled events move to Archive.",
+                  "Apply the selected changes? Removed tasks and cancelled events move to Archive. Imported calendar fields will replace local edits. No change will be sent to your provider.",
                 )
               )
                 return;
               const copy = structuredClone(b);
-              acceptRows(copy, list, source);
-              if (new Blob([JSON.stringify(copy)]).size > 1750000) {
-                say("Workspace too large. Select fewer items.");
+              try {
+                acceptRows(copy, list, source, decisions);
+                recordTransitions(b.items, copy.items, Date.now());
+                recordInsights(b, copy, new Date());
+                if (storedSize(copy) > 2_000_000) {
+                  say("Workspace too large. Select fewer items.");
+                  return;
+                }
+              } catch {
+                say("The import changed. Review your selections again.");
                 return;
               }
-              update((n: any) => acceptRows(n, list, source));
+              update((n: any) => acceptRows(n, list, source, decisions));
+              decide(new Map());
               preview([]);
               pick([]);
               say("Added to your planner. Check cloud status above.");

@@ -110,3 +110,9 @@ Preview includes command search, widget width and drag controls, timer recovery 
 - Protected drafts against stale acknowledgments and interleaved changes in another tab. Added warnings and export options for limited storage.
 - Required a current session check before opening the staged MFA workspace and rechecked it after focus, reconnect and session changes. Added denial, retry and offline regression coverage.
 - Distinguished implemented items awaiting verification from partial requirements and expanded the status counts.
+
+## V4.9 stabilization · checkpoint 12
+
+- Added reviewed one-way task refresh for Google Tasks, Microsoft To Do and Planner. Supported separate Google scheduled dates and deadlines, a modified-since date, reported removals, completion and reopening.
+- Added per-field conflict decisions, retained independent local edits and blocked ambiguous links. New copies and local recurrences no longer inherit the provider identity.
+- Validated provider history during restore and changed import-size checks to the normalized database byte limit.

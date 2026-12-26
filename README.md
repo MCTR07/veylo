@@ -59,7 +59,7 @@ Register the exact preview origin in Google Identity Services as a web app and s
 
 |Version|Built for review|Open gates|
 |---|---|---|
-|4.5|Source and date-window controls, reviewed imports, printing, JSON restore, limited recurrence and opt-in calendar creation in isolation|Hosted consent, persistent synchronization, provider change tracking, verified writes and reliable offline starts|
+|4.5|Source and date-window controls, reviewed task refresh and field conflicts, printing, JSON restore, limited recurrence and opt-in calendar creation in isolation|Hosted consent, persistent synchronization, provider change tracking, verified writes and reliable offline starts|
 |4.6|Local project checklists, priority suggestions, free windows, overnight planning and optional metered AI route|Live approved provider, advanced time zones, full conflict and command verification|
 |4.7|Private space proposal, profession presets, grade scale controls, timetable overlaps, billing drafts, project metrics, decisions, ticket history and staged images|Complete workflows, protected documents, hosted account separation and restoration|
 |4.8|Staged sign-in review, account controls, optional TOTP, passkey and app-grant controls, owner calendar switches and separate support queues|Hosted MFA and WebAuthn, recovery codes, provider revocation, operational retention and migration testing|
@@ -90,3 +90,7 @@ Read [STORAGE.md](STORAGE.md) before isolated migration testing. In Security Cen
 ### Recovering changes after a lost connection
 
 Open the storage status and select **Review cloud changes**. Download both private copies if needed. Independent edits are combined. Choose the device or cloud value for each overlap, then use **Save reviewed merge**. If a newer cloud revision arrived during review, refresh the comparison. Cancelling keeps both copies unchanged. A missing shared base prevents an automatic merge. If a storage warning appears, download your latest changes before leaving the tab. The staged MFA build requires current session verification before it opens stored drafts.
+
+### Reviewing tasks from connected services
+
+Choose a task service in Integrations, authorize a read, then select the additions or changes to apply. A Google Tasks read can be limited by a UTC modification date. Leave the date blank for a full read. The planner distinguishes a scheduled day from a deadline. If the same field was edited in both places, choose the value to keep. Only selected changes are applied. Removed source tasks can be archived after review. This flow does not modify the external task or keep a background connection.

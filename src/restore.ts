@@ -226,6 +226,30 @@ export function restore(raw: string, current: Doc) {
     groups.add(g.id);
   }
   for (const r of b.items) {
+    if (r?.sourceTask !== undefined) {
+      const v = r.sourceTask;
+      check(
+        object(v) &&
+          Object.keys(v).every((k) =>
+            ["title", "date", "deadline", "status"].includes(k),
+          ) &&
+          text(v.title) &&
+          v.title.trim() &&
+          [0, 3].includes(v.status),
+      );
+      for (const day of [v.date, v.deadline])
+        check(
+          day === "" ||
+            (text(day, 10) &&
+              /^\d{4}-\d{2}-\d{2}$/.test(day) &&
+              Number.isFinite(Date.parse(day)) &&
+              new Date(day).toISOString().startsWith(day)),
+        );
+      check(
+        typeof r.sourceKey === "string" &&
+          /^(Google Tasks|Microsoft To Do|Planner):.+/.test(r.sourceKey),
+      );
+    }
     if (r.archived !== undefined) check(typeof r.archived === "boolean");
     if (r.archivedAt !== undefined)
       check(Number.isSafeInteger(r.archivedAt) && r.archivedAt > 0);

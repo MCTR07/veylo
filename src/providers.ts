@@ -1,4 +1,4 @@
-import { localDay, type Draft } from "./exchange.ts";
+import { localDay, validDay, type Draft } from "./exchange.ts";
 export const services = {
   "Outlook Calendar": ["Calendars.Read", "calendarView"],
   "Microsoft To Do": ["Tasks.Read", "todo/lists"],
@@ -47,7 +47,11 @@ export async function pull(
   signal: AbortSignal,
   today: string,
   select?: SelectCollections,
-  options: { published?: ReadonlySet<string>; days?: number } = {},
+  options: {
+    published?: ReadonlySet<string>;
+    days?: number;
+    changedSince?: string;
+  } = {},
 ): Promise<Draft[]> {
   const google = isGoogle(s),
     base = google
@@ -127,6 +131,26 @@ export async function pull(
   end.setDate(end.getDate() + days);
   const range = [start, end].map((d) => encodeURIComponent(d.toISOString()));
   let path: string = services[s][1];
+  const taskSource =
+    s === "Google Tasks" || s === "Microsoft To Do" || s === "Planner";
+  if (
+    options.changedSince &&
+    (s !== "Google Tasks" ||
+      !validDay(options.changedSince) ||
+      options.changedSince > today)
+  )
+    throw Error("Invalid modification date.");
+  if (s === "Google Tasks") {
+    const query = new URLSearchParams({
+      showDeleted: "true",
+      showCompleted: "true",
+      showHidden: "true",
+      maxResults: "100",
+    });
+    if (options.changedSince)
+      query.set("updatedMin", options.changedSince + "T00:00:00.000Z");
+    path += "?" + query;
+  }
   if (s === "Outlook Calendar")
     path +=
       "?startDateTime=" + range[0] + "&endDateTime=" + range[1] + "&$top=100";
@@ -173,7 +197,7 @@ export async function pull(
           : s === "Outlook Calendar"
             ? "calendars/" + id + "/" + path
             : s === "Google Tasks"
-              ? "tasks/v1/lists/" + id + "/tasks"
+              ? path.replace("/@default/", "/" + id + "/")
               : "todo/lists/" + id + "/tasks";
       const batch = await pages(resource);
       if (rows.length + batch.length > 1000)
@@ -231,13 +255,47 @@ export async function pull(
         r.id &&
         !(
           s.endsWith("Calendar") && ignored.has(google ? r.id : r.transactionId)
-        ) &&
-        !r.completedDateTime &&
-        r.status !== "completed" &&
-        r.percentComplete !== 100,
+        ),
     )
     .map((r) => {
       identifier(r.id);
+      if (taskSource) {
+        const scheduled =
+          s === "Google Tasks"
+            ? r.due?.slice(0, 10)
+            : (r.dueDateTime?.dateTime || r.dueDateTime)?.slice(0, 10);
+        const deadlineDate = r.deadline?.date;
+        const limit =
+          s === "Google Tasks"
+            ? deadlineDate
+              ? [deadlineDate.year, deadlineDate.month, deadlineDate.day]
+                  .map((n, i) => String(n).padStart(i ? 2 : 4, "0"))
+                  .join("-")
+              : ""
+            : scheduled || "";
+        if ((scheduled && !validDay(scheduled)) || (limit && !validDay(limit)))
+          throw Error("Invalid task date.");
+        const title = String(r.title || "Untitled");
+        const status: 0 | 3 =
+          r.completedDateTime ||
+          r.status === "completed" ||
+          r.percentComplete === 100
+            ? 3
+            : 0;
+        return {
+          sourceKey: s + ":" + r.id,
+          title,
+          notes:
+            typeof r.webUrl === "string" && r.webUrl.startsWith("https://")
+              ? r.webUrl
+              : "",
+          date: scheduled || limit || today,
+          deadline: limit,
+          status,
+          cancelled: r.deleted === true,
+          sourceTask: { title, date: scheduled || "", deadline: limit, status },
+        };
+      }
       const raw = r.start?.dateTime;
       const date = raw && !r.isAllDay ? stamp(raw, r.start?.timeZone) : null;
       const minutes =

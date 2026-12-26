@@ -204,9 +204,15 @@ export function recordTransitions(
   time: number,
 ) {
   const byId = new Map(previous.map((r) => [r.id, r]));
+  const imported = new Set(previous.map((r) => r.sourceKey).filter(Boolean));
   for (const r of current) {
     const old = byId.get(r.id);
     if (!old) {
+      // A duplicate or local recurrence is independent of the original provider record.
+      if (r.sourceKey && imported.has(r.sourceKey)) {
+        delete r.sourceKey;
+        delete r.sourceTask;
+      }
       r.createdAt = time;
       delete r.attachmentKey;
       delete r.completedAt;

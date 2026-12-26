@@ -1,3 +1,9 @@
+import {
+  changesToTask,
+  type TaskSnapshot,
+  type TaskChoice,
+  type TaskChange,
+} from "./taskRefresh.ts";
 import ICAL from "ical.js";
 export type Draft = {
   title: string;
@@ -13,6 +19,8 @@ export type Draft = {
   calendar?: string;
   meeting?: boolean;
   cancelled?: boolean;
+  deadline?: string;
+  sourceTask?: TaskSnapshot;
 };
 export function localDay(d: Date) {
   return [d.getFullYear(), d.getMonth() + 1, d.getDate()]
@@ -303,14 +311,46 @@ export function readICS(text: string): Draft[] {
 export function reviewRows(rows: Draft[], existing: Draft[]) {
   const unique = clean(rows, []);
   const newRows = new Set(clean(unique, existing));
-  const byKey = new Map(
-    existing.filter((x) => x.sourceKey).map((x) => [x.sourceKey, x]),
-  );
+  const byKey = new Map<string, Draft>();
+  const ambiguous = new Set<string>();
+  const incoming = new Map<string, Draft>();
+  for (const row of rows) {
+    const key = row.sourceKey;
+    if (!key) continue;
+    const prior = incoming.get(key);
+    if (prior && JSON.stringify(prior) !== JSON.stringify(row))
+      ambiguous.add(key);
+    incoming.set(key, row);
+  }
+  for (const row of existing) {
+    const key = row.sourceKey;
+    if (!key || !incoming.has(key)) continue;
+    if (byKey.has(key)) ambiguous.add(key);
+    byKey.set(key, row);
+  }
   const changes = new Map<string, Draft>();
+  const taskChanges = new Map<string, TaskChange[]>();
   const list = unique.filter((r) => {
+    if (r.sourceKey && ambiguous.has(r.sourceKey)) return false;
     const before = r.sourceKey && byKey.get(r.sourceKey);
-    if (!before) return newRows.has(r) && !r.cancelled;
+    if (!before)
+      return newRows.has(r) && !r.cancelled && r.sourceTask?.status !== 3;
     if ((before as any).archived) return false;
+    if (r.sourceTask && !r.cancelled) {
+      const fields = changesToTask(before, r.sourceTask);
+      const prior = before.sourceTask;
+      const next = r.sourceTask;
+      const changed =
+        prior &&
+        (prior.date !== next.date ||
+          prior.status !== next.status ||
+          prior.title !== next.title ||
+          prior.deadline !== next.deadline);
+      if (!fields.length && !changed) return false;
+      taskChanges.set(r.sourceKey!, fields);
+      changes.set(r.sourceKey!, before);
+      return true;
+    }
     if (
       r.cancelled ||
       (
@@ -330,17 +370,40 @@ export function reviewRows(rows: Draft[], existing: Draft[]) {
     }
     return false;
   });
-  return { list, changes };
+  return { list, changes, taskChanges, ambiguous };
 }
-export function acceptRows(board: any, rows: Draft[], source: string) {
-  const { list, changes } = reviewRows(rows, board.items);
+export function acceptRows(
+  board: any,
+  rows: Draft[],
+  source: string,
+  decisions: ReadonlyMap<string, TaskChoice> = new Map(),
+) {
+  const { list, changes, taskChanges, ambiguous } = reviewRows(
+    rows,
+    board.items,
+  );
+  if (ambiguous.size)
+    throw Error("Ambiguous source records. Review each linked task.");
+  for (const fields of taskChanges.values()) {
+    for (const delta of fields) {
+      const decision = decisions.get(delta.key);
+      if (delta.conflict && decision !== "local" && decision !== "provider")
+        throw Error("Review conflicting fields before importing.");
+    }
+  }
   const additions = list.filter((r) => !changes.has(r.sourceKey || ""));
   append(board, additions);
   for (const r of list) {
     const existing = r.sourceKey && changes.get(r.sourceKey);
     if (!existing) continue;
     if (r.cancelled) Object.assign(existing, { archived: true });
-    else
+    else if (r.sourceTask) {
+      for (const delta of taskChanges.get(r.sourceKey!) || []) {
+        if (!delta.conflict || decisions.get(delta.key) === "provider")
+          Object.assign(existing, { [delta.field]: delta.after });
+      }
+      existing.sourceTask = structuredClone(r.sourceTask);
+    } else
       for (const key of [
         "title",
         "date",

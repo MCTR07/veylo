@@ -81,7 +81,7 @@ with sync_playwright() as pw:
  btn=lambda s:page.get_by_role("button",name=s,exact=True).first
  if os.getenv("PROVIDER_TEST"):
   # Stub both identity client and external API. No requests may leave this origin.
-  service_reads=[]
+  service_reads=[];task_reads=[]
   def google_mock(route):
    url=route.request.url
    if "/calendars/primary/events?sendUpdates=none" in url and route.request.method=="POST":
@@ -90,6 +90,14 @@ with sync_playwright() as pw:
     assert body["id"]==reservation.replace("-","") and calendar_records[0]["state"]=="pending"
     event_writes.append(body)
     route.fulfill(json=body)
+   elif "/tasks/v1/lists/@default/tasks?" in url:
+    assert route.request.method=="GET" and "showDeleted=true" in url and "showHidden=true" in url
+    assert "updatedMin=2026-01-01" in url
+    task_reads.append(url)
+    changed=len(task_reads)>1
+    task=dict(id="google-task-id",title="Provider title" if changed else "Reading assignment",due="2027-01-15T00:00:00Z",deadline=dict(date=dict(year=2027,month=1,day=22 if changed else 19)),status="needsAction")
+    if len(task_reads)>3:task=dict(id="google-task-id",deleted=True)
+    route.fulfill(json={"items":[task,dict(id="finished",status="completed",title="Skip this finished task")]})
    elif "calendarList" in url:
     route.fulfill(json={"items":[dict(id="primary",summary="Work QA",primary=True),dict(id="home",summary="Home QA")]})
    elif "/calendars/primary/events" in url and route.request.method=="GET" and event_writes:
@@ -100,7 +108,7 @@ with sync_playwright() as pw:
    else:errors.append("unselected provider request");route.abort()
   page.route("https://www.googleapis.com/**",google_mock)
   page.route("https://accounts.google.com/**",lambda r:r.fulfill(content_type="application/javascript",body="""window.google={accounts:{oauth2:{initTokenClient(opts){
-     if ((!opts.scope.includes("calendar.calendarlist.readonly") && opts.scope!=="https://www.googleapis.com/auth/calendar.events.owned")||opts.include_granted_scopes)throw Error("invalid permissions");
+     if ((!opts.scope.includes("calendar.calendarlist.readonly") && opts.scope!=="https://www.googleapis.com/auth/calendar.events.owned" && opts.scope!=="https://www.googleapis.com/auth/tasks.readonly")||opts.include_granted_scopes)throw Error("invalid permissions");
      return {requestAccessToken(){opts.callback({access_token:"stub_for_test"})}}
   }}}}"""))
  if os.getenv("AI_TEST"):
@@ -173,6 +181,43 @@ with sync_playwright() as pw:
      assert len(event_writes)==1 and not btn("Select all").count()
      print("Confirmed calendar write, cancellation, minimal payload, history and duplicate suppression passed (simulated).",flush=True)
     print("Provider permission picker, single-source read and scoped archive passed (simulated).",flush=True)
+    page.get_by_role("combobox",name="Service",exact=True).select_option("Google Tasks")
+    page.get_by_label("Changed since (UTC)").fill("2026-01-01")
+    btn("Connect and review").click()
+    btn("Select all").click()
+    btn("Import selected (1)").click()
+    btn("Saved").wait_for()
+    def linked():
+     return next(row for row in record["board"]["items"] if row.get("sourceKey")=="Google Tasks:google-task-id")
+    assert linked()["deadline"]=="2027-01-19"
+    btn("Search and commands").click()
+    page.get_by_label("Find tasks or commands").fill("Reading assignment")
+    btn("Task · Reading assignment").click()
+    page.get_by_label("Name",exact=True).first.fill("My local title")
+    btn("Save").click()
+    btn("Saved").wait_for()
+    btn("Refresh import").click()
+    btn("Select all").click()
+    assert btn("Import selected (1)").is_disabled()
+    page.get_by_label("Resolve title for Provider title").select_option("local")
+    page.once("dialog",lambda d:d.dismiss())
+    btn("Import selected (1)").click()
+    assert linked()["deadline"]=="2027-01-19"
+    page.once("dialog",lambda d:d.accept())
+    btn("Import selected (1)").click()
+    btn("Saved").wait_for()
+    assert linked()["title"]=="My local title" and linked()["deadline"]=="2027-01-22"
+    btn("Refresh import").click()
+    page.get_by_text("0 new · 0 updates · 2 skipped",exact=True).wait_for()
+    btn("Refresh import").click()
+    page.get_by_text("Archive removed task",exact=False).first.wait_for()
+    btn("Select all").click()
+    page.once("dialog",lambda d:d.accept())
+    btn("Import selected (1)").click()
+    btn("Saved").wait_for()
+    assert linked()["archived"] and len(task_reads)==4 and "stub_for_test" not in json.dumps(record)
+    print("Google task date filter, title conflict, cancellation, deadline update and deletion review passed (simulated).",flush=True)
+
   if section=="Intelligence":
    if os.getenv("AI_TEST"):
     page.get_by_label("Text to send").fill("Plan this week")
