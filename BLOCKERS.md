@@ -112,3 +112,7 @@ A missing common copy prevents automatic comparison. Review private exports manu
 ## Task refresh acceptance · L0277–0278, L0311, L0343–0346 and L0380–0396
 
 Use the staging origins and clients above with Google Tasks read-only access or Microsoft Tasks.Read on disposable accounts. Compare task lists separately and together. Change a schedule, a deadline and completion status independently. Change the same title on the device and at the provider. Verify both choices, cancellation, reload, a second refresh and expired permissions. Check explicit removals separately from missing pages. Test Google changes from a UTC date and follow with a full read. Microsoft and Google account binding across reauthorization, durable server grants, unattended synchronization, general incremental cursors, full deletion handling and authorized task write-back still need work. No provider credentials belong in chat or source.
+
+## Large-list verification · L0950–1013, L1248, L1254, L1257
+
+On a separate staging account, repeat the 1,900-row exercise in list, ticket, card and spreadsheet views. Compare another authenticated session, print preview, assistive technology and real hardware at different scale settings. Recheck overflow, keyboard focus across page boundaries, edits during resizing, drag while scrolling and every row in exports. Measure field interaction latency and full signed-in performance separately. The local scenario uses intercepted storage. Kanban and alternate planner views still need large-data performance review.

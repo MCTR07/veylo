@@ -1,3 +1,5 @@
+import {datePage, daySize} from "./windowing";
+import {usePrinting} from "./usePrinting";
 import {PriorityMatrix,Timeline} from "./PlanningViews";
 import Ambience from "./Ambience"
 import CalendarTools from "./CalendarTools"
@@ -241,6 +243,12 @@ export default function Daily({
   const minutes = (d: string) =>
     rows(d).reduce((sum, r) => sum + (Number(r.minutes) || 0), 0);
   const names = [...new Set(all.map((r) => r.title))];
+  const printing = usePrinting();
+  const [taskPages, setTaskPages] = useState<Record<string,number>>({});
+  function showPage(date: string, page: number) {
+    choose(0);
+    setTaskPages((pages) => ({ ...pages, [date]: page }));
+  }
   const rank = usePrioritySwap(byDay, update, [view, anchor, until, cards].join("/"));
   const { held } = rank;
   function insert(d: string, t: string, id?: number, after = 0, copy?: Row) {
@@ -324,6 +332,88 @@ export default function Daily({
   }
   function table(d: string) {
     const list = rows(d);
+    const { first, end, page, pages } = datePage(list.length, taskPages[d] || 0);
+    const shown = printing ? list : list.slice(first, end);
+    function position(r: Row, index: number) {
+      const number = (printing ? 0 : first) + index + 1;
+      if (printing) return <span>{number}</span>;
+      const keys = rank.keys(r);
+      const name = "Swap position " + number;
+      if (pages === 1)
+        return (
+          <select
+            aria-label={name}
+            value={r.id}
+            onChange={(e) => rank.swap(d, r.id, +e.target.value)}
+            {...keys}
+          >
+            {list.map((item, i) => (
+              <option key={item.id} value={item.id}>
+                {i + 1}
+              </option>
+            ))}
+          </select>
+        );
+      return (
+        <input
+          className="swapNumber"
+          aria-label={name}
+          data-swap-id={r.id}
+          type="number"
+          min={1}
+          max={list.length}
+          required
+          inputMode="numeric"
+          enterKeyHint="go"
+          defaultValue={number}
+          key={number}
+          {...keys}
+          title="Enter a position and press Enter, or use Alt + ↑ or Alt + ↓"
+          onFocus={(e) => e.currentTarget.select()}
+          onBlur={(e) => {
+            e.currentTarget.value = String(number);
+          }}
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return;
+            const el = e.currentTarget;
+            if (e.key === "Escape") el.value = String(number);
+            if (e.key === "Enter") {
+              e.preventDefault();
+              if (!el.reportValidity()) return;
+              const target = list[el.valueAsNumber - 1];
+              el.value = String(number);
+              if (target && target.id !== r.id) {
+                rank.swap(d, r.id, target.id);
+                requestAnimationFrame(() => {
+                  document
+                    .querySelector<HTMLInputElement>(
+                      '[data-swap-id="' + target.id + '"]',
+                    )
+                    ?.focus();
+                });
+              }
+              return;
+            }
+            keys.onKeyDown(e);
+            if (
+              !e.defaultPrevented ||
+              !e.altKey ||
+              !["ArrowUp", "ArrowDown"].includes(e.key)
+            )
+              return;
+            const next = number - 1 + (e.key === "ArrowUp" ? -1 : 1);
+            if (!list[next]) return;
+            if (next < first || next >= end)
+              showPage(d, Math.floor(next / daySize));
+            requestAnimationFrame(() => {
+              document
+                .querySelector<HTMLInputElement>('[data-swap-id="' + r.id + '"]')
+                ?.focus();
+            });
+          }}
+        />
+      );
+    }
     const showSwap = held > 0 && list.some((item) => item.id === held);
     return (
       <section className="dayblock" key={d}>
@@ -352,9 +442,26 @@ export default function Daily({
             Details
           </button>
         </div>
+        {pages>1 && !printing && (
+          <div className="strip dayPages">
+            <button type="button" aria-label="Previous tasks" disabled={!page}
+              onClick={() => showPage(d,page-1)}><ArrowLeft /></button>
+            <select aria-label={"Task page for "+d} value={page}
+              onChange={e => showPage(d,Number(e.target.value))}>
+              {Array.from({length:pages}, (_, i) => (
+                <option key={i} value={i}>
+                  {i*daySize+1}–{Math.min((i+1)*daySize,list.length)} of {list.length}
+                </option>
+              ))}
+            </select>
+            <button type="button" aria-label="Next tasks" disabled={page===pages-1}
+              onClick={() => showPage(d,page+1)}><ArrowRight /></button>
+            <small>Type a position and press Enter to swap across pages.</small>
+          </div>
+        )}
         {cards ? (
           <div className="cards41">
-            {list.map((r, i) => (
+            {shown.map((r, i) => (
               <div
                 className="card41"
                 key={r.id}
@@ -381,18 +488,7 @@ export default function Daily({
                   >
                     ⠿
                   </button>
-                  <select
-                    aria-label={"Swap position " + (i + 1)}
-                    value={r.id}
-                    onChange={(e) => rank.swap(d, r.id, +e.target.value)}
-                    {...rank.keys(r)}
-                  >
-                    {list.map((t, j) => (
-                      <option key={t.id} value={t.id}>
-                        {j + 1}
-                      </option>
-                    ))}
-                  </select>
+                  {position(r,i)}
                   <input
                     aria-label={"Complete " + r.title}
                     type="checkbox"
@@ -461,25 +557,14 @@ export default function Daily({
                 </tr>
               </thead>
               <tbody>
-                {list.map((r, i) => (
+                {shown.map((r, i) => (
                   <tr
                     key={r.id}
                     style={{ height: r.height || b.height }}
                     className={r.status === 3 ? "finished" : ""}
                   >
                     <td {...rank.drag(r)}>
-                      <select
-                        aria-label={"Swap position " + (i + 1)}
-                        value={r.id}
-                        onChange={(e) => rank.swap(d, r.id, +e.target.value)}
-                        {...rank.keys(r)}
-                      >
-                        {list.map((x, j) => (
-                          <option value={x.id} key={x.id}>
-                            {j + 1}
-                          </option>
-                        ))}
-                      </select>
+                      {position(r,i)}
                     </td>
                     <td>
                       <input
@@ -508,7 +593,7 @@ export default function Daily({
             </table>
           </div>
         )}
-        {list
+        {shown
           .filter((r) => r.id === menu)
           .map((r) => (
             <div className="strip actions" key={r.id}>

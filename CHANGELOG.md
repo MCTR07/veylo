@@ -116,3 +116,10 @@ Preview includes command search, widget width and drag controls, timer recovery 
 - Added reviewed one-way task refresh for Google Tasks, Microsoft To Do and Planner. Supported separate Google scheduled dates and deadlines, a modified-since date, reported removals, completion and reopening.
 - Added per-field conflict decisions, retained independent local edits and blocked ambiguous links. New copies and local recurrences no longer inherit the provider identity.
 - Validated provider history during restore and changed import-size checks to the normalized database byte limit.
+
+## V4.9 stabilization · checkpoint 13
+
+- Limited large list rendering to visible rows and a buffer, keeping active edits and drag sources mounted. Added accessible position information, full rendering for print and a user-controlled full-list option.
+- Grouped filtered work in one pass, indexed bulk selections, delayed filtering while typing and stopped building hidden command results.
+- Replaced quadratic position menus on long dates with paged spreadsheet and card views. Preserved full-date numbering and keyboard exchanges.
+- Added a deterministic mixed-height list test and a 1,900-task interaction scenario to release CI.

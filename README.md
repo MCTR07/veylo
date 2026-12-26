@@ -94,3 +94,9 @@ Open the storage status and select **Review cloud changes**. Download both priva
 ### Reviewing tasks from connected services
 
 Choose a task service in Integrations, authorize a read, then select the additions or changes to apply. A Google Tasks read can be limited by a UTC modification date. Leave the date blank for a full read. The planner distinguishes a scheduled day from a deadline. If the same field was edited in both places, choose the value to keep. Only selected changes are applied. Removed source tasks can be archived after review. This flow does not modify the external task or keep a background connection.
+
+### Working with long lists
+
+All work and Tickets render a small part of each list above 100 rows. Tab to the list and press Home or End to move to its boundaries. Use **Show all rows** for a continuous list, browser Find or an assistive reader. Category selection and exports cover the filtered set. Search runs after a short pause. Enter applies the query immediately and Escape clears it.
+
+Daily planner dates with over 100 tasks have pages of 40. Select a range or use the previous and next buttons. To exchange positions, enter the number from anywhere on that date and press Enter. Alt + ↑ and Alt + ↓ move one position across page boundaries. Smaller dates retain their existing dropdowns.

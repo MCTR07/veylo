@@ -34,8 +34,10 @@ export default function Command({
     (buttons[next] || finder.current)?.focus();
   }
   const [q, search] = useState("");
+  const [active, setActive] = useState(false);
   function launch() {
     if (!blocked && !document.querySelector("dialog[open]")) {
+      setActive(true);
       search("");
       box.current?.showModal();
       finder.current?.focus();
@@ -54,7 +56,7 @@ export default function Command({
   const term = q.trim().toLowerCase();
   let draft;
   try {
-    draft = capture(q, today);
+    if (active) draft = capture(q, today);
   } catch {}
   const openDraft = () => {
     const value = capture(q, today);
@@ -121,7 +123,7 @@ export default function Command({
       "Profile",
     ].map((s): [string, () => void] => [s, () => nav(s)]),
   ];
-  const choices: [string, () => void][] = [
+  const choices: [string, () => void][] = !active ? [] : [
     ...actions.filter(([k]) => k.toLowerCase().includes(term)),
     ...b.groups
       .filter((r: any) => r.name.toLowerCase().includes(term))
@@ -163,6 +165,7 @@ export default function Command({
       <dialog
         className="studio commandBox"
         ref={box}
+        onClose={() => {if (!box.current?.open) setActive(false)}}
         aria-label="Command center"
       >
         <div className="actions">

@@ -820,3 +820,50 @@
   min-height: 44px;
   white-space: normal;
 }
+
+.list .scroll.windowed {
+  max-height: min(68dvh, 850px);
+  grid-auto-rows: max-content;
+  overflow-anchor: none;
+  scroll-padding-top: 42px;
+}
+.windowed > .row.head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.listDisplay {
+  margin: 0 0 0.5rem;
+  justify-content: space-between;
+}
+.listDisplay button {
+  min-height: 44px;
+  white-space: normal;
+}
+@media print {
+  .listDisplay { display: none; }
+  .list .scroll { overflow: visible; }
+}
+
+.dayPages {
+  margin: 0.5rem 0.75rem;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+.dayPages button, .dayPages select {
+  min-height: 44px;
+  min-width: 44px;
+  width: auto;
+}
+.dayPages small { flex: 1 1 16rem; white-space: normal; }
+.shell .sheet td input.swapNumber, .shell .card41 .line input.swapNumber {
+  width: 6ch;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 0.15rem;
+  text-align: center;
+  appearance: textfield;
+}
+.swapNumber::-webkit-inner-spin-button, .swapNumber::-webkit-outer-spin-button {
+  appearance: none;
+}

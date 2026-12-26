@@ -1,3 +1,4 @@
+import { WorkRows, WorkSearch } from "./WorkRows";
 import {SessionAlert} from "./AccountAccess"
 import {inkFor,rememberFilter,recordInsights,recentBoards,type RecentBoard} from "./premium"
 import {Reminders} from "./Reminders"
@@ -506,7 +507,9 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
     pick([]);
     menu(false);
   }
-  const group = (id: string) => b.groups.find((g: any) => g.id === id),
+  const categories = new Map<string,any>(b.groups.map((g:any)=>[g.id,g]));
+  const term = q.toLowerCase();
+  const group = (id: string) => categories.get(id),
     tags = (r: any) =>
       Array.from(new Set([...split(r.tags), ...split(group(r.group)?.tags)])),
     automatic = (t: string) =>
@@ -531,7 +534,7 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
               : group(page)
                 ? r.group === page
                 : true) &&
-      [
+      (!term || [
         r.title,
         r.sub,
         r.owner,
@@ -542,7 +545,7 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
       ]
         .join(" ")
         .toLowerCase()
-        .includes(q.toLowerCase()) &&
+        .includes(term)) &&
       ["status", "priority", "type", "group"].every(
         (k) => !filter[k] || r[k] == filter[k],
       ),
@@ -558,6 +561,13 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
         ? a.priority - z.priority
         : (a.date || "z").localeCompare(z.date || "z"),
     );
+  const selectedIds = new Set(picked);
+  const grouped = new Map<string, any[]>();
+  for (const item of filtered) {
+    const key = board ? String(item.status) : item.group;
+    if (!grouped.has(key)) grouped.set(key, []);
+    grouped.get(key)!.push(item);
+  }
   const groups = board
     ? stages.map((name, i) => ({
         name,
@@ -813,7 +823,7 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
     if (kind === "bulk") {
       update((n) => {
         for (let item of n.items)
-          if (picked.includes(item.id))
+          if (selectedIds.has(item.id))
             for (let k of ["status", "priority", "group"])
               if (v[k]) item[k] = k === "group" ? v[k] : +v[k];
       });
@@ -854,7 +864,7 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
   );
   function toggle(id: number) {
     pick(
-      picked.includes(id) ? picked.filter((i) => i !== id) : [...picked, id],
+      selectedIds.has(id) ? picked.filter((i) => i !== id) : [...picked, id],
     );
   }
   const layout = () =>
@@ -1382,15 +1392,8 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
               <div className="push" />
               <label className="search">
                 <Search />
-                <input
-                  aria-label={ticketPage ? "Search tickets" : "Search work"}
-                  placeholder={ticketPage ? "Search tickets…" : "Search work…"}
-                  value={q}
-                  onChange={(e) => {
-                    search(e.target.value);
-                    pick([]);
-                  }}
-                />
+                <WorkSearch key={page} ticketPage={ticketPage} value={q}
+                  apply={(next)=>{search(next);pick([])}} />
               </label>
               <button
                 className="border"
@@ -1430,7 +1433,7 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
                   onClick={() => {
                     update((n) =>
                       n.items.forEach((r: any) => {
-                        if (picked.includes(r.id))
+                        if (selectedIds.has(r.id))
                           r.archived = page !== "Archive";
                       }),
                     );
@@ -1453,9 +1456,8 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
             )}
             <div className={board ? "kanban" : "list"}>
               {groups.map((g: any) => {
-                const rows = filtered.filter((r: any) =>
-                    board ? r.status === +g.id : r.group === g.id,
-                  ),
+                const rows = grouped.get(g.id) || [],
+                  rowIds = new Set(rows.map((r) => r.id)),
                   closed = fold.includes(g.id);
                 if (
                   !rows.length &&
@@ -1502,8 +1504,10 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
                       )}
                     </div>
                     {!closed && (
-                      <div className={board ? "cards" : "scroll"}>
-                        {!board && (
+                      <WorkRows key={JSON.stringify([page,q,queue,period,anchor,filter])}
+                        rows={rows} board={board} name={g.name}
+                        heights={heights} defaultHeight={b.height}
+                        header={!board && (
                           <div
                             className="row head"
                             style={{ gridTemplateColumns: grid }}
@@ -1529,7 +1533,7 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
                                     checked={
                                       !!rows.length &&
                                       rows.every((r: any) =>
-                                        picked.includes(r.id),
+                                        selectedIds.has(r.id),
                                       )
                                     }
                                     onChange={(e) =>
@@ -1542,10 +1546,7 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
                                               ]),
                                             )
                                           : picked.filter(
-                                              (i) =>
-                                                !rows.some(
-                                                  (r: any) => r.id === i,
-                                                ),
+                                              (i) => !rowIds.has(i),
                                             ),
                                       )
                                     }
@@ -1606,10 +1607,14 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
                               <Plus />
                             </button>
                           </div>
-                        )}
-                        {rows.map((r: any) => (
+                        )}>
+                        {(r: any, index:number) => (
                           <div
                             key={r.id}
+                            data-row-id={r.id}
+                            role={!board && rows.length>100 ? "listitem" : undefined}
+                            aria-posinset={!board && rows.length>100 ? index+1 : undefined}
+                            aria-setsize={!board && rows.length>100 ? rows.length : undefined}
                             className={board ? "card" : "row"}
                             style={
                               board
@@ -1653,7 +1658,7 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
                                       <input
                                         aria-label={"Select " + r.title}
                                         type="checkbox"
-                                        checked={picked.includes(r.id)}
+                                        checked={selectedIds.has(r.id)}
                                         onChange={() => toggle(r.id)}
                                       />
                                       <button onClick={() => edit(r)}>
@@ -1779,8 +1784,8 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
                               </>
                             )}
                           </div>
-                        ))}
-                      </div>
+                        )}
+                      </WorkRows>
                     )}
                   </section>
                 );

@@ -24,7 +24,7 @@ AWAITING means implemented and awaiting independent verification. See [the teste
 |4.8.4|main.tsx, ../vercel.json, client.ts, ../api/assist.js | isolation.test.mjs, assistant-safety.test.mjs, owner.test.mjs | DB|
 |4.8.5|../scripts/recovery.mjs, Connections.tsx, restore.ts, DraftReview.tsx, ArchiveReview.tsx, retention.ts | rehearsal.test.mjs, recovery.test.mjs, retention.test.mjs, restore.test.mjs, conflicts.test.mjs, browser.py | DB|
 |4.9|Planner.tsx, Personal.tsx, DraftReview.tsx, draftStorage.ts, restore.ts | daily.test.mjs, owner_browser.py, browser.py, draft-storage.test.mjs, conflicts.test.mjs | Web|
-|4.9.2|Daily.tsx, Planner.tsx, PlanningViews.tsx, usePrioritySwap.ts | daily.test.mjs, premium.test.mjs, browser.py, display.py | Web|
+|4.9.2|Daily.tsx, Planner.tsx, PlanningViews.tsx, usePrioritySwap.ts, WorkRows.tsx, windowing.ts, usePrinting.ts | daily.test.mjs, premium.test.mjs, browser.py, display.py, large_list.py, windowing.test.mjs | Web|
 |4.9.3|Command.tsx | owner_browser.py | Web|
 |4.9.4|Daily.tsx, BreakClock.tsx, Ambience.tsx | browser.py | Web|
 |4.9.5|Daily.tsx, CalendarTools.tsx, premium.ts | premium.test.mjs, exchange.test.mjs, owner_browser.py | Web|
@@ -32,7 +32,7 @@ AWAITING means implemented and awaiting independent verification. See [the teste
 |4.9.7|Insights.tsx, Reminders.tsx, ../public/sw.js | premium.test.mjs, owner_browser.py | Push|
 |4.9.8|Insights.tsx, studio.css | owner_browser.py | Web|
 |5|personal.css, v4.css, Planner.tsx | display.py, touch.py, owner_browser.py | Device|
-|6|main.tsx, Planner.tsx | owner_browser.py, Lighthouse | Device|
+|6|main.tsx, Planner.tsx, WorkRows.tsx, windowing.ts | owner_browser.py, large_list.py, windowing.test.mjs, Lighthouse | Device|
 |7|dailyModel.ts, Personal.tsx | daily.test.mjs, owner_browser.py | Web|
 |8|../tests | all test suites | QA|
 |4|personal.css, studio.css | display.py | Web|
@@ -53,8 +53,8 @@ AWAITING means implemented and awaiting independent verification. See [the teste
 |4.7|0|133|0|0|0|0|0|0|133|
 |4.8|0|114|4|1|0|0|0|0|119|
 |4.9|0|147|1|0|14|0|0|0|162|
-|Common|35|376|0|20|0|0|0|0|431|
-|All|41|886|38|21|14|0|0|0|1000|
+|Common|32|379|0|20|0|0|0|0|431|
+|All|38|889|38|21|14|0|0|0|1000|
 
 |ID|Section|State|Acceptance requirement|
 |---|---|---|---|
@@ -894,13 +894,13 @@ AWAITING means implemented and awaiting independent verification. See [the teste
 |L1245|6|PARTIAL|Accessibility above 95.|
 |L1246|6|PARTIAL|LCP below 2.5 seconds.|
 |L1247|6|PARTIAL|CLS below 0.1.|
-|L1248|6|PENDING|INP below 200 milliseconds where measurable.|
+|L1248|6|PARTIAL|INP below 200 milliseconds where measurable.|
 |L1252|6|PARTIAL|Route-level code splitting.|
 |L1253|6|PARTIAL|Lazy loading.|
-|L1254|6|PENDING|Virtualized large tables.|
+|L1254|6|PARTIAL|Virtualized large tables.|
 |L1255|6|PARTIAL|Efficient database indexes.|
 |L1256|6|PARTIAL|Pagination.|
-|L1257|6|PENDING|Debounced search.|
+|L1257|6|PARTIAL|Debounced search.|
 |L1258|6|PARTIAL|Optimized image handling.|
 |L1259|6|PARTIAL|Reduced unnecessary rendering.|
 |L1260|6|PARTIAL|Efficient synchronization.|

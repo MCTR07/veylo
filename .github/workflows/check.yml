@@ -66,12 +66,14 @@ jobs:
               raise RuntimeError("Preview did not start")
           PY
           if [ "$ENGINE" = "chromium" ]; then
-            npm install --ignore-scripts --no-save --prefix "$RUNNER_TEMP/axe" axe-core@4.10.3
+            npm install --ignore-scripts --no-save --prefix "$RUNNER_TEMP/axe" axe-core@4.10.3 web-vitals@5.1.0
+            export VITALS="$RUNNER_TEMP/axe/node_modules/web-vitals/dist/web-vitals.iife.js"
             export AXE="$RUNNER_TEMP/axe/node_modules/axe-core/axe.min.js"
           fi
           python tests/owner_browser.py
 
           python tests/display.py "$ENGINE"
+          python tests/large_list.py
           if [ "$ENGINE" != "firefox" ]; then
             TOUCH_ENGINES="$ENGINE" python tests/touch.py
           fi
