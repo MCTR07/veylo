@@ -19,7 +19,7 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |4.6.3|Assistant.tsx, ../api/assist.js, ../supabase/proposals/ai_limits.sql | assist.test.mjs, assistant-safety.test.mjs, owner.test.mjs, owner_browser.py | AI|
 |4.7|Modules.tsx, ModuleDetails.tsx, WorkflowTools.tsx, Spaces.tsx, Personal.tsx, workspace.ts | workspace.test.mjs, workflows.test.mjs, modules.test.mjs, owner_browser.py | Web|
 |4.8|Security.tsx, OwnerCenter.tsx | owner.test.mjs | DB|
-|4.8.2|AccountAccess.tsx, Security.tsx, StepUp.tsx, ../supabase/proposals/session_controls.sql | owner.test.mjs, owner_browser.py | DB|
+|4.8.2|AccountAccess.tsx, Security.tsx, SignInMethods.tsx, main.tsx, StepUp.tsx, ../supabase/proposals/session_controls.sql | owner.test.mjs, isolation.test.mjs, security_browser.py, owner_browser.py | DB|
 |4.8.3|../supabase, client.ts, ../supabase/proposals/integrity.sql, ../STORAGE.md | rehearsal.test.mjs, owner.test.mjs, access.test.mjs, guard.test.mjs | DB|
 |4.8.4|main.tsx, ../vercel.json, client.ts, ../api/assist.js | isolation.test.mjs, assistant-safety.test.mjs, owner.test.mjs | DB|
 |4.8.5|../scripts/recovery.mjs, Connections.tsx, restore.ts, ArchiveReview.tsx, retention.ts | rehearsal.test.mjs, recovery.test.mjs, retention.test.mjs, restore.test.mjs | DB|
@@ -39,7 +39,7 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |Other|../PROGRESS.md, ../README.md | review and CI | Release|
 |4.7.1|Modules.tsx, Attachments.tsx, ModuleDetails.tsx, ../supabase/proposals/attachments.sql | modules.test.mjs, owner.test.mjs, browser.py | DB|
 |4.9.1|Personal.tsx, Planner.tsx, premium.ts | premium.test.mjs, owner_browser.py | Web|
-|4.8.1|Security.tsx, Support.tsx, ../supabase/proposals/security.sql, ../supabase/proposals/support.sql | owner.test.mjs, owner_browser.py | DB|
+|4.8.1|Security.tsx, Support.tsx, CalendarAccess.tsx, ../supabase/proposals/security.sql, ../supabase/proposals/support.sql, ../supabase/proposals/calendar.sql | owner.test.mjs, owner_browser.py | DB|
 |2|../PROGRESS.md, ../scripts/check-secrets.py | isolation.test.mjs, access.test.mjs | QA|
 |9|../.github/workflows, ../PROGRESS.md | register.test.mjs, review and CI | Release|
 |10|../.env.example, ../BLOCKERS.md | isolation.test.mjs | Release|
@@ -51,10 +51,10 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |4.5|10|51|32|0|93|
 |4.6|0|61|1|0|62|
 |4.7|0|133|0|0|133|
-|4.8|4|110|5|0|119|
+|4.8|0|114|4|1|119|
 |4.9|0|161|1|0|162|
 |Common|54|357|0|20|431|
-|All|68|873|39|20|1000|
+|All|64|877|38|21|1000|
 
 |ID|Section|State|Acceptance requirement|
 |---|---|---|---|
@@ -548,7 +548,7 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0728|4.8.1|PARTIAL|Only the Super Admin can — Manage maintenance mode.|
 |L0729|4.8.1|PARTIAL|Only the Super Admin can — Manage global security settings.|
 |L0730|4.8.1|PARTIAL|Only the Super Admin can — Configure platform-wide AI limits.|
-|L0731|4.8.1|PENDING|Only the Super Admin can — Manage critical integrations.|
+|L0731|4.8.1|PARTIAL|Only the Super Admin can — Manage critical integrations.|
 |L0732|4.8.1|PARTIAL|Only the Super Admin can — Access sensitive administrative configuration.|
 |L0734|4.8.1|PARTIAL|Additional Admins may receive configurable access to:|
 |L0736|4.8.1|PARTIAL|Additional Admins may receive configurable access to — User management.|
@@ -580,14 +580,14 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0781|4.8.2|PARTIAL|Suspicious login notifications.|
 |L0782|4.8.2|PARTIAL|Password change.|
 |L0783|4.8.2|PARTIAL|Email change.|
-|L0784|4.8.2|PENDING|Connected applications.|
-|L0785|4.8.2|PENDING|Revoke application access.|
+|L0784|4.8.2|PARTIAL|Connected applications.|
+|L0785|4.8.2|PARTIAL|Revoke application access.|
 |L0786|4.8.2|PARTIAL|Secure account recovery.|
-|L0787|4.8.2|PENDING|Recovery codes where securely implemented.|
+|L0787|4.8.2|BLOCKED|Recovery codes where securely implemented.|
 |L0788|4.8.2|PARTIAL|Secure account deletion.|
 |L0789|4.8.2|PARTIAL|Personal data export.|
 |L0791|4.8.2|PARTIAL|Mandatory MFA for all administrative roles.|
-|L0793|4.8.2|CONFIG|Never store raw biometric information.|
+|L0793|4.8.2|PARTIAL|Never store raw biometric information.|
 |L0801|4.8.3|PARTIAL|Role-based access control.|
 |L0802|4.8.3|PARTIAL|Row-level security.|
 |L0803|4.8.3|PARTIAL|Column-level security.|

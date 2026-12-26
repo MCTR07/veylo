@@ -211,6 +211,22 @@ test("owner control: singleton RBAC, live MFA, isolation, read-only maintenance,
    (await db.query("select veylo_calendar_begin($1,$2,$3,$4,$5,$6,$7) key",[space,service,fields.id,fields.title,fields.date,fields.time,fields.minutes])).rows[0].key
  const finishCalendar=(key,status)=>db.query("select veylo_calendar_finish($1,$2)",[key,status])
  const receipts=async()=> (await db.query("select veylo_calendar_status($1,'Google Calendar') records",[sid.id])).rows[0].records
+ const rules=async()=>(await db.query("select veylo_calendar_rules() rules")).rows[0].rules;
+ const permit=(provider,enabled,version=1)=>db.query("select veylo_manage_calendar($1,$2,$3)",[provider,enabled,version])
+ assert.ok((await rules()).every(r=>r.enabled===false));
+ await assert.rejects(startCalendar(),/Creation disabled/);
+ await assert.rejects(permit("Google Calendar",true),/Owner MFA/);
+ await as(a,sa,"aal1");await assert.rejects(permit("Google Calendar",true),/Owner MFA/);
+ await as(a,sa,"aal2");
+ await assert.rejects(permit("Google Drive",true),/Refresh settings/);
+ await permit("Google Calendar",true);
+ await assert.rejects(permit("Google Calendar",false),/Refresh settings/);
+ assert.equal((await rules()).find(x=>x.service==="Google Calendar").enabled,true);
+ assert.equal((await rules()).find(x=>x.service==="Outlook Calendar").enabled,false);
+ assert.ok((await overview()).audit.some(row=>row.action==="calendar_access"));
+ await as(b,sb,"aal2");
+ await assert.rejects(startCalendar(sid.id,timed,"Outlook Calendar"),/Creation disabled/);
+ await as(a,sa,"aal2");await permit("Outlook Calendar",true);await as(b,sb,"aal2");
  await assert.rejects(startCalendar(null),/Task unavailable/)
  await assert.rejects(startCalendar(sid.id,{...timed,title:"Stale"}),/Task unavailable/)
  await assert.rejects(startCalendar(sid.id,{...timed,id:1}),/Task unavailable/)
@@ -236,7 +252,10 @@ test("owner control: singleton RBAC, live MFA, isolation, read-only maintenance,
  await assert.rejects(startCalendar(),/Check calendar/)
  assert.equal((await receipts())[0].state,"created")
  const otherProvider=await startCalendar(sid.id,timed,"Outlook Calendar")
+ await as(a,sa,"aal2");await permit("Outlook Calendar",false,2);await as(b,sb,"aal2");
  await finishCalendar(otherProvider,"unknown")
+ await assert.rejects(startCalendar(sid.id,timed,"Outlook Calendar"),/Creation disabled/)
+ await as(a,sa,"aal2");await permit("Outlook Calendar",true,3);await as(b,sb,"aal2");
  await assert.rejects(startCalendar(sid.id,timed,"Outlook Calendar"),/Check calendar/)
  await assert.rejects(db.query("select * from veylo_internal.calendar_receipts"),/permission denied/)
  const upload=(body)=>db.query("select veylo_attach($1,$2,$3,$4) id",[sid.id,link,"receipt.jpg",body])
@@ -257,6 +276,21 @@ test("owner control: singleton RBAC, live MFA, isolation, read-only maintenance,
  await assert.rejects(download(),/File unavailable/)
  await db.query("select veylo_remove_attachment($1,true)",[file])
  assert.equal(await download(),jpeg)
+ // A third-party OAuth grant has no planner privileges, even at the owner's assurance level.
+ await db.exec("set test.client='external-test-client'")
+ await assert.rejects(state(),/Verified session/)
+ await assert.rejects(rules(),/Access denied/)
+ await assert.rejects(startCalendar(),/Access denied/)
+ await assert.rejects(download(),/File unavailable|Access denied/)
+ await assert.rejects(reserve(),/Access denied/)
+ assert.equal((await db.query("select board from public.veylo_workspaces")).rows.length,0)
+ assert.equal((await db.query("select board from public.veylo_spaces")).rows.length,0)
+ assert.equal((await write()).affectedRows,0)
+ await as(a,sa,"aal2")
+ await assert.rejects(overview(),/Owner MFA/)
+ await assert.rejects(db.query("select veylo_delegate($1,'user@example.test',true,true)",[b]),/Owner MFA/)
+ await db.exec("reset test.client")
+ assert.equal((await state()).elevated,true)
  const sx=crypto.randomUUID()
  await db.exec(`reset role;insert into auth.sessions(id,user_id,aal) values ('${sx}','${b}','aal2');`)
  await as(b,sb,"aal2")

@@ -91,3 +91,9 @@ Preview includes command search, widget width and drag controls, timer recovery 
 - Added monthly revenue and expense statements with separate currency totals. Added optional archive review periods with selected cleanup, cancellation and stale-record protection.
 - Added an isolated transaction rehearsal covering the eight proposals, a preflight for legacy data, and validation for invalid task IDs, group links and prerequisites.
 - Fixed recovery of large valid workspace backups by checking their normalized database size. Retained the server's existing 2 MB limit.
+
+## V4.9 stabilization · checkpoint 9
+
+- Added staged passkeys, connected application review and consent revocation. Preserved terms, CAPTCHA when configured and MFA checks.
+- Restricted third-party OAuth clients in the proposed session policy. Added separate owner switches, revision checks and audit records for new Google and Outlook event requests.
+- Added a Chromium virtual authenticator exercise with a local verifier. No external accounts or production settings changed.

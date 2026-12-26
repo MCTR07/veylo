@@ -11,6 +11,7 @@ with sync_playwright() as pw:
  uid=str(uuid.uuid4());other=str(uuid.uuid4());user={"id":uid,"email":"owner@example.test"};record={};spaces={};requests=[]
  devices=[dict(id=str(uuid.uuid4()),current=True,started="2026-12-26T10:00Z",mfa=True,recognized=False),dict(id=str(uuid.uuid4()),current=False,started="2026-12-25T10:00Z",mfa=True,recognized=False)]
  ai_requests=[];ai_settings=dict(enabled=True,daily=10,monthly=20,platform_daily=20,platform_monthly=40,used_today=2,used_month=5)
+ calendar_rules=[dict(service="Google Calendar",enabled=True,revision=1),dict(service="Outlook Calendar",enabled=False,revision=1)]
  calendar_records=[];event_writes=[];reservation=str(uuid.uuid4())
  is_owner=True;elevated=False;calls=[];flags={"teams":True,"category_suggestions":True};announcements=[];maintenance=False;errors=[]
  def mock(route):
@@ -38,7 +39,7 @@ with sync_playwright() as pw:
     assert payload==dict(active=True,daily_limit=10,monthly_limit=20,shared_daily=12,shared_monthly=40)
     ai_settings["platform_daily"]=payload["shared_daily"]
    out=ai_settings
-  elif "veylo_security" in url:out=dict(strong=False,sessions=1,last=None,support=True)
+  elif "veylo_security" in url:out=dict(strong=elevated and is_owner,sessions=1,last=None,support=True)
   elif "veylo_submit_request" in url:
    assert set(payload)=={"category","message"}
    out=str(uuid.uuid4())
@@ -47,6 +48,12 @@ with sync_playwright() as pw:
   elif "veylo_withdraw_request" in url:
    assert requests[0]["id"]==payload["request_id"]
    requests.clear();out=None
+  elif "veylo_calendar_rules" in url:out=calendar_rules
+  elif "veylo_manage_calendar" in url:
+   assert elevated and is_owner
+   assert payload==dict(provider="Google Calendar",allow_create=False,expected=1)
+   calendar_rules[0].update(enabled=False, revision=2)
+   out=None
   elif "veylo_calendar_status" in url:out=calendar_records
   elif "veylo_calendar_begin" in url:
    assert payload["task_name"]=="Veylo QA" and payload["duration"]==30 and payload["provider"]=="Google Calendar"
@@ -227,6 +234,7 @@ with sync_playwright() as pw:
    page.get_by_text("Difference 200.15",exact=False).first.wait_for()
    print("Time entry, invoice payment, balance and monthly revenue minus expenses passed.",flush=True)
   if section=="Security Center":
+   assert not btn("Pause Google Calendar creation").count()
    page.get_by_role("combobox",name="Review archived tasks").select_option("30")
    btn("Saved").wait_for()
    assert record["board"]["retentionDays"]==30 and btn("Review eligible tasks (0)").is_disabled()
@@ -333,6 +341,21 @@ with sync_playwright() as pw:
   assert ai_settings["platform_daily"]==12
   btn("Owner Control Center").click()
   print("Assistant opt-in reset, plain-text response and MFA owner usage settings passed (simulated).",flush=True)
+ if os.getenv("PROVIDER_TEST") and os.getenv("VITE_CALENDAR_WRITE")=="enabled":
+  page.locator("aside").get_by_role("button",name="Security Center",exact=True).click()
+  page.once("dialog",lambda d:d.dismiss())
+  btn("Pause Google Calendar creation").click()
+  assert calendar_rules[0]["enabled"]
+  page.once("dialog",lambda d:d.accept())
+  btn("Pause Google Calendar creation").click()
+  btn("Allow Google Calendar creation").wait_for()
+  assert not calendar_rules[0]["enabled"]
+  page.locator("aside").get_by_role("button",name="Integrations",exact=True).click()
+  page.get_by_role("combobox",name="Service",exact=True).select_option("Google Calendar")
+  page.get_by_text("Event creation is paused",exact=False).wait_for()
+  assert not btn("Authorize and review event").count()
+  btn("Owner Control Center").click()
+  print("Owner-only calendar controls, cancel and pause passed (simulated).",flush=True)
  for tab in ["Overview","Users","Controls","Announcements","Audit log"]:
   btn(tab).click()
   if tab=="Users":page.get_by_text("regular@example.test",exact=True).wait_for()

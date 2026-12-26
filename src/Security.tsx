@@ -1,3 +1,5 @@
+import { CalendarAccess } from "./CalendarAccess";
+import { SignInMethods } from "./SignInMethods";
 import { ArchiveReview } from "./ArchiveReview";
 import Support, { permissionLabels } from "./Support";
 import AccountAccess from "./AccountAccess";
@@ -127,6 +129,12 @@ export default function Security({ control, reload, b, update, ready }: any) {
         <p>Profile contains your data export and account deletion settings.</p>
       </section>
       <AccountAccess />
+      {state &&
+        (import.meta.env.VITE_PASSKEYS === "enabled" ||
+          import.meta.env.VITE_APP_GRANTS === "enabled") && <SignInMethods />}
+      {import.meta.env.VITE_CALENDAR_WRITE === "enabled" &&
+        state?.strong &&
+        control.elevated && <CalendarAccess />}
       <ArchiveReview {...{ b, update, ready }} />
       {!state ? (
         <p role="status">

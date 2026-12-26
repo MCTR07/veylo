@@ -1,6 +1,38 @@
 -- Isolated staging only. Requires session_controls.sql and spaces.sql.
 -- No titles, OAuth tokens, addresses or provider account IDs are retained.
 -- Outcomes are client reports for duplicate suppression, never permission grants.
+-- Policy controls future reservations. It cannot revoke provider grants or undo a prior request.
+create table veylo_internal.calendar_rules(
+ service text primary key check(service in ('Google Calendar','Outlook Calendar')),
+ enabled boolean not null default false,
+ revision int not null default 1 check(revision>0)
+);
+alter table veylo_internal.calendar_rules enable row level security;
+revoke all on veylo_internal.calendar_rules from public,anon,authenticated;
+insert into veylo_internal.calendar_rules(service) values('Google Calendar'),('Outlook Calendar');
+
+create function public.veylo_calendar_rules() returns jsonb
+language plpgsql stable security definer set search_path='' as $$
+begin
+ perform veylo_internal.require_account();
+ return (select jsonb_agg(to_jsonb(r) order by service) from veylo_internal.calendar_rules r);
+end;
+$$;
+
+create function public.veylo_manage_calendar(provider text, allow_create boolean, expected integer)
+returns void language plpgsql security definer set search_path='' as $$
+begin
+ perform veylo_internal.require_owner();
+ update veylo_internal.calendar_rules set enabled=allow_create,revision=revision+1
+   where service=provider and revision=expected and allow_create is not null;
+ if not found then raise exception 'Refresh settings before editing' using errcode='22023'; end if;
+ insert into veylo_internal.owner_audit(actor,action,target,detail)
+   values(auth.uid(),'calendar_access',provider,jsonb_build_object('enabled',allow_create,'revision',expected+1));
+end;
+$$;
+revoke all on function public.veylo_calendar_rules(),public.veylo_manage_calendar(text,boolean,integer) from public,anon,authenticated;
+grant execute on function public.veylo_calendar_rules(),public.veylo_manage_calendar(text,boolean,integer) to authenticated;
+
 create table veylo_internal.calendar_receipts(
   request_id uuid primary key default gen_random_uuid(),
   owner uuid not null references auth.users(id) on delete cascade,
@@ -50,6 +82,8 @@ begin
      coalesce(task_day,'') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' or
      coalesce(task_time,'') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
     then raise exception 'Invalid request' using errcode='22023'; end if;
+  perform 1 from veylo_internal.calendar_rules where service=provider and enabled for share;
+  if not found then raise exception 'Creation disabled' using errcode='42501'; end if;
   perform pg_advisory_xact_lock(hashtextextended(auth.uid()::text,17));
   if (select count(*) from veylo_internal.calendar_receipts where owner=auth.uid() and requested_at>now()-interval '1 hour') >= 60
     then raise exception 'Calendar limit reached'; end if;

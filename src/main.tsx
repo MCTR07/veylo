@@ -158,7 +158,13 @@ function Auth() {
       events.forEach((k) => window.removeEventListener(k, activity));
     };
   }, [user?.id]);
-  async function submit(google = false) {
+  const passkeys =
+    import.meta.env.VITE_PASSKEYS === "enabled" &&
+    window.isSecureContext &&
+    !!window.PublicKeyCredential;
+  async function submit(google = false, passkey = false) {
+    if (passkey && (!passkeys || mode !== "login" || (siteKey && !proof)))
+      return;
     if (authBlocked) return;
     if (!db) {
       try {
@@ -193,7 +199,17 @@ function Auth() {
       sessionStorage.removeItem("veylo.terms.pending");
       if (needsTerms && accepted)
         sessionStorage.setItem("veylo.terms.pending", "2026-12");
-      if (google) {
+      if (passkey) {
+        const { data, error } = await db.auth.signInWithPasskey({
+          options: {
+            captchaToken: proof || undefined,
+            signal: AbortSignal.timeout(90000),
+          },
+        });
+        if (error || !data?.session) throw error || Error();
+        localStorage.removeItem("veylo.attempts.login");
+        pass("");
+      } else if (google) {
         const { error } = await db.auth.signInWithOAuth({
           provider: "google",
           options: { redirectTo },
@@ -250,9 +266,11 @@ function Auth() {
       notify(
         err?.status === 429
           ? "Too many attempts. Please wait before retrying."
-          : mode === "login"
-            ? "Sign-in failed. Check your details and email confirmation."
-            : "Could not complete this request. Check the details and try again.",
+          : passkey
+            ? "Passkey sign-in was cancelled or failed. Try again or use your password."
+            : mode === "login"
+              ? "Sign-in failed. Check your details and email confirmation."
+              : "Could not complete this request. Check the details and try again.",
       );
     } finally {
       token("");
@@ -428,6 +446,16 @@ function Auth() {
                 }[mode]}{" "}
             <ArrowRight />
           </button>
+          {passkeys && mode === "login" && (
+            <button
+              className="provider"
+              type="button"
+              disabled={authBlocked || !!(siteKey && !proof)}
+              onClick={() => submit(false, true)}
+            >
+              Sign in with a passkey
+            </button>
+          )}
           {googleEnabled && ["login", "signup"].includes(mode) && (
             <button
               className="provider"
@@ -441,6 +469,7 @@ function Auth() {
           {mode !== "reset" ? (
             <button
               type="button"
+              disabled={busy}
               onClick={() => change(mode === "login" ? "signup" : "login")}
             >
               {mode === "login"

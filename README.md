@@ -62,7 +62,7 @@ Register the exact preview origin in Google Identity Services as a web app and s
 |4.5|Source and date-window controls, reviewed imports, printing, JSON restore, limited recurrence and opt-in calendar creation in isolation|Hosted consent, persistent synchronization, provider change tracking, verified writes and reliable offline starts|
 |4.6|Local project checklists, priority suggestions, free windows, overnight planning and optional metered AI route|Live approved provider, advanced time zones, full conflict and command verification|
 |4.7|Private space proposal, profession presets, grade scale controls, timetable overlaps, billing drafts, project metrics, decisions, ticket history and staged images|Complete workflows, protected documents, hosted account separation and restoration|
-|4.8|Staged sign-in review, account controls, optional TOTP, owner-managed permissions and separate support queues|Hosted MFA, account recovery, passkeys, external app access, operational retention and migration testing|
+|4.8|Staged sign-in review, account controls, optional TOTP, passkey and app-grant controls, owner calendar switches and separate support queues|Hosted MFA and WebAuthn, recovery codes, provider revocation, operational retention and migration testing|
 |4.9|Layouts, planning views, exact swaps, focus and analytics, themes, reminders, time blocks and recurrence tools|Closed-browser delivery, cross-device changes, hardware, accessibility and signed-in speed testing|
 
 No verified release candidate is available. Use [the register](REQUIREMENTS.md) to inspect open requirements. Each version builds on the existing cumulative branch.

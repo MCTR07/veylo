@@ -20,7 +20,9 @@ create or replace function veylo_internal.has_verified_session() returns boolean
 language sql stable security definer set search_path='' as $$
  select exists(
    select from auth.users u join auth.sessions s on s.user_id=u.id
-   where u.id=auth.uid() and u.email_confirmed_at is not null
+   -- Third-party OAuth clients get no application data or admin privileges.
+   where auth.jwt()->>'client_id' is null
+     and u.id=auth.uid() and u.email_confirmed_at is not null
      and s.id=(auth.jwt()->>'session_id')::uuid and (s.not_after is null or s.not_after>now())
      and not exists(select from veylo_internal.session_blocks b where b.account=u.id and b.sid=s.id)
  );

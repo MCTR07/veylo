@@ -1,3 +1,4 @@
+import { calendarRules } from "./CalendarAccess";
 import { useEffect, useRef, useState } from "react";
 import { db } from "./client";
 import {
@@ -45,6 +46,7 @@ export default function CalendarPublish({
 }: Props) {
   const [selection, select] = useState(0),
     [message, say] = useState("");
+  const [allowed, allow] = useState(false);
   const [records, list] = useState<Receipt[] | null>(null);
   const [failed, fail] = useState(false),
     [refresh, reload] = useState(0);
@@ -67,6 +69,16 @@ export default function CalendarPublish({
     list(null);
     async function load() {
       try {
+        const policies = await calendarRules(ctl.signal);
+        if (ctl.signal.aborted) return;
+        const enabled = policies.some(
+          (r) => r.service === service && r.enabled,
+        );
+        allow(enabled);
+        if (!enabled) {
+          list([]);
+          return;
+        }
         const { data, error } = await db!
           .rpc("veylo_calendar_status", {
             board_id: space || null,
@@ -98,6 +110,7 @@ export default function CalendarPublish({
     if (
       !signal ||
       signal.aborted ||
+      !allowed ||
       !selected ||
       locked ||
       !records ||
@@ -195,6 +208,13 @@ export default function CalendarPublish({
         </p>
       ) : !records ? (
         <p role="status">Checking calendar history…</p>
+      ) : !allowed ? (
+        <p>
+          Event creation is paused by the owner.{" "}
+          <button disabled={busy} onClick={() => reload((v) => v + 1)}>
+            Check availability
+          </button>
+        </p>
       ) : !candidates.length ? (
         <p>
           Schedule a local task with a start time. Imported items, repeats,
