@@ -82,3 +82,7 @@ Local development and preview builds ignore production Supabase configuration. T
 ### Calendar creation in isolated development
 
 The read-only import button never requests write access. Calendar creation has a separate build flag, staging schema, delegated scope and confirmation. See [the staging instructions](BLOCKERS.md) and [tests](EVIDENCE.md). The default build leaves it off. It does not send invitations, update or delete existing events, or synchronize in the background.
+
+### Storage, retention and AI limits
+
+Read [STORAGE.md](STORAGE.md) before isolated migration testing. In Security Center the archive review period defaults to keeping items indefinitely. Older records with no archive date are excluded. Cleanup requires explicit selection and confirmation. It cannot erase third-party records or existing backups. Monthly statements under Revenue and Expenses use first-party records by currency. The optional assistant has per-account and shared UTC request caps. All new database procedures still require staging validation.

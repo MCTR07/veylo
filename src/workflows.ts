@@ -151,3 +151,49 @@ export function projectRollup(records: Row[], sessions: Row[]) {
       .reduce((total, r) => total + (Number(r.minutes) || 0), 0),
   };
 }
+
+export function ledger(items: Row[], month: string) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw Error("Choose a month.");
+  const groups = new Map<string, { income: bigint; expenses: bigint }>();
+  let invalid = 0;
+  for (const item of items) {
+    if (
+      item.archived ||
+      !["Revenue", "Expenses"].includes(item.module) ||
+      !item.date?.startsWith(month + "-")
+    )
+      continue;
+    const parts = /^(\d{1,14})(?:\.(\d{1,2}))?$/.exec(String(item.amount));
+    const code = item.currency;
+    const date = new Date(item.date + "T12:00Z");
+    if (
+      !parts ||
+      typeof code !== "string" ||
+      !/^[A-Z]{3}$/.test(code) ||
+      !Number.isFinite(+date) ||
+      date.toISOString().slice(0, 10) !== item.date
+    ) {
+      invalid++;
+      continue;
+    }
+    const group = groups.get(code) || { income: 0n, expenses: 0n };
+    const amount =
+      BigInt(parts[1]) * 100n + BigInt((parts[2] || "").padEnd(2, "0"));
+    group[item.module === "Revenue" ? "income" : "expenses"] += amount;
+    groups.set(code, group);
+  }
+  const format = (value: bigint) => {
+    const cents = (value < 0n ? -value : value).toString().padStart(3, "0");
+    return (value < 0n ? "-" : "") + cents.slice(0, -2) + "." + cents.slice(-2);
+  };
+  const totals = [...groups.keys()].sort().map((currency) => {
+    const { income, expenses } = groups.get(currency)!;
+    return {
+      currency,
+      income: format(income),
+      expenses: format(expenses),
+      balance: format(income - expenses),
+    };
+  });
+  return { totals, invalid };
+}

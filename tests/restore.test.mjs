@@ -28,6 +28,12 @@ test("restore validates before replacing, preserves dismissed example and reject
   assert.deepEqual(read({}), { ...board, example: false });
   for (const v of [
     { counter: 1 },
+    { items: [{ ...board.items[0], dependencies: [1] }] },
+    { items: [{ ...board.items[0], dependencies: [404] }] },
+    { items: [{ ...board.items[0], archived: "false" }] },
+    { prefix: "invalid\u0000" },
+    { retentionDays: -1 },
+    { items: [{ ...board.items[0], archivedAt: "last week" }] },
     { importDays: { Gmail: 7 } },
     { importDays: { "Google Calendar": 366 } },
     { items: [...board.items, ...board.items] },

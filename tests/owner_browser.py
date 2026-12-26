@@ -10,6 +10,7 @@ with sync_playwright() as pw:
  page.set_default_timeout(7000)
  uid=str(uuid.uuid4());other=str(uuid.uuid4());user={"id":uid,"email":"owner@example.test"};record={};spaces={};requests=[]
  devices=[dict(id=str(uuid.uuid4()),current=True,started="2026-12-26T10:00Z",mfa=True,recognized=False),dict(id=str(uuid.uuid4()),current=False,started="2026-12-25T10:00Z",mfa=True,recognized=False)]
+ ai_requests=[];ai_settings=dict(enabled=True,daily=10,monthly=20,platform_daily=20,platform_monthly=40,used_today=2,used_month=5)
  calendar_records=[];event_writes=[];reservation=str(uuid.uuid4())
  is_owner=True;elevated=False;calls=[];flags={"teams":True,"category_suggestions":True};announcements=[];maintenance=False;errors=[]
  def mock(route):
@@ -30,6 +31,13 @@ with sync_playwright() as pw:
   elif "veylo_recognize_session" in url:
    assert payload["target"]==devices[1]["id"]
    devices[1]["recognized"]=True;out=None
+  elif "veylo_usage" in url:out=dict(daily=len(ai_requests),monthly=len(ai_requests),enabled=True)
+  elif "veylo_ai_settings" in url:
+   assert elevated and is_owner
+   if payload:
+    assert payload==dict(active=True,daily_limit=10,monthly_limit=20,shared_daily=12,shared_monthly=40)
+    ai_settings["platform_daily"]=payload["shared_daily"]
+   out=ai_settings
   elif "veylo_security" in url:out=dict(strong=False,sessions=1,last=None,support=True)
   elif "veylo_submit_request" in url:
    assert set(payload)=={"category","message"}
@@ -88,6 +96,13 @@ with sync_playwright() as pw:
      if ((!opts.scope.includes("calendar.calendarlist.readonly") && opts.scope!=="https://www.googleapis.com/auth/calendar.events.owned")||opts.include_granted_scopes)throw Error("invalid permissions");
      return {requestAccessToken(){opts.callback({access_token:"stub_for_test"})}}
   }}}}"""))
+ if os.getenv("AI_TEST"):
+  def ai_mock(route):
+   body=route.request.post_data_json
+   assert body==dict(consent="Sandbox",mode="breakdown",prompt="Plan next week")
+   ai_requests.append(body)
+   route.fulfill(json={"answer":"<b>Synthetic plan</b>"})
+  page.route("**/api/assist",ai_mock)
  page.goto(APP)
  page.locator('input[type=email]').fill(user["email"]);page.locator('input[type=password]').fill("mockpassword")
  page.get_by_role("checkbox",name="I agree to the Terms and Conditions").check();btn("Sign in").click()
@@ -152,6 +167,16 @@ with sync_playwright() as pw:
      print("Confirmed calendar write, cancellation, minimal payload, history and duplicate suppression passed (simulated).",flush=True)
     print("Provider permission picker, single-source read and scoped archive passed (simulated).",flush=True)
   if section=="Intelligence":
+   if os.getenv("AI_TEST"):
+    page.get_by_label("Text to send").fill("Plan this week")
+    page.get_by_label("Allow this request to Sandbox").check()
+    page.get_by_label("Text to send").fill("Plan next week")
+    assert btn("Send request").is_disabled() and not ai_requests
+    page.get_by_label("Allow this request to Sandbox").check()
+    btn("Send request").click()
+    page.get_by_text("<b>Synthetic plan</b>",exact=True).wait_for()
+    assert len(ai_requests)==1 and btn("Send request").is_disabled()
+    assert not page.get_by_text("Owner usage settings",exact=True).count()
    page.get_by_label("Describe a task").fill("Read tomorrow at 10 AM")
    btn("Review task").click()
    assert page.get_by_label("Name",exact=True).first.input_value()=="Read"
@@ -189,8 +214,22 @@ with sync_playwright() as pw:
    btn("Record payment").click();btn("Create").click();btn("Saved").wait_for()
    page.get_by_text("Balance · INR 0.00",exact=True).first.wait_for()
    assert record["board"]["items"][-1]["invoiceId"]==invoice["id"]
-   print("Reviewed time entry, invoice draft, payment and updated balance passed.",flush=True)
+   page.get_by_text("Customize modules",exact=True).click()
+   page.get_by_role("combobox",name="Add a preset").select_option("Business owner")
+   page.get_by_text("Customize modules",exact=True).click()
+   for module,amount in [("Revenue","250.25"),("Expenses","50.10")]:
+    btn(module).click()
+    btn("Add record").click()
+    for name,value in [("Name",module+" QA"),("Currency code","INR"),("Amount (same currency per module)",amount)]:
+     dialog.get_by_label(name,exact=True).fill(value)
+    btn("Create").click();btn("Saved").wait_for()
+   page.get_by_text("Monthly revenue and expenses",exact=True).click()
+   page.get_by_text("Difference 200.15",exact=False).first.wait_for()
+   print("Time entry, invoice payment, balance and monthly revenue minus expenses passed.",flush=True)
   if section=="Security Center":
+   page.get_by_role("combobox",name="Review archived tasks").select_option("30")
+   btn("Saved").wait_for()
+   assert record["board"]["retentionDays"]==30 and btn("Review eligible tasks (0)").is_disabled()
    page.once("dialog",lambda d:d.accept())
    btn("I recognize this session").click()
    page.get_by_text("Recognized on this sign-in",exact=True).wait_for()
@@ -280,6 +319,20 @@ with sync_playwright() as pw:
  # Simulate a server-verified MFA session; enrollment/code verification requires real owner login.
  elevated=True;page.evaluate("window.dispatchEvent(new Event('focus'))")
  btn("Overview").wait_for()
+ if os.getenv("AI_TEST"):
+  page.locator("aside").get_by_role("button",name="Intelligence",exact=True).click()
+  page.get_by_text("Owner usage settings",exact=True).click()
+  btn("Load limits").click()
+  cap=page.get_by_label("Daily requests across all accounts")
+  cap.fill("-1")
+  assert btn("Save limits").is_disabled()
+  cap.fill("12")
+  page.once("dialog",lambda d:d.accept())
+  btn("Save limits").click()
+  page.get_by_text("Limits saved.",exact=True).wait_for()
+  assert ai_settings["platform_daily"]==12
+  btn("Owner Control Center").click()
+  print("Assistant opt-in reset, plain-text response and MFA owner usage settings passed (simulated).",flush=True)
  for tab in ["Overview","Users","Controls","Announcements","Audit log"]:
   btn(tab).click()
   if tab=="Users":page.get_by_text("regular@example.test",exact=True).wait_for()
@@ -296,6 +349,25 @@ with sync_playwright() as pw:
  is_owner=False;page.evaluate("window.dispatchEvent(new Event('focus'))");page.get_by_role("heading",name="Owner access required").wait_for()
  page.reload();page.get_by_role("button",name="Toggle menu").wait_for();btn("Toggle menu").click()
  assert page.get_by_role("button",name="Owner Control Center",exact=True).count()==0
+ # Synthetic old record. Never run cleanup using genuine workspace data.
+ board=record["board"];ident=board["counter"];board["counter"]+=1
+ board["items"].append(dict(id=ident,type="Task",priority=2,status=0,archived=True,archivedAt=1000000000000,title="Archive QA",group=board["groups"][0]["id"]))
+ page.set_viewport_size({"width":1366,"height":850});page.reload()
+ page.locator("aside").get_by_role("button",name="Security Center",exact=True).click()
+ btn("Review eligible tasks (1)").click()
+ page.get_by_role("checkbox",name="Archive QA",exact=False).check()
+ assert btn("Remove selected (1)").is_disabled()
+ page.get_by_label("Type REMOVE to confirm").fill("REMOVE")
+ page.once("dialog",lambda d:d.dismiss())
+ btn("Remove selected (1)").click()
+ assert any(x["id"]==ident for x in record["board"]["items"])
+ page.once("dialog",lambda d:d.accept())
+ btn("Remove selected (1)").click()
+ page.get_by_text("Removed the selected tasks.",exact=False).wait_for()
+ btn("Saved").wait_for()
+ assert not any(x["id"]==ident for x in record["board"]["items"])
+ assert any(x["title"]=="Veylo QA" for x in record["board"]["items"])
+ print("Archive period, reload, typed confirmation, cancellation and selected cleanup passed (simulated).",flush=True)
  assert not errors,errors
  print(f"Owner console: {len(widths)*5} responsive layout checks, MFA gate, regular-user navigation, confirmation and action flows passed (mock backend).")
  browser.close()

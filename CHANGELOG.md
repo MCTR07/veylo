@@ -84,3 +84,10 @@ Preview includes command search, widget width and drag controls, timer recovery 
 
 - Added provider details, status, consent management links and separate saved import windows for Google and Outlook. Reject unreliable event clocks. Keep unknown provider data out of the workspace.
 - Added an opt-in calendar creation flow for one timed task at a time with separate consent, preview, confirmation, duplicate protection and private attempt history. Production builds cannot enable this experimental path. Live service verification is outstanding.
+
+## V4.9 stabilization · checkpoint 8
+
+- Added limits and aggregate request counts for the verified owner. Hardened the text assistant with origin checks, stricter request validation, bounded responses and explicit consent renewal on edits.
+- Added monthly revenue and expense statements with separate currency totals. Added optional archive review periods with selected cleanup, cancellation and stale-record protection.
+- Added an isolated transaction rehearsal covering the eight proposals, a preflight for legacy data, and validation for invalid task IDs, group links and prerequisites.
+- Fixed recovery of large valid workspace backups by checking their normalized database size. Retained the server's existing 2 MB limit.

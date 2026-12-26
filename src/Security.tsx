@@ -1,3 +1,4 @@
+import { ArchiveReview } from "./ArchiveReview";
 import Support, { permissionLabels } from "./Support";
 import AccountAccess from "./AccountAccess";
 import { useState, useEffect } from "react";
@@ -21,7 +22,7 @@ type SecurityState = {
   sessions: number;
   last: string;
 };
-export default function Security({ control, reload }: any) {
+export default function Security({ control, reload, b, update, ready }: any) {
   const [state, set] = useState<SecurityState>(),
     [loading, wait] = useState(true),
     [msg, say] = useState("");
@@ -126,6 +127,7 @@ export default function Security({ control, reload }: any) {
         <p>Profile contains your data export and account deletion settings.</p>
       </section>
       <AccountAccess />
+      <ArchiveReview {...{ b, update, ready }} />
       {!state ? (
         <p role="status">
           {loading

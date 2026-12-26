@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   billableInvoice,
+  ledger,
   objectiveProgress,
   decision,
   agenda,
@@ -8,7 +9,46 @@ import {
   projectRollup,
 } from "./workflows";
 type Item = Record<string, any>;
-export function WorkSummary({ current, records, b, edit, update }: any) {
+function MonthlyLedger({ items, today }: { items: Item[]; today: string }) {
+  const [month, choose] = useState(today.slice(0, 7));
+  const { totals, invalid } = ledger(items, month);
+  return (
+    <details>
+      <summary>Monthly revenue and expenses</summary>
+      <label>
+        Statement month
+        <input
+          type="month"
+          value={month}
+          onChange={(e) => {
+            if (/^\d{4}-(0[1-9]|1[0-2])$/.test(e.target.value))
+              choose(e.target.value);
+          }}
+        />
+      </label>
+      {totals.map((t) => (
+        <p key={t.currency}>
+          <strong>{t.currency}</strong> · Revenue {t.income} · Expenses{" "}
+          {t.expenses} · Difference {t.balance}
+        </p>
+      ))}
+      {!totals.length && <p>No valid entries for this month.</p>}
+      {!!invalid && (
+        <p role="status">
+          Excluded {invalid} entries. Check date, currency and amount.
+        </p>
+      )}
+      <p>
+        This statement uses your dated revenue and expense entries. It excludes
+        invoices and payments to avoid counting the same transaction twice. It
+        provides no financial advice.
+      </p>
+    </details>
+  );
+}
+export function WorkSummary({ current, records, b, edit, update, today }: any) {
+  if (["Revenue", "Expenses"].includes(current))
+    return <MonthlyLedger items={b.items} today={today} />;
   if (current === "Grades") {
     const maximum = b.gradeScale || 10,
       weighted = b.gradeWeight !== false;

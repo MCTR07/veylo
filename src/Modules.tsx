@@ -148,7 +148,7 @@ export default function Modules({
           {current !== "Grades" && <p>{metrics(records, current)}</p>}
           <WorkSummary
             key={current}
-            {...{ records, current, b, edit, update }}
+            {...{ records, current, b, edit, update, today }}
           />
           <ModuleSummary {...{ records, current, b, update }} />
           <button

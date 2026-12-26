@@ -16,13 +16,13 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |4.6|Assistant.tsx, Intelligence.tsx | assist.test.mjs | AI|
 |4.6.1|Intelligence.tsx, LocalCoach.tsx, coach.ts | suggest.test.mjs, owner_browser.py | Web|
 |4.6.2|suggest.ts | suggest.test.mjs | Web|
-|4.6.3|Assistant.tsx, ../api/assist.js | assist.test.mjs, owner.test.mjs | AI|
+|4.6.3|Assistant.tsx, ../api/assist.js, ../supabase/proposals/ai_limits.sql | assist.test.mjs, assistant-safety.test.mjs, owner.test.mjs, owner_browser.py | AI|
 |4.7|Modules.tsx, ModuleDetails.tsx, WorkflowTools.tsx, Spaces.tsx, Personal.tsx, workspace.ts | workspace.test.mjs, workflows.test.mjs, modules.test.mjs, owner_browser.py | Web|
 |4.8|Security.tsx, OwnerCenter.tsx | owner.test.mjs | DB|
 |4.8.2|AccountAccess.tsx, Security.tsx, StepUp.tsx, ../supabase/proposals/session_controls.sql | owner.test.mjs, owner_browser.py | DB|
-|4.8.3|../supabase, client.ts | owner.test.mjs, access.test.mjs, guard.test.mjs | DB|
-|4.8.4|main.tsx, ../vercel.json, client.ts | isolation.test.mjs, owner.test.mjs | DB|
-|4.8.5|../scripts/recovery.mjs, Connections.tsx, restore.ts | recovery.test.mjs, restore.test.mjs | DB|
+|4.8.3|../supabase, client.ts, ../supabase/proposals/integrity.sql, ../STORAGE.md | rehearsal.test.mjs, owner.test.mjs, access.test.mjs, guard.test.mjs | DB|
+|4.8.4|main.tsx, ../vercel.json, client.ts, ../api/assist.js | isolation.test.mjs, assistant-safety.test.mjs, owner.test.mjs | DB|
+|4.8.5|../scripts/recovery.mjs, Connections.tsx, restore.ts, ArchiveReview.tsx, retention.ts | rehearsal.test.mjs, recovery.test.mjs, retention.test.mjs, restore.test.mjs | DB|
 |4.9|Planner.tsx, Personal.tsx | daily.test.mjs, owner_browser.py | Web|
 |4.9.2|Daily.tsx, Planner.tsx, PlanningViews.tsx | daily.test.mjs, premium.test.mjs, browser.py | Web|
 |4.9.3|Command.tsx | owner_browser.py | Web|
@@ -44,16 +44,17 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |9|../.github/workflows, ../PROGRESS.md | register.test.mjs, review and CI | Release|
 |10|../.env.example, ../BLOCKERS.md | isolation.test.mjs | Release|
 |12|../PROGRESS.md, ../EVIDENCE.md | register.test.mjs | Release|
+|4.7.6|Modules.tsx, WorkflowTools.tsx, workflows.ts | retention.test.mjs, workflows.test.mjs, owner_browser.py | Web|
 
 |Scope|Pending|Partial|Configuration|Blocked|Total|
 |---|---:|---:|---:|---:|---:|
 |4.5|10|51|32|0|93|
 |4.6|0|61|1|0|62|
-|4.7|1|132|0|0|133|
-|4.8|17|97|5|0|119|
+|4.7|0|133|0|0|133|
+|4.8|4|110|5|0|119|
 |4.9|0|161|1|0|162|
 |Common|54|357|0|20|431|
-|All|82|859|39|20|1000|
+|All|68|873|39|20|1000|
 
 |ID|Section|State|Acceptance requirement|
 |---|---|---|---|
@@ -521,7 +522,7 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0674|4.7.6|PARTIAL|Business calendar.|
 |L0676|4.7.6|PARTIAL|Keep financial data private.|
 |L0678|4.7.6|PARTIAL|Only display genuine user-entered data.|
-|L0679|4.7.6|PENDING|Do not present financial recommendations as professional financial advice.|
+|L0679|4.7.6|PARTIAL|Do not present financial recommendations as professional financial advice.|
 |L0688|4.7.7|PARTIAL|Habit tracking.|
 |L0689|4.7.7|PARTIAL|Personal goals.|
 |L0690|4.7.7|PARTIAL|Daily routines.|
@@ -602,18 +603,18 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0813|4.8.3|PARTIAL|Concurrent update protection.|
 |L0815|4.8.3|PARTIAL|The current application stores much of its data inside a JSON workspace document.|
 |L0818|4.8.3|PARTIAL|Evaluate a gradual migration toward normalized PostgreSQL tables for sensitive and independently managed resources.|
-|L0824|4.8.3|PENDING|Consider separate tables for — Profiles.|
+|L0824|4.8.3|PARTIAL|Consider separate tables for — Profiles.|
 |L0825|4.8.3|PARTIAL|Consider separate tables for — Workspaces.|
-|L0826|4.8.3|PENDING|Consider separate tables for — Memberships.|
-|L0827|4.8.3|PENDING|Consider separate tables for — Tasks.|
-|L0828|4.8.3|PENDING|Consider separate tables for — Tickets.|
-|L0829|4.8.3|PENDING|Consider separate tables for — Categories.|
-|L0830|4.8.3|PENDING|Consider separate tables for — Notes.|
-|L0831|4.8.3|PENDING|Consider separate tables for — Calendar events.|
-|L0832|4.8.3|PENDING|Consider separate tables for — Focus sessions.|
-|L0833|4.8.3|PENDING|Consider separate tables for — User preferences.|
-|L0834|4.8.3|PENDING|Consider separate tables for — Integration connections.|
-|L0835|4.8.3|PENDING|Consider separate tables for — Notifications.|
+|L0826|4.8.3|PARTIAL|Consider separate tables for — Memberships.|
+|L0827|4.8.3|PARTIAL|Consider separate tables for — Tasks.|
+|L0828|4.8.3|PARTIAL|Consider separate tables for — Tickets.|
+|L0829|4.8.3|PARTIAL|Consider separate tables for — Categories.|
+|L0830|4.8.3|PARTIAL|Consider separate tables for — Notes.|
+|L0831|4.8.3|PARTIAL|Consider separate tables for — Calendar events.|
+|L0832|4.8.3|PARTIAL|Consider separate tables for — Focus sessions.|
+|L0833|4.8.3|PARTIAL|Consider separate tables for — User preferences.|
+|L0834|4.8.3|PARTIAL|Consider separate tables for — Integration connections.|
+|L0835|4.8.3|PARTIAL|Consider separate tables for — Notifications.|
 |L0836|4.8.3|PARTIAL|Consider separate tables for — Attachments.|
 |L0837|4.8.3|PARTIAL|Consider separate tables for — Administrative permissions.|
 |L0838|4.8.3|PARTIAL|Consider separate tables for — Audit logs.|
@@ -624,7 +625,7 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0846|4.8.3|PARTIAL|Keep a recovery path before changing live storage.|
 |L0854|4.8.4|PARTIAL|XSS prevention.|
 |L0855|4.8.4|PARTIAL|SQL injection prevention.|
-|L0856|4.8.4|PENDING|CSRF protection where applicable.|
+|L0856|4.8.4|PARTIAL|CSRF protection where applicable.|
 |L0857|4.8.4|PARTIAL|Content Security Policy.|
 |L0858|4.8.4|PARTIAL|Secure response headers.|
 |L0859|4.8.4|PARTIAL|Authentication rate limits.|
@@ -651,7 +652,7 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0888|4.8.5|PARTIAL|Migration rollback.|
 |L0889|4.8.5|PARTIAL|Soft deletion.|
 |L0890|4.8.5|PARTIAL|Trash and restore.|
-|L0891|4.8.5|PENDING|Configurable retention periods.|
+|L0891|4.8.5|PARTIAL|Configurable retention periods.|
 |L0892|4.8.5|PARTIAL|Administrative recovery procedures.|
 |L0894|4.8.5|PARTIAL|Do not enable paid database backup plans without my permission.|
 |L0897|4.8.5|PARTIAL|Never store private backups in a public GitHub repository.|

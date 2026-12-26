@@ -1,3 +1,4 @@
+import { retentionChoices } from "./retention.ts";
 import { rememberFilter } from "./premium.ts";
 type Doc = Record<string, any>;
 const object = (x: any) => !!x && typeof x === "object" && !Array.isArray(x);
@@ -5,10 +6,38 @@ const text = (x: any, max = 2000) => typeof x === "string" && x.length <= max;
 function check(ok: unknown): asserts ok {
   if (!ok) throw Error("Invalid or incompatible workspace backup.");
 }
+// PostgreSQL's jsonb::text writes a space after each structural comma
+// and colon, and prints exponents in plain decimal notation. Count these
+// bytes as well as the UTF-8 bytes of the actual workspace being saved.
+export function storedSize(doc: Doc) {
+  let extra = 0;
+  const compact = JSON.stringify(doc, (_, v) => {
+    if (v && typeof v === "object") {
+      const list = Array.isArray(v);
+      const n = list ? v.length : Object.keys(v).length;
+      extra += Math.max(0, n - 1) + (list ? 0 : n);
+    } else if (typeof v === "number") {
+      check(Number.isFinite(v));
+      const absolute = String(Math.abs(v));
+      const [mantissa, power] = absolute.split("e");
+      if (power) {
+        const digits = mantissa.replace(".", "").length;
+        const exponent = Number(power);
+        const width = exponent < 0 ? 1 - exponent + digits : exponent + 1;
+        extra += width - absolute.length;
+      }
+    }
+    return v;
+  });
+  return new TextEncoder().encode(compact).length + extra;
+}
+const invalidUnicode = /[\u0000\ud800-\udfff]/u;
 function structural(value: any, depth = 0) {
   check(depth < 18);
+  if (typeof value === "string") check(!invalidUnicode.test(value));
   if (!value || typeof value !== "object") return;
   for (const [k, v] of Object.entries(value)) {
+    check(!invalidUnicode.test(k));
     check(
       ![
         "__proto__",
@@ -42,6 +71,8 @@ export function restore(raw: string, current: Doc) {
       b.counter > 0,
   );
   const p = b.profile;
+  if (b.retentionDays !== undefined)
+    check(retentionChoices.includes(b.retentionDays));
   if (b.importDays !== undefined)
     check(
       object(b.importDays) &&
@@ -185,7 +216,7 @@ export function restore(raw: string, current: Doc) {
     check(
       object(g) &&
         text(g.id) &&
-        g.id &&
+        g.id.trim() &&
         text(g.name) &&
         g.name.trim() &&
         !groups.has(g.id),
@@ -195,6 +226,9 @@ export function restore(raw: string, current: Doc) {
     groups.add(g.id);
   }
   for (const r of b.items) {
+    if (r.archived !== undefined) check(typeof r.archived === "boolean");
+    if (r.archivedAt !== undefined)
+      check(Number.isSafeInteger(r.archivedAt) && r.archivedAt > 0);
     check(
       object(r) &&
         Number.isSafeInteger(r.id) &&
@@ -268,6 +302,9 @@ export function restore(raw: string, current: Doc) {
     for (const dep of r.dependencies || []) check(Number.isSafeInteger(dep));
     ids.add(r.id);
   }
+  for (const row of b.items)
+    for (const dep of row.dependencies || [])
+      check(dep !== row.id && ids.has(dep));
   for (const list of [
     p.layouts,
     b.sessions,
@@ -299,11 +336,11 @@ export function restore(raw: string, current: Doc) {
   for (const data of [b.journal, b.reviews, p.labels, b.titles])
     if (data)
       check(object(data) && Object.values(data).every((x) => text(x, 100000)));
-  check(new TextEncoder().encode(JSON.stringify(b)).length <= 1_750_000);
   b.example = !!current.example && !!b.example;
   // Importing a file must never redirect sign-in to a different client.
   if (current.profile?.teamsId) b.profile.teamsId = current.profile.teamsId;
   else delete b.profile.teamsId;
+  check(storedSize(b) <= 2_000_000);
   return b;
 }
 const eq = (a: any, b: any) => JSON.stringify(a) === JSON.stringify(b);
