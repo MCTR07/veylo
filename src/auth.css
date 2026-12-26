@@ -44,3 +44,26 @@
   font-size: 13px;
 }
 .auth button:disabled {cursor: not-allowed;}
+
+/* Account actions must reflow on compact displays and with larger system fonts. */
+.auth form button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-height: 44px;
+}
+.auth .secret button {
+  top: 50%;
+  transform: translateY(-50%);
+}
+.auth .extras {
+  flex-wrap: wrap;
+}
+.auth form,
+.auth .entry,
+.auth form > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.auth .entry {
+  grid-template-columns: minmax(0, 1fr);
+}

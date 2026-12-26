@@ -168,6 +168,17 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
     [mobile, menu] = useState(false),
     [past, history] = useState<any[]>([]),
     [sizes, resize] = useState<any>({});
+  // During maintenance, covering Home must still work without a database write.
+  const [localPrivacy, setLocalPrivacy] = useState<boolean>();
+  const covered = page === "Home" && (localPrivacy ?? b.profile?.private);
+  function setPrivacy(hidden: boolean) {
+    if (control.maintenance && !control.elevated) {
+      setLocalPrivacy(hidden);
+      return;
+    }
+    setLocalPrivacy(undefined);
+    update((n) => (n.profile.private = hidden));
+  }
   const [period, periodSet] = useState(0),
     [anchor, anchorSet] = useState(() => dayKey(new Date())),
     [heights, stretch] = useState<any>({});
@@ -239,7 +250,7 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
   }, []);
   useEffect(() => {
     function keys(e: KeyboardEvent) {
-      if (!b.profile || dialog || tour >= 0 || !e.altKey) return;
+      if (!b.profile || covered || dialog || tour >= 0 || !e.altKey || document.querySelector("dialog[open]")) return;
       if (e.key === "n") {
         e.preventDefault();
         quick();
@@ -845,12 +856,35 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
         {profile}
       </div>
     );
+  const darkMode = b.appearance
+    ? ["Charcoal", "AMOLED", "Contrast"].includes(b.appearance)
+    : night;
+  if (covered)
+    return (
+      <div
+        className={"shell privacyCover" + (darkMode ? " night" : "")}
+        data-tone={b.appearance}
+        style={{fontSize:Math.min(22,Math.max(14,+b.fontSize||14))+"px"}}
+      >
+        <section className="personal" aria-labelledby="privacyTitle">
+          <img src="/favicon.svg" width="40" height="40" alt="Veylo" />
+          <h1 id="privacyTitle">Privacy mode</h1>
+          <p>Home is hidden. Your account is still signed in.</p>
+          <div className="strip">
+            <button className="solid" onClick={() => setPrivacy(false)}>Reveal Home</button>
+            <button onClick={() => plan(today)}>Open planner</button>
+            <button onClick={logout}>Sign out</button>
+          </div>
+          <p role="status">{localPrivacy !== undefined ? "Privacy setting applies to this tab during maintenance." : sync}</p>
+        </section>
+      </div>
+    );
   const done = filtered.filter((r: any) => r.status === 3).length;
   return (
     <div
       style={{"--accent":b.accent||undefined,"--accent-ink":b.accent?inkFor(b.accent):undefined,"--sideWidth":Math.min(340,Math.max(215,+b.sidebarWidth||231))+"px",fontSize:Math.min(22,Math.max(14,+b.fontSize||14))+"px"} as React.CSSProperties}
       data-custom={b.accent?"yes":undefined}
-      data-tone={b.appearance} className={"shell "+(b.calm?"calm ":"")+(b.compact?"compact ":"")+ ((b.appearance?["Charcoal","AMOLED","Contrast"].includes(b.appearance):night) ? "night " : "") + (mobile ? "toggle" : "")}
+      data-tone={b.appearance} className={"shell "+(b.calm?"calm ":"")+(b.compact?"compact ":"")+ (darkMode ? "night " : "") + (mobile ? "toggle" : "")}
     >
       <Reminders {...{b,storageId,clock}} blocked={control.suspended||!available}/>
       <aside inert={sync === "Connecting…"}>
@@ -1107,6 +1141,7 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
           />
         ) : page === "Home" ? (
           <Home
+            hideHome={() => setPrivacy(true)}
             {...{ b, today, plan, edit, change, update, nav, quick, resume, recentSpaces, visitSpace, readyForSwitch }}
           />
         ) : page === "Profile" ? (

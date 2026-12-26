@@ -4,7 +4,6 @@ import { useState } from "react";
 import {
   ArrowRight,
   Eye,
-  EyeOff,
   Plus,
   Settings2,
   ArrowUp,
@@ -528,6 +527,7 @@ function stamp(d: Date) {
   ].join("-");
 }
 export function Home({
+  hideHome,
   b,
   today,
   plan,
@@ -559,7 +559,6 @@ export function Home({
   const weekly = tasks.filter(
     (r) => r.date >= stamp(week[0]) && r.date <= stamp(week[6]),
   );
-  const privacy = () => update((n: Row) => (n.profile.private = !p.private));
   const left = pending.reduce((a, r) => a + (Number(r.minutes) || 0), 0);
   const note = (key: string, placeholder: string) => (
     <textarea
@@ -777,106 +776,97 @@ export function Home({
         <button title="Customize Home" onClick={() => nav("Profile")}>
           <Settings2 />
         </button>
-        <button
-          aria-label={p.private ? "Reveal Home" : "Hide Home"}
-          onClick={privacy}
-        >
-          {p.private ? <EyeOff /> : <Eye />}
+        <button aria-label="Hide Home" onClick={hideHome}>
+          <Eye />
         </button>
       </div>
-      {p.private ? (
-        <h1>Privacy mode</h1>
-      ) : (
-        <>
-          <div className="greet">
-            <div>
-              <h1>{greeting(now, p.name, p.birthday)}</h1>
-              <p>
-                {complete} completed　 /　 {pending.length} remaining　 /　{" "}
-                {focus} min focused
-              </p>
-            </div>
-            <button className="solid" onClick={quick}>
-              <Plus />
-              New task
-            </button>
-          </div>
-          <div className="strip shortcuts">
-            <button onClick={() => plan(resume || today)}>
-              Continue · {resume || today} <ArrowRight />
-            </button>
-            <button onClick={() => plan(today, "Focus")}>
-              <Timer />
-              Focus
-            </button>
-          </div>
-          {p.reminders && !!(pending.length + prior.length) && (
-            <p role="status">
-              {pending.length} due today · {prior.length} overdue
-            </p>
-          )}
-          {b.example && (
-            <form
-              className="sample"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const title = String(
-                  new FormData(e.currentTarget).get("title"),
-                ).trim();
-                if (title)
-                  update((n: Row) => {
-                    n.example = false;
-                    n.items.push({
-                      id: n.counter++,
-                      group: n.groups[0].id,
-                      title,
-                      priority: 2,
-                      status: 0,
-                      type: "Task",
-                      space: workspace(b.profile?.profession).space,
-                      owner: "Me",
-                      date: today,
-                    });
-                  });
-              }}
-            >
-              <small>EXAMPLE　 /　 Medium · To do</small>
-              <input
-                aria-label="Example task"
-                name="title"
-                required
-                defaultValue="Edit your first task"
-              />
-              <button>
-                Save as task <Check />
-              </button>
-              <button
-                type="button"
-                onClick={() => update((n: Row) => (n.example = false))}
-              >
-                Dismiss
-              </button>
-            </form>
-          )}
-          <div className="widgets">
-            {(p.widgets || widgets.slice(0, 4)).map((x: string) => (
-              <section key={x} draggable onDragStart={e=>e.dataTransfer.setData("application/x-veylo-widget",x)} onDragOver={e=>e.preventDefault()} onDrop={e=>{
-                  e.preventDefault()
-                  const from=e.dataTransfer.getData("application/x-veylo-widget")
-                  const order=[...(p.widgets||widgets.slice(0,4))]
-                  if(!order.includes(from)||from===x)return
-                  const a=order.indexOf(from),z=order.indexOf(x)
-                  ;[order[a],order[z]]=[order[z],order[a]]
-                  update((n:Row)=>n.profile.widgets=order)
-                }} className={p.wide?.[x]?"wideWidget":""}>
-                <h2>{x}</h2>
-                <button className="widgetSizing" aria-label={"Resize "+x} aria-pressed={!!p.wide?.[x]} onClick={()=>update((n:Row)=>n.profile.wide={...n.profile.wide,[x]:!n.profile.wide?.[x]})}>{p.wide?.[x]?"Standard width":"Full width"}</button>
-                {widget(x)}
-              </section>
-            ))}
-          </div>
-        </>
+      <div className="greet">
+        <div>
+          <h1>{greeting(now, p.name, p.birthday)}</h1>
+          <p>
+            {complete} completed　 /　 {pending.length} remaining　 /　{" "}
+            {focus} min focused
+          </p>
+        </div>
+        <button className="solid" onClick={quick}>
+          <Plus />
+          New task
+        </button>
+      </div>
+      <div className="strip shortcuts">
+        <button onClick={() => plan(resume || today)}>
+          Continue · {resume || today} <ArrowRight />
+        </button>
+        <button onClick={() => plan(today, "Focus")}>
+          <Timer />
+          Focus
+        </button>
+      </div>
+      {p.reminders && !!(pending.length + prior.length) && (
+        <p role="status">
+          {pending.length} due today · {prior.length} overdue
+        </p>
       )}
+      {b.example && (
+        <form
+          className="sample"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const title = String(
+              new FormData(e.currentTarget).get("title"),
+            ).trim();
+            if (title)
+              update((n: Row) => {
+                n.example = false;
+                n.items.push({
+                  id: n.counter++,
+                  group: n.groups[0].id,
+                  title,
+                  priority: 2,
+                  status: 0,
+                  type: "Task",
+                  space: workspace(b.profile?.profession).space,
+                  owner: "Me",
+                  date: today,
+                });
+              });
+          }}
+        >
+          <small>EXAMPLE　 /　 Medium · To do</small>
+          <input
+            aria-label="Example task"
+            name="title"
+            required
+            defaultValue="Edit your first task"
+          />
+          <button>
+            Save as task <Check />
+          </button>
+          <button
+            type="button"
+            onClick={() => update((n: Row) => (n.example = false))}
+          >
+            Dismiss
+          </button>
+        </form>
+      )}
+      <div className="widgets">
+        {(p.widgets || widgets.slice(0, 4)).map((x: string) => (
+          <section key={x} draggable onDragStart={e=>e.dataTransfer.setData("application/x-veylo-widget",x)} onDragOver={e=>e.preventDefault()} onDrop={e=>{
+              e.preventDefault()
+              const from=e.dataTransfer.getData("application/x-veylo-widget")
+              const order=[...(p.widgets||widgets.slice(0,4))]
+              if(!order.includes(from)||from===x)return
+              const a=order.indexOf(from),z=order.indexOf(x)
+              ;[order[a],order[z]]=[order[z],order[a]]
+              update((n:Row)=>n.profile.widgets=order)
+            }} className={p.wide?.[x]?"wideWidget":""}>
+            <h2>{x}</h2>
+            <button className="widgetSizing" aria-label={"Resize "+x} aria-pressed={!!p.wide?.[x]} onClick={()=>update((n:Row)=>n.profile.wide={...n.profile.wide,[x]:!n.profile.wide?.[x]})}>{p.wide?.[x]?"Standard width":"Full width"}</button>
+            {widget(x)}
+          </section>
+        ))}
+      </div>
     </article>
   );
 }

@@ -46,7 +46,7 @@ with sync_playwright() as pw:
      if(document.documentElement.scrollWidth>innerWidth+1) issues.push('page+'+(document.documentElement.scrollWidth-innerWidth))
      for(let el of document.querySelectorAll('dialog[open],.dock,.auth form,.entry,.termsGate,.cal,.periods,.dayblock,.personal,.greet,.widgets,.ticketQueues,.card41,header,.tools,.hero,.tabs,.dates')){
        if(!el.clientWidth||el.matches('.tabs'))continue
-       if(el.scrollWidth>el.clientWidth+2)issues.push(el.className+'+'+(el.scrollWidth-el.clientWidth))
+       if(el.scrollWidth>el.clientWidth+2)issues.push((el.className || el.tagName)+'+'+(el.scrollWidth-el.clientWidth))
        const r=el.getBoundingClientRect()
        if(el.matches('dialog,.dock')&&(r.top< -1||r.bottom>innerHeight+1))issues.push('height')
      }
@@ -62,8 +62,22 @@ with sync_playwright() as pw:
   if issues:errors.append((name,issues))
  page.goto(os.environ['APP'])
  btn('Continue with Google').wait_for()
+ # Force the wider default font used by hosted runners. Simulate zoom and a reduced viewport.
+ def scale_test():
+  for w,h,zoom in [(280,653,1),(320,280,1),(480,640,1.25),(768,1024,2)]:
+   page.set_viewport_size(dict(width=w,height=h))
+   style=page.add_style_tag(content=f"html{{zoom:{zoom}}} .auth form{{font-family:'DejaVu Sans',sans-serif;font-size:18px}}")
+   try:
+    failures=page.evaluate("""() => [...document.querySelectorAll('html,.auth,.auth form,.auth button,.auth .entry,.auth .termsGate')].filter(x=>x.scrollWidth>x.clientWidth+2).map(x=>x.className||x.tagName)""")
+    assert not failures,(w,h,zoom,failures)
+   finally:
+    style.evaluate('el=>el.remove()')
+  page.set_viewport_size(dict(width=1366,height=768))
+ scale_test()
  check('login')
  btn('New to Veylo? Create an account').click()
+ scale_test()
+ print('Eight font and CSS zoom checks passed',flush=True)
  check('signup')
  btn('Back to sign in').click()
  page.locator('input[type=email]').fill(user['email'])
@@ -77,6 +91,10 @@ with sync_playwright() as pw:
  btn('Continue').click()
  btn('Start planning').click()
  check('home')
+ btn('Hide Home').click()
+ btn('Reveal Home').wait_for()
+ check('privacy')
+ btn('Reveal Home').click()
  btn('Open daily planner').click()
  page.locator('input[name=task]').fill('Review the quarterly presentation and update the project notes')
  page.locator('input[name=task]').press('Enter')

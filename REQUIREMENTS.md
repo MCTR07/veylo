@@ -24,7 +24,7 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |4.8.4|main.tsx, ../vercel.json, client.ts, ../api/assist.js | isolation.test.mjs, assistant-safety.test.mjs, owner.test.mjs | DB|
 |4.8.5|../scripts/recovery.mjs, Connections.tsx, restore.ts, ArchiveReview.tsx, retention.ts | rehearsal.test.mjs, recovery.test.mjs, retention.test.mjs, restore.test.mjs | DB|
 |4.9|Planner.tsx, Personal.tsx | daily.test.mjs, owner_browser.py | Web|
-|4.9.2|Daily.tsx, Planner.tsx, PlanningViews.tsx | daily.test.mjs, premium.test.mjs, browser.py | Web|
+|4.9.2|Daily.tsx, Planner.tsx, PlanningViews.tsx, usePrioritySwap.ts | daily.test.mjs, premium.test.mjs, browser.py, display.py | Web|
 |4.9.3|Command.tsx | owner_browser.py | Web|
 |4.9.4|Daily.tsx, BreakClock.tsx, Ambience.tsx | browser.py | Web|
 |4.9.5|Daily.tsx, CalendarTools.tsx, premium.ts | premium.test.mjs, exchange.test.mjs, owner_browser.py | Web|
@@ -38,7 +38,7 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |4|personal.css, studio.css | display.py | Web|
 |Other|../PROGRESS.md, ../README.md | review and CI | Release|
 |4.7.1|Modules.tsx, Attachments.tsx, ModuleDetails.tsx, ../supabase/proposals/attachments.sql | modules.test.mjs, owner.test.mjs, browser.py | DB|
-|4.9.1|Personal.tsx, Planner.tsx, premium.ts | premium.test.mjs, owner_browser.py | Web|
+|4.9.1|Personal.tsx, Planner.tsx, premium.ts | premium.test.mjs, owner_browser.py, display.py | Web|
 |4.8.1|Security.tsx, Support.tsx, CalendarAccess.tsx, ../supabase/proposals/security.sql, ../supabase/proposals/support.sql, ../supabase/proposals/calendar.sql | owner.test.mjs, owner_browser.py | DB|
 |2|../PROGRESS.md, ../scripts/check-secrets.py | isolation.test.mjs, access.test.mjs | QA|
 |9|../.github/workflows, ../PROGRESS.md | register.test.mjs, review and CI | Release|

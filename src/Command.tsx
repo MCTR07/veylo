@@ -17,12 +17,28 @@ export default function Command({
   readyForSwitch,
 }: any) {
   const box = useRef<HTMLDialogElement>(null);
+  const finder = useRef<HTMLInputElement>(null);
+  const results = useRef<HTMLDivElement>(null);
+  function navigate(e: React.KeyboardEvent, index: number) {
+    if (e.nativeEvent.isComposing || e.altKey || e.metaKey || e.ctrlKey) return;
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    const buttons = results.current?.querySelectorAll("button");
+    if (!buttons?.length) return;
+    e.preventDefault();
+    const next =
+      e.key === "ArrowDown"
+        ? index + 1
+        : index < 0
+          ? buttons.length - 1
+          : index - 1;
+    (buttons[next] || finder.current)?.focus();
+  }
   const [q, search] = useState("");
   function launch() {
-    if (!blocked) {
+    if (!blocked && !document.querySelector("dialog[open]")) {
       search("");
       box.current?.showModal();
-      box.current?.querySelector("input")?.focus();
+      finder.current?.focus();
     }
   }
   useEffect(() => {
@@ -156,23 +172,26 @@ export default function Command({
         <input
           aria-label="Find tasks or commands"
           placeholder="Find tasks or commands"
-          ref={(el) => {
-            if (
-              el &&
-              box.current?.open &&
-              document.activeElement === box.current
-            )
-              el.focus();
-          }}
+          ref={finder}
+          aria-describedby="commandHelp"
           value={q}
           onChange={(e) => search(e.target.value)}
           onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return;
             if (e.key === "Enter" && choices.length) invoke(choices[0][1]);
+            else navigate(e, -1);
           }}
         />
-        <div>
+        <small id="commandHelp">
+          Use ↑ and ↓ to browse, Enter to choose or Escape to close.
+        </small>
+        <div ref={results}>
           {choices.map(([label, fn], i) => (
-            <button key={i} onClick={() => invoke(fn)}>
+            <button
+              key={i}
+              onClick={() => invoke(fn)}
+              onKeyDown={(e) => navigate(e, i)}
+            >
               {label}
             </button>
           ))}

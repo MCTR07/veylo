@@ -97,3 +97,9 @@ Preview includes command search, widget width and drag controls, timer recovery 
 - Added staged passkeys, connected application review and consent revocation. Preserved terms, CAPTCHA when configured and MFA checks.
 - Restricted third-party OAuth clients in the proposed session policy. Added separate owner switches, revision checks and audit records for new Google and Outlook event requests.
 - Added a Chromium virtual authenticator exercise with a local verifier. No external accounts or production settings changed.
+
+## V4.9 stabilization · checkpoint 10
+
+- Removed navigation, private search results and global shortcuts from hidden Home. Added arrow navigation in command search.
+- Added exact keyboard swaps, assistive activation, focus retention, cancellation and spoken position changes. Cleared pending holds on view changes.
+- Fixed narrow sign-in wrapping. Extended release-branch CI with provider simulations, virtual passkeys, the full layout suite, touch profiles, exact priority swaps and larger text checks.

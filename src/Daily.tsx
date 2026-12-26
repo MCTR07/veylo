@@ -3,7 +3,8 @@ import Ambience from "./Ambience"
 import CalendarTools from "./CalendarTools"
 import BreakClock from "./BreakClock"
 import { workspace } from "./workspace";
-import { budgetFor, swapPositions } from "./dailyModel";
+import { budgetFor } from "./dailyModel";
+import { usePrioritySwap } from "./usePrioritySwap";
 import { useState, useEffect, useRef } from "react";
 import {
   ArrowLeft,
@@ -33,7 +34,7 @@ const guidebook = [
   ],
   [
     "Swap exact positions",
-    "Choose another number in the # column, or drag a number onto another. Only those two tasks trade places. The other dates and ranks stay put.",
+    "Choose or drag a number in the # column, or press Alt + ↑ or Alt + ↓. On cards, hold a handle or press Enter, then choose the other task. Only those two tasks change positions.",
   ],
   [
     "Edit your table",
@@ -200,15 +201,11 @@ export default function Daily({
   }, []);
   const cards = small ? (b.phoneCards ?? true) : (b.desktopCards ?? false);
   const { duration, setDuration, focus, pin, left, tick, stop, run } = timer;
-  const [held, hold] = useState(0);
-  const press = useRef<any>(null),
-    touch = useRef([0, 0]);
-
+  const touch = useRef([0, 0]);
   const [until, end] = useState(""),
     [menu, choose] = useState(0),
     [target, to] = useState(add(today, 1)),
     [note, msg] = useState("");
-  const drag = useRef(0);
   const count = until
     ? 1 + Math.round((day(until).getTime() - day(anchor).getTime()) / 86400000)
     : 1;
@@ -244,9 +241,8 @@ export default function Daily({
   const minutes = (d: string) =>
     rows(d).reduce((sum, r) => sum + (Number(r.minutes) || 0), 0);
   const names = [...new Set(all.map((r) => r.title))];
-  function swap(a: number, z: number) {
-    if (a !== z) update((n: Row) => swapPositions(n.items, a, z));
-  }
+  const rank = usePrioritySwap(byDay, update, [view, anchor, until, cards].join("/"));
+  const { held } = rank;
   function insert(d: string, t: string, id?: number, after = 0, copy?: Row) {
     const lines = t
       .split(/\r?\n/)
@@ -328,6 +324,7 @@ export default function Daily({
   }
   function table(d: string) {
     const list = rows(d);
+    const showSwap = held > 0 && list.some((item) => item.id === held);
     return (
       <section className="dayblock" key={d}>
         <div className="strip daytitle">
@@ -380,37 +377,15 @@ export default function Daily({
                     aria-label={"Hold to swap " + r.title}
                     className="grip"
                     aria-pressed={held === r.id}
-                    draggable
-                    onDragStart={() => (drag.current = r.id)}
-                    onDragOver={(e) => e.preventDefault()}
-                    onDrop={() => swap(drag.current, r.id)}
-                    onPointerDown={() => {
-                      press.current = setTimeout(() => hold(r.id), 420);
-                    }}
-                    onPointerCancel={() => clearTimeout(press.current)}
-                    onPointerUp={(e) => {
-                      clearTimeout(press.current);
-                      if (held) {
-                        let id = Number(
-                          document
-                            .elementFromPoint(e.clientX, e.clientY)
-                            ?.closest("[data-rank]")
-                            ?.getAttribute("data-rank"),
-                        );
-                        if (id && id !== held) {
-                          swap(held, id);
-                          hold(0);
-                        }
-                      }
-                    }}
-                    onContextMenu={(e) => e.preventDefault()}
+                    {...rank.grip(r)}
                   >
                     ⠿
                   </button>
                   <select
                     aria-label={"Swap position " + (i + 1)}
                     value={r.id}
-                    onChange={(e) => swap(r.id, +e.target.value)}
+                    onChange={(e) => rank.swap(d, r.id, +e.target.value)}
+                    {...rank.keys(r)}
                   >
                     {list.map((t, j) => (
                       <option key={t.id} value={t.id}>
@@ -434,13 +409,8 @@ export default function Daily({
                     <Ellipsis />
                   </button>
                 </div>
-                {held > 0 && (
-                  <button
-                    onClick={() => {
-                      swap(held, r.id);
-                      hold(0);
-                    }}
-                  >
+                {showSwap && (
+                  <button onClick={() => rank.swap(d, held, r.id)}>
                     {held === r.id ? "Cancel" : "Swap here"}
                   </button>
                 )}
@@ -497,16 +467,12 @@ export default function Daily({
                     style={{ height: r.height || b.height }}
                     className={r.status === 3 ? "finished" : ""}
                   >
-                    <td
-                      draggable
-                      onDragStart={() => (drag.current = r.id)}
-                      onDragOver={(e) => e.preventDefault()}
-                      onDrop={() => swap(drag.current, r.id)}
-                    >
+                    <td {...rank.drag(r)}>
                       <select
                         aria-label={"Swap position " + (i + 1)}
                         value={r.id}
-                        onChange={(e) => swap(r.id, +e.target.value)}
+                        onChange={(e) => rank.swap(d, r.id, +e.target.value)}
+                        {...rank.keys(r)}
                       >
                         {list.map((x, j) => (
                           <option value={x.id} key={x.id}>
@@ -796,6 +762,7 @@ export default function Daily({
           Column
         </button>
       </div>
+      <div className="rankFeedback" role="status">{rank.feedback}</div>
       {view === "Priorities" && <PriorityMatrix rows={all} today={today} edit={edit}/>}
       {view === "Timeline" && <Timeline rows={all} edit={edit}/>}
       {view === "Plan" && dates.map(table)}

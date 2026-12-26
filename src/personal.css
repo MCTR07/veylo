@@ -748,3 +748,34 @@
   }
 }
 .ownerNotice{display:block;padding:12px 20px;background:#9dbeb7;color:#191c22;overflow-wrap:anywhere;line-height:1.5}.ownerNotice p{margin:0 0 4px}.ownerBlocked{max-width:540px;margin:32px auto;padding:24px;line-height:1.6}.ownerBlocked button{min-height:44px;padding:10px;margin-right:8px}
+
+.shell.privacyCover {
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+}
+.privacyCover .personal {
+  max-width: min(100%, 40rem);
+  min-width: 0;
+  padding: clamp(0.5rem, 3vw, 2rem);
+}
+.privacyCover .strip {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-block: 1.25rem;
+}
+.privacyCover button {
+  min-height: 44px;
+}
+.privacyCover [role="status"] {
+  color: var(--muted);
+}
+.daily .rankFeedback:not(:empty) {
+  margin-block: 0.75rem;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
