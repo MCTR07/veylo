@@ -128,6 +128,65 @@ test("owner control: singleton RBAC, live MFA, isolation, read-only maintenance,
  await as(b,sb,"aal2");await db.query("select veylo_delegate_publish('test')")
  await as(a,sa,"aal2");await grant(b,"user@example.test",false,false)
  await as(b,sb,"aal2");await assert.rejects(db.query("select veylo_delegate_publish('test')"),/Permission required/);
+ const support=await readFile("supabase/proposals/support.sql","utf8");
+ await db.exec("reset role");await db.exec("begin;"+support+";rollback;");
+ assert.equal((await db.query("select to_regclass('veylo_internal.requests') t")).rows[0].t,null);
+ await db.exec("begin;"+support+";commit;");
+ const delegate=(caps)=>db.query("select veylo_delegate($1,$2,false,false,$3)",[b,"user@example.test",caps]);
+ const inbox=async()=> (await db.query("select veylo_requests() as result")).rows[0].result;
+ const create=async(kind,body)=>(await db.query("select veylo_submit_request($1,$2) as id",[kind,body])).rows[0].id;
+ const respond=(id,status,revision)=>db.query("select veylo_resolve_request($1,$2,$3,$4)",[id,status,"Synthetic answer",revision]);
+ const flag=()=>db.query("select veylo_set_suggestions(true)");
+ const log=async()=> (await db.query("select veylo_restricted_log() as entries")).rows[0].entries
+ const status=async(email)=>(await db.query("select veylo_review_account($1) as data",[email])).rows[0].data;
+ await as(c,sc,"aal1");
+ await db.exec("reset role;set role anon")
+ await assert.rejects(inbox(),/permission denied/);
+ await assert.rejects(create("support","Denied"),/permission denied/);
+ await as(c,sc,"aal1");
+ const help=await create("support","A label needs correction");
+ const report=await create("tickets","A display problem");
+ await assert.rejects(create("other","Unexpected type"));
+ await assert.rejects(db.query("select * from veylo_internal.requests"),/permission denied/)
+ await assert.rejects(respond(help,"closed",1),/Permission required/);
+ assert.equal((await inbox()).length,2);
+ await as(b,sb,"aal2")
+ assert.deepEqual(await inbox(),[]);
+ await assert.rejects(flag(),/Permission required/);
+ await assert.rejects(log(),/Permission required/);
+ await assert.rejects(status("owner@example.test"),/Permission required/);
+ await as(a,sa,"aal2")
+ await assert.rejects(delegate(["owner"]),/Invalid/);
+ await delegate(["support","audit","features","users"]);
+ await as(b,sb,"aal1")
+ await assert.rejects(inbox(),/Access denied/);
+ await assert.rejects(flag(),/Permission required/);
+ await as(b,sb,"aal2")
+ assert.deepEqual((await security()).capabilities.sort(),["audit","features","support","users"]);
+ assert.deepEqual((await inbox()).map(x=>x.id),[help]);
+ await assert.rejects(respond(report,"closed",1),/Permission required/);
+ await assert.rejects(db.query("select veylo_withdraw_request($1)",[help]),/unavailable/)
+ await respond(help,"in progress",1);
+ await assert.rejects(respond(help,"closed",1),/changed|unavailable/i);
+ await flag()
+ assert.equal(await status("owner@example.test"),null)
+ const limited=await status("other@example.test")
+ assert.deepEqual(Object.keys(limited).sort(),["confirmed","suspended"])
+ const audit=await log()
+ assert.ok(audit.some(x=>x.action==="delegate_flag"))
+ assert.ok(audit.every(x=>Object.keys(x).sort().join(",")==="action,at"))
+ await assert.rejects(act("suspension",a,true),/Owner MFA/);
+ await as(a,sa,"aal2");await delegate(["tickets"])
+ await as(b,sb,"aal2")
+ assert.deepEqual((await inbox()).map(x=>x.id),[report])
+ await assert.rejects(log(),/Permission required/)
+ await respond(report,"closed",1)
+ await as(c,sc,"aal1")
+ assert.ok((await inbox()).every(x=>x.reply==="Synthetic answer"))
+ await db.query("select veylo_withdraw_request($1)",[help])
+ await as(a,sa,"aal2");await delegate([])
+ await as(b,sb,"aal2");assert.deepEqual(await inbox(),[])
+ await assert.rejects(respond(report,"in progress",2),/Permission required/);
  const link=crypto.randomUUID()
  const ticket={id:1,title:"Receipt",group:"inbox",priority:1,status:1,type:"Ticket",attachmentKey:link}
  const data=JSON.stringify({...defaults,counter:2,items:[ticket]})
@@ -157,12 +216,22 @@ test("owner control: singleton RBAC, live MFA, isolation, read-only maintenance,
  const block=id=>db.query("select veylo_revoke_device($1)",[id])
  assert.equal((await devices()).length,2)
  assert.equal((await devices()).some(d=>d.id===sa),false)
+ const review=(target)=>db.query("select veylo_recognize_session($1)",[target]);
+ assert.equal((await devices()).find(d=>d.id===sx).recognized,false)
+ await assert.rejects(review(sa),/Unknown session/);
+ await assert.rejects(review(sb),/Unknown session/);
+ await review(sx)
+ assert.equal((await devices()).find(d=>d.id===sx).recognized,true)
+ await as(b,sx,"aal2");
+ assert.equal((await devices()).find(d=>d.id===sb).recognized,false)
+ await as(b,sb,"aal2");
  await assert.rejects(block(sa),/Unknown session/)
  await assert.rejects(block(sb),/Unknown session/)
  await db.query("select veylo_terms('2026-12')")
  await db.query("select veylo_terms('2026-12')")
  assert.equal((await db.query("select veylo_usage() u")).rows[0].u.monthly,1)
  await block(sx)
+ await assert.rejects(review(sx),/Unknown session/)
  assert.equal((await devices()).length,1)
  await as(b,sx,"aal2")
  await assert.rejects(state(),/Verified session/)

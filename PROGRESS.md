@@ -67,3 +67,11 @@ Changes cover selected calendars and task lists, archive by import source, edita
 The first build after adding the recurring series guard failed TypeScript even with all 44 initial tests passing. The change result now carries the item ID explicitly. The subsequent combined build passed with 47 Node tests and no skips. Provider tests remain simulated. Live OAuth, durable sync, write-back, hosted MFA, real AI, push delivery, full recovery and the remaining gates in the register are still open.
 
 The browser checks for the fifth checkpoint passed the added project selection and four-step confirmation, a recent workspace shortcut, priority suggestions, free windows and the evening review in both Chromium and Firefox. A passing synthetic run does not complete hosted acceptance.
+
+## Stabilization checkpoint 6 · 26 December 2026
+
+[Checkpoint 5](https://github.com/MCTR07/veylo/commit/5e2ad0b9db3270f947d20fd7e5f5ab428ff4bcbc) passed [all four CI jobs](https://github.com/MCTR07/veylo/actions/runs/51917532531). The [preview](https://veylo-1eb5t1fxl-mctr1.vercel.app/) returned HTTP 200 for the page and application script, with no live project reference or publishable key in the entry script. Production and main both matched 166286d. A new read-only check listed no Supabase staging branches.
+
+This checkpoint adds dedicated student, business and professional workflows, restricted support controls and sign-in reviews. The support rollback test initially ran a schema check as a restricted user because the test rolled back the role reset too. Separated fixture setup from the rollback and repeated the check without changing database privileges. The database tests and browser flows in EVIDENCE.md use isolated identities. Optional providers and hosted migrations remain outstanding. No real assignments, messages, production changes or paid service use.
+
+The combined build passed. All 55 Node tests passed with zero skipped. The register checks now cover all 25 named display widths and reconcile the inventory totals. The local owner and workspace runs passed 185 checks each in Chromium 158 and Firefox 153. Five Chromium axe-core panel scans returned zero violations. The separate display runs passed 1,870 layout checks per engine, plus 42 Chromium touch profiles and both Chromium browser.py modes. Hardware and independent hosted acceptance remain open.

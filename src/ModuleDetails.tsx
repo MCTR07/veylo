@@ -1,8 +1,8 @@
+import { WorkflowActions } from "./WorkflowTools";
 import { useState } from "react";
 import {
   activityStreak,
   attendanceNeeded,
-  gradeSummary,
   invoiceBalance,
   moduleFields,
 } from "./modules";
@@ -15,7 +15,9 @@ export function ModuleFields({ v, b, patch }: any) {
     "Revenue",
     "Budgets",
   ].includes(v.module);
-  const options = moduleFields[v.module] || [];
+  const options = Object.hasOwn(moduleFields, v.module)
+    ? moduleFields[v.module]
+    : [];
   const [comment, write] = useState("");
   if (
     !money &&
@@ -26,18 +28,23 @@ export function ModuleFields({ v, b, patch }: any) {
     return null;
   return (
     <>
-      {options.map((label) => (
-        <label key={label}>
-          {label}
-          <input
-            maxLength={500}
-            value={v.details?.[label] || ""}
-            onChange={(e) =>
-              patch("details", { ...v.details, [label]: e.target.value })
-            }
-          />
-        </label>
-      ))}
+      {options
+        .filter(
+          (label) =>
+            v.module !== "Approvals" || !["Decision", "Reason"].includes(label),
+        )
+        .map((label) => (
+          <label key={label}>
+            {label}
+            <input
+              maxLength={500}
+              value={v.details?.[label] || ""}
+              onChange={(e) =>
+                patch("details", { ...v.details, [label]: e.target.value })
+              }
+            />
+          </label>
+        ))}
       {money && (
         <label>
           Currency code
@@ -180,17 +187,6 @@ export function ModuleFields({ v, b, patch }: any) {
   );
 }
 export function ModuleSummary({ records, current, b, update }: any) {
-  if (current === "Grades" && records.length)
-    return (
-      <>
-        <p>Semester averages, weighted by credits</p>
-        {gradeSummary(records).map(([term, gpa]) => (
-          <p key={term}>
-            {term} · {gpa}
-          </p>
-        ))}
-      </>
-    );
   if (current === "Service desk")
     return (
       <label>
@@ -226,6 +222,7 @@ export function RecordActions({ r, b, today, update, edit }: any) {
   const needed = attendanceNeeded(+r.attended, +r.classes, target);
   return (
     <>
+      <WorkflowActions {...{ r, b, today, change, edit }} />
       {r.type === "Ticket" && r.status === 3 && (
         <button onClick={() => change({ status: 0 })}>Reopen</button>
       )}

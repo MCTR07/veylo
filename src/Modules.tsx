@@ -1,3 +1,4 @@
+import { WorkSummary } from "./WorkflowTools";
 import { Attachments } from "./Attachments";
 import { ModuleSummary, RecordActions } from "./ModuleDetails";
 import { Spaces } from "./Spaces";
@@ -17,7 +18,11 @@ export default function Modules({
   const presets = [
     ...new Set([p.profession || "Other", ...(p.additionalRoles || [])]),
   ];
-  const defaults = [...new Set(presets.flatMap((x) => catalog[x] || []))];
+  const defaults = [
+    ...new Set(
+      presets.flatMap((x) => (Object.hasOwn(catalog, x) ? catalog[x] : [])),
+    ),
+  ];
   const chosen: string[] = p.modules ?? defaults;
   const [current, show] = useState(chosen[0] || ""),
     [name, rename] = useState("");
@@ -140,7 +145,11 @@ export default function Modules({
       {current && (
         <section>
           <h2>{current}</h2>
-          <p>{metrics(records, current)}</p>
+          {current !== "Grades" && <p>{metrics(records, current)}</p>}
+          <WorkSummary
+            key={current}
+            {...{ records, current, b, edit, update }}
+          />
           <ModuleSummary {...{ records, current, b, update }} />
           <button
             onClick={() =>
@@ -155,7 +164,10 @@ export default function Modules({
                 date: today,
                 space: tickets
                   ? "Work"
-                  : catalog.Student.includes(current)
+                  : catalog["IT student"].includes(current) &&
+                      (!catalog.Freelancer.includes(current) ||
+                        presets.includes("IT student") ||
+                        presets.includes("Student"))
                     ? "College"
                     : catalog.Other.includes(current)
                       ? "Personal"

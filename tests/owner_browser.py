@@ -8,7 +8,8 @@ with sync_playwright() as pw:
  browser=getattr(pw,engine).launch(**({"executable_path":os.environ["CHROMIUM"]} if engine=="chromium" and os.getenv("CHROMIUM") else {}))
  page=browser.new_page(viewport={"width":1366,"height":850},has_touch=True,service_workers="block")
  page.set_default_timeout(7000)
- uid=str(uuid.uuid4());other=str(uuid.uuid4());user={"id":uid,"email":"owner@example.test"};record={};spaces={}
+ uid=str(uuid.uuid4());other=str(uuid.uuid4());user={"id":uid,"email":"owner@example.test"};record={};spaces={};requests=[]
+ devices=[dict(id=str(uuid.uuid4()),current=True,started="2026-12-26T10:00Z",mfa=True,recognized=False),dict(id=str(uuid.uuid4()),current=False,started="2026-12-25T10:00Z",mfa=True,recognized=False)]
  is_owner=True;elevated=False;calls=[];flags={"teams":True,"category_suggestions":True};announcements=[];maintenance=False;errors=[]
  def mock(route):
   global elevated,maintenance
@@ -24,7 +25,19 @@ with sync_playwright() as pw:
    if op=="maintenance":maintenance=payload["value"]
    if op=="publish":announcements.append(dict(id=str(uuid.uuid4()),body=payload["value"],published_at="2026-12-25"))
    out=None
-  elif "veylo_security" in url:out=dict(strong=False,sessions=1,last=None)
+  elif "veylo_devices" in url:out=devices
+  elif "veylo_recognize_session" in url:
+   assert payload["target"]==devices[1]["id"]
+   devices[1]["recognized"]=True;out=None
+  elif "veylo_security" in url:out=dict(strong=False,sessions=1,last=None,support=True)
+  elif "veylo_submit_request" in url:
+   assert set(payload)=={"category","message"}
+   out=str(uuid.uuid4())
+   requests.append(dict(id=out,body=payload["message"],mine=True,kind=payload["category"],updated_at="2026-12-26",status="open",revision=1))
+  elif "veylo_requests" in url:out=requests
+  elif "veylo_withdraw_request" in url:
+   assert requests[0]["id"]==payload["request_id"]
+   requests.clear();out=None
   elif "veylo_spaces" in url:
    if req.method=="POST":
     sid=str(uuid.uuid4());out={"id":sid,"owner":uid,"board":payload["board"],"revision":1,"label":payload["board"]["name"]};spaces[sid]=out
@@ -117,7 +130,44 @@ with sync_playwright() as pw:
    page.get_by_label("New module",exact=True).fill("Study QA")
    btn("Add module").click()
    page.get_by_role("heading",name="Study QA").wait_for()
+   page.get_by_role("combobox",name="Add a preset").select_option("Freelancer")
    page.get_by_text("Customize modules",exact=True).click()
+   btn("Billable hours").click();btn("Add record").click()
+   dialog=page.locator("dialog[open]")
+   for name,value in [("Name","Consultation"),("Client","Example client"),("Hourly rate","500"),("Currency","INR"),("Minutes","20")]:
+    dialog.get_by_label(name,exact=True).fill(value)
+   btn("Create").click()
+   btn("Draft invoice").click()
+   assert dialog.get_by_label("Amount (same currency per module)",exact=True).input_value()=="166.67"
+   dialog.get_by_label("Bill from",exact=True).fill("Studio QA")
+   btn("Create").click();btn("Saved").wait_for()
+   invoice=record["board"]["items"][-1]
+   assert invoice["module"]=="Invoices" and invoice["currency"]=="INR"
+   btn("Invoices").click()
+   btn("Record payment").click();btn("Create").click();btn("Saved").wait_for()
+   page.get_by_text("Balance · INR 0.00",exact=True).first.wait_for()
+   assert record["board"]["items"][-1]["invoiceId"]==invoice["id"]
+   print("Reviewed time entry, invoice draft, payment and updated balance passed.",flush=True)
+  if section=="Security Center":
+   page.once("dialog",lambda d:d.accept())
+   btn("I recognize this session").click()
+   page.get_by_text("Recognized on this sign-in",exact=True).wait_for()
+   assert not devices[0]["recognized"] and devices[1]["recognized"]
+   page.get_by_text("New request",exact=True).click()
+   page.get_by_label("Message for support").fill("Test interface <b>issue</b>")
+   page.once("dialog",lambda d:d.dismiss())
+   btn("Review and submit").click()
+   assert not requests
+   page.once("dialog",lambda d:d.accept())
+   btn("Review and submit").click()
+   page.get_by_text("My request · Support",exact=False).click()
+   page.get_by_text("Test interface <b>issue</b>",exact=True).wait_for()
+   assert not page.get_by_role("button",name="Review reply",exact=True).count()
+   assert not page.get_by_role("button",name="Check account status",exact=True).count()
+   page.once("dialog",lambda d:d.accept())
+   btn("Withdraw and delete").click()
+   page.get_by_text("No requests on this page.").wait_for()
+   assert not requests
   if engine=="chromium" and os.getenv("AXE"):
    page.add_script_tag(path=os.environ["AXE"])
    findings=page.evaluate("""async()=> (await axe.run(document.querySelector('article.studio'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(x=>[x.id,x.nodes.length])""")

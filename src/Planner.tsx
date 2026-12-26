@@ -1,3 +1,4 @@
+import {SessionAlert} from "./AccountAccess"
 import {inkFor,rememberFilter,recordInsights,recentBoards,type RecentBoard} from "./premium"
 import {Reminders} from "./Reminders"
 import {ModuleFields} from "./ModuleDetails"
@@ -682,6 +683,13 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
         priority: +v.priority,
         group: v.group === "auto" ? automatic(v.title).id : v.group,
       };
+      if(item.module==="Grades"&&+item.points>(b.gradeScale||10)){alert("Grade points exceed the scale selected in My modules.");return}
+      if(item.module==="Invoices"&&item.billingEntry&&b.items.some((x:any)=>x.id!==item.id&&x.module==="Invoices"&&!x.archived&&x.billingEntry===item.billingEntry)){
+        alert("This time entry already has an invoice.");return
+      }
+      if(item.module==="Invoices"&&item.id&&b.items.some((x:any)=>x.module==="Payments"&&!x.archived&&x.invoiceId===item.id&&x.currency!==item.currency)){
+        alert("Update the linked payments before changing the currency.");return
+      }
       if(v.module==="Attendance"&&Number(v.attended)>Number(v.classes)){alert("Attended classes cannot exceed total classes.");return}
       if(item.type==="Ticket"&&!item.id&&!item.sla&&b.slaHours){
         const due=new Date(Date.now()+Number(b.slaHours)*3600000)
@@ -1079,8 +1087,9 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
             </button>
           )}
         </header>
+        {page!=="Security Center"&&<SessionAlert open={()=>nav("Security Center")}/>}
         {(control.maintenance || control.announcements.length>0) && <section className="ownerNotice" aria-label="Service notices">{control.maintenance&&<p><strong>Maintenance:</strong> cloud workspace is read-only for regular users.</p>}{control.announcements.map(a=><p key={a.id}>{a.body}</p>)}</section>}
-        {page==="Intelligence"?<Suspense fallback={<p>Loading…</p>}><Intelligence {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="My modules"?<Suspense fallback={<p>Loading…</p>}><Modules {...{b,today,edit,update,plan,nav,owner,control,space,switchSpace}} ready={["Cloud ready","Saved"].includes(sync)&&!stop&&!control.maintenance}/></Suspense>:page==="Security Center"?<Suspense fallback={<p>Loading…</p>}><Security {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="Insights"?<Suspense fallback={<p>Loading…</p>}><Insights {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="Integrations"?<Suspense fallback={<p>Loading integrations…</p>}><Connections replace={save} enabled={["Saved","Cloud ready"].includes(sync)&&!control.maintenance&&!stop} {...{b,nav,update,today}} teams={control.flags.teams}/></Suspense>:page === "Owner Control Center" ? <Suspense fallback={<p>Opening owner controls…</p>}><OwnerCenter {...{control,available,reload}}/></Suspense> : page === "Microsoft Teams" && !control.flags.teams ? <article><p>Microsoft Teams is temporarily hidden.</p></article> : page === "Microsoft Teams" ? (
+        {page==="Intelligence"?<Suspense fallback={<p>Loading…</p>}><Intelligence {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="My modules"?<Suspense fallback={<p>Loading…</p>}><Modules {...{b,today,edit,update,plan,nav,owner,control,space,switchSpace}} ready={["Cloud ready","Saved"].includes(sync)&&!stop&&!control.maintenance}/></Suspense>:page==="Security Center"?<Suspense fallback={<p>Loading…</p>}><Security {...{b,today,edit,update,plan,nav,owner,control,reload}}/></Suspense>:page==="Insights"?<Suspense fallback={<p>Loading…</p>}><Insights {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="Integrations"?<Suspense fallback={<p>Loading integrations…</p>}><Connections replace={save} enabled={["Saved","Cloud ready"].includes(sync)&&!control.maintenance&&!stop} {...{b,nav,update,today}} teams={control.flags.teams}/></Suspense>:page === "Owner Control Center" ? <Suspense fallback={<p>Opening owner controls…</p>}><OwnerCenter {...{control,available,reload}}/></Suspense> : page === "Microsoft Teams" && !control.flags.teams ? <article><p>Microsoft Teams is temporarily hidden.</p></article> : page === "Microsoft Teams" ? (
           <Teams
             key={b.profile.teamsId || publicId}
             id={b.profile.teamsId || publicId}

@@ -17,9 +17,9 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |4.6.1|Intelligence.tsx, LocalCoach.tsx, coach.ts | suggest.test.mjs, owner_browser.py | Web|
 |4.6.2|suggest.ts | suggest.test.mjs | Web|
 |4.6.3|Assistant.tsx, ../api/assist.js | assist.test.mjs, owner.test.mjs | AI|
-|4.7|Modules.tsx, ModuleDetails.tsx, Spaces.tsx, Personal.tsx, workspace.ts | workspace.test.mjs, modules.test.mjs | Web|
+|4.7|Modules.tsx, ModuleDetails.tsx, WorkflowTools.tsx, Spaces.tsx, Personal.tsx, workspace.ts | workspace.test.mjs, workflows.test.mjs, modules.test.mjs, owner_browser.py | Web|
 |4.8|Security.tsx, OwnerCenter.tsx | owner.test.mjs | DB|
-|4.8.2|AccountAccess.tsx, Security.tsx, StepUp.tsx | owner.test.mjs | DB|
+|4.8.2|AccountAccess.tsx, Security.tsx, StepUp.tsx, ../supabase/proposals/session_controls.sql | owner.test.mjs, owner_browser.py | DB|
 |4.8.3|../supabase, client.ts | owner.test.mjs, access.test.mjs, guard.test.mjs | DB|
 |4.8.4|main.tsx, ../vercel.json, client.ts | isolation.test.mjs, owner.test.mjs | DB|
 |4.8.5|../scripts/recovery.mjs, Connections.tsx, restore.ts | recovery.test.mjs, restore.test.mjs | DB|
@@ -39,16 +39,21 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |Other|../PROGRESS.md, ../README.md | review and CI | Release|
 |4.7.1|Modules.tsx, Attachments.tsx, ModuleDetails.tsx, ../supabase/proposals/attachments.sql | modules.test.mjs, owner.test.mjs, browser.py | DB|
 |4.9.1|Personal.tsx, Planner.tsx, premium.ts | premium.test.mjs, owner_browser.py | Web|
+|4.8.1|Security.tsx, Support.tsx, ../supabase/proposals/security.sql, ../supabase/proposals/support.sql | owner.test.mjs, owner_browser.py | DB|
+|2|../PROGRESS.md, ../scripts/check-secrets.py | isolation.test.mjs, access.test.mjs | QA|
+|9|../.github/workflows, ../PROGRESS.md | register.test.mjs, review and CI | Release|
+|10|../.env.example, ../BLOCKERS.md | isolation.test.mjs | Release|
+|12|../PROGRESS.md, ../EVIDENCE.md | register.test.mjs | Release|
 
 |Scope|Pending|Partial|Configuration|Blocked|Total|
 |---|---:|---:|---:|---:|---:|
 |4.5|18|43|32|0|93|
 |4.6|0|61|1|0|62|
 |4.7|1|132|0|0|133|
-|4.8|26|88|5|0|119|
+|4.8|17|97|5|0|119|
 |4.9|0|161|1|0|162|
-|Common|208|192|0|21|421|
-|All|253|677|39|21|990|
+|Common|55|356|0|20|431|
+|All|91|850|39|20|1000|
 
 |ID|Section|State|Acceptance requirement|
 |---|---|---|---|
@@ -158,81 +163,81 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0115|1|PARTIAL|Inspect all existing branches and commits.|
 |L0116|1|PARTIAL|Verify the current production deployment.|
 |L0117|1|PARTIAL|Inspect Supabase tables, functions, policies and permissions.|
-|L0118|1|PENDING|Inspect existing authentication configurations.|
+|L0118|1|PARTIAL|Inspect existing authentication configurations.|
 |L0119|1|PARTIAL|Review existing features and unfinished work.|
 |L0120|1|PARTIAL|Identify bugs, security concerns and technical debt.|
-|L0121|1|PENDING|Establish a tested rollback point.|
+|L0121|1|PARTIAL|Establish a tested rollback point.|
 |L0122|1|PARTIAL|Check whether I have made any changes since V4.4.|
 |L0124|1|PARTIAL|Never create an unrelated replacement project.|
 |L0125|1|PARTIAL|Continue from the existing working application.|
-|L0131|2|PENDING|Preserve genuine user data.|
-|L0132|2|PENDING|Preserve existing user accounts.|
-|L0133|2|PENDING|Preserve existing authentication.|
-|L0134|2|PENDING|Preserve existing layouts and settings.|
-|L0135|2|PENDING|Preserve existing functionality.|
-|L0136|2|PENDING|Preserve the Owner Control Center.|
-|L0137|2|PENDING|Preserve profession-based workspaces.|
-|L0138|2|PENDING|Preserve existing task and ticket ordering.|
-|L0139|2|PENDING|Preserve existing integrations.|
-|L0140|2|PENDING|Preserve desktop and mobile functionality.|
-|L0141|2|PENDING|Never introduce demo productivity statistics.|
-|L0142|2|PENDING|Never introduce fake users or fake meetings.|
-|L0143|2|PENDING|Never overwrite another developer's changes.|
-|L0144|2|PENDING|Never expose credentials or private API keys.|
-|L0145|2|PENDING|Never silently enable paid services.|
-|L0146|2|PENDING|Never perform destructive database migrations without explicit authorization.|
-|L0148|2|PENDING|Never claim an integration works unless verified.|
-|L0149|2|PENDING|Never claim a test passed without executing it.|
-|L0150|2|PENDING|Never promote a release to production without my explicit approval.|
-|L0153|2|PENDING|All new features should be modular, maintainable and independently configurable.|
-|L0156|2|PENDING|Existing users should retain their current experience unless they choose to enable new features.|
-|L0163|3|PENDING|Discover all available connected tools and installed development skills before starting.|
-|L0168|3|PENDING|GitHub repository management|
-|L0169|3|PENDING|Vercel deployment|
-|L0170|3|PENDING|Supabase development|
-|L0171|3|PENDING|PostgreSQL optimization|
-|L0172|3|PENDING|React best practices|
-|L0173|3|PENDING|TypeScript|
-|L0174|3|PENDING|Frontend engineering|
+|L0131|2|PARTIAL|Preserve genuine user data.|
+|L0132|2|PARTIAL|Preserve existing user accounts.|
+|L0133|2|PARTIAL|Preserve existing authentication.|
+|L0134|2|PARTIAL|Preserve existing layouts and settings.|
+|L0135|2|PARTIAL|Preserve existing functionality.|
+|L0136|2|PARTIAL|Preserve the Owner Control Center.|
+|L0137|2|PARTIAL|Preserve profession-based workspaces.|
+|L0138|2|PARTIAL|Preserve existing task and ticket ordering.|
+|L0139|2|PARTIAL|Preserve existing integrations.|
+|L0140|2|PARTIAL|Preserve desktop and mobile functionality.|
+|L0141|2|PARTIAL|Never introduce demo productivity statistics.|
+|L0142|2|PARTIAL|Never introduce fake users or fake meetings.|
+|L0143|2|PARTIAL|Never overwrite another developer's changes.|
+|L0144|2|PARTIAL|Never expose credentials or private API keys.|
+|L0145|2|PARTIAL|Never silently enable paid services.|
+|L0146|2|PARTIAL|Never perform destructive database migrations without explicit authorization.|
+|L0148|2|PARTIAL|Never claim an integration works unless verified.|
+|L0149|2|PARTIAL|Never claim a test passed without executing it.|
+|L0150|2|BLOCKED|Never promote a release to production without my explicit approval.|
+|L0153|2|PARTIAL|All new features should be modular, maintainable and independently configurable.|
+|L0156|2|PARTIAL|Existing users should retain their current experience unless they choose to enable new features.|
+|L0163|3|PARTIAL|Discover all available connected tools and installed development skills before starting.|
+|L0168|3|PARTIAL|GitHub repository management|
+|L0169|3|PARTIAL|Vercel deployment|
+|L0170|3|PARTIAL|Supabase development|
+|L0171|3|PARTIAL|PostgreSQL optimization|
+|L0172|3|PARTIAL|React best practices|
+|L0173|3|PARTIAL|TypeScript|
+|L0174|3|PARTIAL|Frontend engineering|
 |L0175|3|PENDING|Premium UI/UX design|
 |L0176|3|PENDING|Figma|
-|L0177|3|PENDING|Browser automation|
-|L0178|3|PENDING|Playwright|
-|L0179|3|PENDING|Accessibility testing|
-|L0180|3|PENDING|Security auditing|
-|L0181|3|PENDING|Performance optimization|
-|L0182|3|PENDING|Progressive Web Apps|
+|L0177|3|PARTIAL|Browser automation|
+|L0178|3|PARTIAL|Playwright|
+|L0179|3|PARTIAL|Accessibility testing|
+|L0180|3|PARTIAL|Security auditing|
+|L0181|3|PARTIAL|Performance optimization|
+|L0182|3|PARTIAL|Progressive Web Apps|
 |L0183|3|PENDING|GSAP|
 |L0184|3|PENDING|Three.js|
-|L0185|3|PENDING|AI integration|
-|L0186|3|PENDING|API development|
-|L0187|3|PENDING|Automated testing|
-|L0188|3|PENDING|Systematic debugging|
-|L0189|3|PENDING|Test-driven development|
-|L0190|3|PENDING|Code review|
-|L0192|3|PENDING|If additional open-source libraries or skills are necessary, inspect their source, maintenance status, permissions and licenses before installation.|
-|L0196|3|PENDING|Prefer reputable, lightweight, production-ready dependencies.|
-|L0199|3|PENDING|Do not install unnecessary packages.|
-|L0205|4|PENDING|Preserve the original Veylo brand identity.|
-|L0209|4|PENDING|Warm Cream: #EFE6D5|
-|L0210|4|PENDING|Muted Seafoam: #9DBEB7|
-|L0211|4|PENDING|Vermilion: #E73213|
-|L0212|4|PENDING|Charcoal: #191C22|
+|L0185|3|PARTIAL|AI integration|
+|L0186|3|PARTIAL|API development|
+|L0187|3|PARTIAL|Automated testing|
+|L0188|3|PARTIAL|Systematic debugging|
+|L0189|3|PARTIAL|Test-driven development|
+|L0190|3|PARTIAL|Code review|
+|L0192|3|PARTIAL|If additional open-source libraries or skills are necessary, inspect their source, maintenance status, permissions and licenses before installation.|
+|L0196|3|PARTIAL|Prefer reputable, lightweight, production-ready dependencies.|
+|L0199|3|PARTIAL|Do not install unnecessary packages.|
+|L0205|4|PARTIAL|Preserve the original Veylo brand identity.|
+|L0209|4|PARTIAL|Warm Cream: #EFE6D5|
+|L0210|4|PARTIAL|Muted Seafoam: #9DBEB7|
+|L0211|4|PARTIAL|Vermilion: #E73213|
+|L0212|4|PARTIAL|Charcoal: #191C22|
 |L0216|4|PENDING|Premium editorial aesthetic.|
 |L0217|4|PENDING|Sophisticated and minimal.|
-|L0218|4|PENDING|Elegant serif headings.|
-|L0219|4|PENDING|Clean sans-serif body typography.|
-|L0220|4|PENDING|Consistent typography hierarchy.|
+|L0218|4|PARTIAL|Elegant serif headings.|
+|L0219|4|PARTIAL|Clean sans-serif body typography.|
+|L0220|4|PARTIAL|Consistent typography hierarchy.|
 |L0221|4|PENDING|Carefully balanced spacing.|
-|L0222|4|PENDING|Refined icons.|
+|L0222|4|PARTIAL|Refined icons.|
 |L0223|4|PENDING|Smooth micro-interactions.|
 |L0224|4|PENDING|Subtle depth and shadows.|
 |L0225|4|PENDING|Lightweight animations.|
-|L0226|4|PENDING|Excellent light mode.|
-|L0227|4|PENDING|Excellent dark mode.|
-|L0228|4|PENDING|System theme.|
-|L0229|4|PENDING|Accessible contrast.|
-|L0230|4|PENDING|Reduced-motion support.|
+|L0226|4|PARTIAL|Excellent light mode.|
+|L0227|4|PARTIAL|Excellent dark mode.|
+|L0228|4|PARTIAL|System theme.|
+|L0229|4|PARTIAL|Accessible contrast.|
+|L0230|4|PARTIAL|Reduced-motion support.|
 |L0234|4|PENDING|Avoid — Generic AI-generated dashboards.|
 |L0235|4|PENDING|Avoid — Excessive gradients.|
 |L0236|4|PENDING|Avoid — Decorative clutter.|
@@ -540,18 +545,18 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0726|4.8.1|PARTIAL|Only the Super Admin can — Revoke admin access.|
 |L0727|4.8.1|PARTIAL|Only the Super Admin can — Change admin permissions.|
 |L0728|4.8.1|PARTIAL|Only the Super Admin can — Manage maintenance mode.|
-|L0729|4.8.1|PENDING|Only the Super Admin can — Manage global security settings.|
+|L0729|4.8.1|PARTIAL|Only the Super Admin can — Manage global security settings.|
 |L0730|4.8.1|PARTIAL|Only the Super Admin can — Configure platform-wide AI limits.|
 |L0731|4.8.1|PENDING|Only the Super Admin can — Manage critical integrations.|
-|L0732|4.8.1|PENDING|Only the Super Admin can — Access sensitive administrative configuration.|
-|L0734|4.8.1|PENDING|Additional Admins may receive configurable access to:|
-|L0736|4.8.1|PENDING|Additional Admins may receive configurable access to — User management.|
-|L0737|4.8.1|PENDING|Additional Admins may receive configurable access to — Support requests.|
+|L0732|4.8.1|PARTIAL|Only the Super Admin can — Access sensitive administrative configuration.|
+|L0734|4.8.1|PARTIAL|Additional Admins may receive configurable access to:|
+|L0736|4.8.1|PARTIAL|Additional Admins may receive configurable access to — User management.|
+|L0737|4.8.1|PARTIAL|Additional Admins may receive configurable access to — Support requests.|
 |L0738|4.8.1|PARTIAL|Additional Admins may receive configurable access to — Platform analytics.|
 |L0739|4.8.1|PARTIAL|Additional Admins may receive configurable access to — Announcements.|
-|L0740|4.8.1|PENDING|Additional Admins may receive configurable access to — Feature management.|
-|L0741|4.8.1|PENDING|Additional Admins may receive configurable access to — Ticket management.|
-|L0742|4.8.1|PENDING|Additional Admins may receive configurable access to — Restricted audit history.|
+|L0740|4.8.1|PARTIAL|Additional Admins may receive configurable access to — Feature management.|
+|L0741|4.8.1|PARTIAL|Additional Admins may receive configurable access to — Ticket management.|
+|L0742|4.8.1|PARTIAL|Additional Admins may receive configurable access to — Restricted audit history.|
 |L0746|4.8.1|PARTIAL|Never allow Admins to — Promote themselves.|
 |L0747|4.8.1|PARTIAL|Never allow Admins to — Remove or suspend the Super Admin.|
 |L0748|4.8.1|PARTIAL|Never allow Admins to — Grant additional administrator access.|
@@ -571,7 +576,7 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0778|4.8.2|PARTIAL|Sign out of selected sessions.|
 |L0779|4.8.2|PARTIAL|Sign out of all devices.|
 |L0780|4.8.2|PARTIAL|Recent login activity.|
-|L0781|4.8.2|PENDING|Suspicious login notifications.|
+|L0781|4.8.2|PARTIAL|Suspicious login notifications.|
 |L0782|4.8.2|PARTIAL|Password change.|
 |L0783|4.8.2|PARTIAL|Email change.|
 |L0784|4.8.2|PENDING|Connected applications.|
@@ -838,7 +843,7 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L1202|5|PARTIAL|Preserve mobile navigation — Quick Add|
 |L1203|5|PARTIAL|Preserve mobile navigation — Calendar|
 |L1204|5|PARTIAL|Preserve mobile navigation — Profile|
-|L1206|5|BLOCKED|Test representative screen configurations covering:|
+|L1206|5|PARTIAL|Test representative screen configurations covering:|
 |L1208|5|BLOCKED|Samsung Galaxy S24, S25 and S26 families.|
 |L1209|5|BLOCKED|Samsung Plus, Ultra and FE variants.|
 |L1210|5|BLOCKED|Samsung Z Fold and Z Flip devices.|
@@ -854,7 +859,7 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L1220|5|BLOCKED|QHD monitors.|
 |L1221|5|BLOCKED|4K monitors.|
 |L1222|5|BLOCKED|Ultrawide monitors.|
-|L1224|5|BLOCKED|Test these CSS viewport widths at minimum:|
+|L1224|5|PARTIAL|Test these CSS viewport widths at minimum:|
 |L1226.320|5|PARTIAL|Check 320 CSS px on Chromium, Firefox and WebKit.|
 |L1226.360|5|PARTIAL|Check 360 CSS px on Chromium, Firefox and WebKit.|
 |L1226.375|5|PARTIAL|Check 375 CSS px on Chromium, Firefox and WebKit.|
@@ -870,7 +875,17 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L1227.820|5|PARTIAL|Check 820 CSS px on Chromium, Firefox and WebKit.|
 |L1227.912|5|PARTIAL|Check 912 CSS px on Chromium, Firefox and WebKit.|
 |L1227.1024|5|PARTIAL|Check 1024 CSS px on Chromium, Firefox and WebKit.|
-|L1228|5|PENDING|1280, 1366, 1440, 1536, 1600, 1728, 1920, 2560, 3440 and 3840 pixels.|
+|L1228|5|PARTIAL|1280, 1366, 1440, 1536, 1600, 1728, 1920, 2560, 3440 and 3840 pixels.|
+|L1228.1280|5|PARTIAL|Check 1280 CSS px on Chromium, Firefox and WebKit.|
+|L1228.1366|5|PARTIAL|Check 1366 CSS px on Chromium, Firefox and WebKit.|
+|L1228.1440|5|PARTIAL|Check 1440 CSS px on Chromium, Firefox and WebKit.|
+|L1228.1536|5|PARTIAL|Check 1536 CSS px on Chromium, Firefox and WebKit.|
+|L1228.1600|5|PARTIAL|Check 1600 CSS px on Chromium, Firefox and WebKit.|
+|L1228.1728|5|PARTIAL|Check 1728 CSS px on Chromium, Firefox and WebKit.|
+|L1229.1920|5|PARTIAL|Check 1920 CSS px on Chromium, Firefox and WebKit.|
+|L1229.2560|5|PARTIAL|Check 2560 CSS px on Chromium, Firefox and WebKit.|
+|L1229.3440|5|PARTIAL|Check 3440 CSS px on Chromium, Firefox and WebKit.|
+|L1229.3840|5|PARTIAL|Check 3840 CSS px on Chromium, Firefox and WebKit.|
 |L1231|5|PARTIAL|Include browser zoom and font scaling tests.|
 |L1233|5|PARTIAL|Use Chromium, Firefox and WebKit where available.|
 |L1235|5|PARTIAL|Clearly distinguish simulated viewport testing from real physical-device testing.|
@@ -895,20 +910,20 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L1265|6|PARTIAL|Reduced-motion preferences.|
 |L1266|6|PARTIAL|WCAG 2.2 AA design targets.|
 |L1268|6|PARTIAL|Treat these as measurable targets.|
-|L1270|6|PENDING|Report actual results honestly.|
-|L1276|7|PENDING|Preserve the existing onboarding flow.|
+|L1270|6|PARTIAL|Report actual results honestly.|
+|L1276|7|PARTIAL|Preserve the existing onboarding flow.|
 |L1280|7|PARTIAL|A clean workspace.|
-|L1281|7|PENDING|Personalized onboarding.|
+|L1281|7|PARTIAL|Personalized onboarding.|
 |L1282|7|PARTIAL|Optional profession selection.|
-|L1283|7|PENDING|Optional feature selection.|
-|L1284|7|PENDING|A concise skippable walkthrough.|
+|L1283|7|PARTIAL|Optional feature selection.|
+|L1284|7|PARTIAL|A concise skippable walkthrough.|
 |L1285|7|PARTIAL|Exactly one editable example task.|
-|L1289|7|PENDING|Task: Edit your first task|
-|L1290|7|PENDING|Priority: Medium|
-|L1291|7|PENDING|Status: To do|
-|L1293|7|PENDING|Do not include example tasks in real analytics.|
-|L1295|7|PENDING|Never restore a dismissed example automatically.|
-|L1297|7|PENDING|Returning users must never lose existing data or be forced through onboarding again.|
+|L1289|7|PARTIAL|Task: Edit your first task|
+|L1290|7|PARTIAL|Priority: Medium|
+|L1291|7|PARTIAL|Status: To do|
+|L1293|7|PARTIAL|Do not include example tasks in real analytics.|
+|L1295|7|PARTIAL|Never restore a dismissed example automatically.|
+|L1297|7|PARTIAL|Returning users must never lose existing data or be forced through onboarding again.|
 |L1304|8|PENDING|For every version perform appropriate:|
 |L1306|8|PARTIAL|TypeScript validation.|
 |L1307|8|PARTIAL|Production builds.|
@@ -925,7 +940,7 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L1318|8|PARTIAL|Column-level security testing.|
 |L1319|8|PARTIAL|Cross-account isolation testing.|
 |L1320|8|PARTIAL|API permission testing.|
-|L1321|8|PENDING|Integration disconnect testing.|
+|L1321|8|PARTIAL|Integration disconnect testing.|
 |L1322|8|PARTIAL|OAuth token expiration testing.|
 |L1323|8|PARTIAL|Workspace switching testing.|
 |L1324|8|PARTIAL|Task creation and editing testing.|
@@ -945,47 +960,47 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L1339|8|PARTIAL|Use isolated test accounts and synthetic data.|
 |L1341|8|PARTIAL|Never run destructive security or recovery tests against genuine production user records.|
 |L1344|8|PARTIAL|Fix issues you discover and rerun relevant tests.|
-|L1350|9|PENDING|Create or reuse suitable development branches.|
-|L1354|9|PENDING|release/v4.5-integrations|
-|L1355|9|PENDING|release/v4.6-intelligence|
-|L1356|9|PENDING|release/v4.7-workspaces|
-|L1357|9|PENDING|release/v4.8-security|
-|L1358|9|PENDING|release/v4.9-premium|
-|L1360|9|PENDING|Each successive version must include the verified work from previous versions.|
-|L1365|9|PENDING|Inspect the latest repository state.|
-|L1366|9|PENDING|Create a recoverable checkpoint.|
-|L1367|9|PENDING|Implement outstanding functionality.|
-|L1368|9|PENDING|Review the code.|
-|L1369|9|PENDING|Run automated tests.|
-|L1370|9|PENDING|Fix discovered issues.|
-|L1371|9|BLOCKED|Run the production build.|
-|L1372|9|PENDING|Commit meaningful changes.|
-|L1373|9|PENDING|Push to GitHub.|
-|L1374|9|PENDING|Deploy a Vercel preview.|
-|L1375|9|PENDING|Verify the preview deployment.|
-|L1376|9|PENDING|Update README and CHANGELOG.|
-|L1377|9|PENDING|Continue to the next version.|
-|L1379|9|PENDING|Maintain a development progress document so that work can resume safely if the session is interrupted.|
+|L1350|9|PARTIAL|Create or reuse suitable development branches.|
+|L1354|9|PARTIAL|release/v4.5-integrations|
+|L1355|9|PARTIAL|release/v4.6-intelligence|
+|L1356|9|PARTIAL|release/v4.7-workspaces|
+|L1357|9|PARTIAL|release/v4.8-security|
+|L1358|9|PARTIAL|release/v4.9-premium|
+|L1360|9|PARTIAL|Each successive version must include the verified work from previous versions.|
+|L1365|9|PARTIAL|Inspect the latest repository state.|
+|L1366|9|PARTIAL|Create a recoverable checkpoint.|
+|L1367|9|PARTIAL|Implement outstanding functionality.|
+|L1368|9|PARTIAL|Review the code.|
+|L1369|9|PARTIAL|Run automated tests.|
+|L1370|9|PARTIAL|Fix discovered issues.|
+|L1371|9|PARTIAL|Run the production build.|
+|L1372|9|PARTIAL|Commit meaningful changes.|
+|L1373|9|PARTIAL|Push to GitHub.|
+|L1374|9|PARTIAL|Deploy a Vercel preview.|
+|L1375|9|PARTIAL|Verify the preview deployment.|
+|L1376|9|PARTIAL|Update README and CHANGELOG.|
+|L1377|9|PARTIAL|Continue to the next version.|
+|L1379|9|PARTIAL|Maintain a development progress document so that work can resume safely if the session is interrupted.|
 |L1382|9|BLOCKED|Do not merge into main or deploy to production without my explicit release approval.|
 |L1385|9|BLOCKED|Do not change the existing production Supabase database in ways that affect existing users without my explicit approval.|
-|L1389|9|PENDING|Prefer isolated database testing.|
-|L1395|10|PENDING|I authorize development, repository inspection, new development branches, necessary code changes, testing, safe dependency installation and preview deployments within the existing project.|
-|L1400|10|PENDING|If Microsoft, Google, AI providers, push notification services or other external services require credentials:|
-|L1403|10|PENDING|Identify the exact credentials required.|
-|L1404|10|PENDING|Explain where I can obtain them.|
-|L1405|10|PENDING|Provide the correct redirect URLs.|
-|L1406|10|PENDING|Explain required permissions.|
-|L1407|10|PENDING|Prepare the integration code.|
-|L1408|10|PENDING|Prepare secure environment variable configuration.|
-|L1409|10|PENDING|Continue all independent work.|
-|L1410|10|PENDING|Keep unavailable features safely disabled.|
-|L1412|10|PENDING|Never ask me to paste private secrets into chat.|
-|L1414|10|PENDING|Do not treat missing optional credentials as a reason to stop development of unrelated features.|
-|L1417|10|PENDING|Do not incur charges without my approval.|
-|L1423|11|PENDING|You have permission to make sensible engineering, design and architectural decisions independently within this approved scope.|
-|L1427|11|PENDING|Do not repeatedly ask me about minor decisions.|
-|L1429|11|PENDING|Do not stop after every feature seeking approval.|
-|L1431|11|PENDING|Continue development from V4.5 through V4.9 as far as the available environment allows.|
+|L1389|9|PARTIAL|Prefer isolated database testing.|
+|L1395|10|PARTIAL|I authorize development, repository inspection, new development branches, necessary code changes, testing, safe dependency installation and preview deployments within the existing project.|
+|L1400|10|PARTIAL|If Microsoft, Google, AI providers, push notification services or other external services require credentials:|
+|L1403|10|PARTIAL|Identify the exact credentials required.|
+|L1404|10|PARTIAL|Explain where I can obtain them.|
+|L1405|10|PARTIAL|Provide the correct redirect URLs.|
+|L1406|10|PARTIAL|Explain required permissions.|
+|L1407|10|PARTIAL|Prepare the integration code.|
+|L1408|10|PARTIAL|Prepare secure environment variable configuration.|
+|L1409|10|PARTIAL|Continue all independent work.|
+|L1410|10|PARTIAL|Keep unavailable features safely disabled.|
+|L1412|10|PARTIAL|Never ask me to paste private secrets into chat.|
+|L1414|10|PARTIAL|Do not treat missing optional credentials as a reason to stop development of unrelated features.|
+|L1417|10|PARTIAL|Do not incur charges without my approval.|
+|L1423|11|PARTIAL|You have permission to make sensible engineering, design and architectural decisions independently within this approved scope.|
+|L1427|11|PARTIAL|Do not repeatedly ask me about minor decisions.|
+|L1429|11|PARTIAL|Do not stop after every feature seeking approval.|
+|L1431|11|PARTIAL|Continue development from V4.5 through V4.9 as far as the available environment allows.|
 |L1436|11|PENDING|Ask me only when — Essential account access is missing.|
 |L1437|11|PENDING|Ask me only when — A private credential must be configured.|
 |L1438|11|PENDING|Ask me only when — A paid service is required.|
@@ -994,51 +1009,51 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L1441|11|PENDING|Ask me only when — A manual OAuth or MFA action is required.|
 |L1442|11|PENDING|Ask me only when — A significant product decision cannot safely be made independently.|
 |L1444|11|BLOCKED|Ask me only when — Production deployment requires approval.|
-|L1446|11|PENDING|If any feature is blocked, document it and continue with all other independent features.|
-|L1449|11|PENDING|If interrupted by an environment or session limit, leave the repository in a clean, recoverable state with an accurate progress document.|
-|L1453|11|PENDING|Never claim to be working in the background unless an actual supported background process is running.|
-|L1460|12|PENDING|After completing the available work, provide:|
-|L1462|12|PENDING|Current completed version.|
-|L1463|12|PENDING|V4.5 implementation status.|
-|L1464|12|PENDING|V4.6 implementation status.|
-|L1465|12|PENDING|V4.7 implementation status.|
-|L1466|12|PENDING|V4.8 implementation status.|
-|L1467|12|PENDING|V4.9 implementation status.|
-|L1468|12|PENDING|New features added.|
-|L1469|12|PENDING|Existing features preserved.|
-|L1470|12|PENDING|Bugs fixed.|
-|L1471|12|PENDING|Security improvements.|
-|L1472|12|PENDING|Database migration status.|
-|L1473|12|PENDING|Integrations actually connected.|
-|L1474|12|PENDING|Integrations awaiting credentials.|
-|L1475|12|PENDING|AI functionality and provider status.|
-|L1476|12|PENDING|Automated test results.|
-|L1477|12|PENDING|Mobile testing results.|
-|L1478|12|PENDING|Desktop testing results.|
-|L1479|12|PENDING|Accessibility results.|
-|L1480|12|PENDING|Performance measurements.|
-|L1481|12|PENDING|Known limitations.|
-|L1482|12|PENDING|GitHub branches and commit links.|
-|L1483|12|PENDING|Vercel preview links.|
-|L1484|12|PENDING|Existing production website link.|
-|L1485|12|PENDING|Required manual setup instructions.|
-|L1486|12|PENDING|Production release readiness.|
-|L1487|12|PENDING|Recommended next steps.|
-|L1489|12|PENDING|Use a clear feature completion table with:|
+|L1446|11|PARTIAL|If any feature is blocked, document it and continue with all other independent features.|
+|L1449|11|PARTIAL|If interrupted by an environment or session limit, leave the repository in a clean, recoverable state with an accurate progress document.|
+|L1453|11|PARTIAL|Never claim to be working in the background unless an actual supported background process is running.|
+|L1460|12|PARTIAL|After completing the available work, provide:|
+|L1462|12|PARTIAL|Current completed version.|
+|L1463|12|PARTIAL|V4.5 implementation status.|
+|L1464|12|PARTIAL|V4.6 implementation status.|
+|L1465|12|PARTIAL|V4.7 implementation status.|
+|L1466|12|PARTIAL|V4.8 implementation status.|
+|L1467|12|PARTIAL|V4.9 implementation status.|
+|L1468|12|PARTIAL|New features added.|
+|L1469|12|PARTIAL|Existing features preserved.|
+|L1470|12|PARTIAL|Bugs fixed.|
+|L1471|12|PARTIAL|Security improvements.|
+|L1472|12|PARTIAL|Database migration status.|
+|L1473|12|PARTIAL|Integrations actually connected.|
+|L1474|12|PARTIAL|Integrations awaiting credentials.|
+|L1475|12|PARTIAL|AI functionality and provider status.|
+|L1476|12|PARTIAL|Automated test results.|
+|L1477|12|PARTIAL|Mobile testing results.|
+|L1478|12|PARTIAL|Desktop testing results.|
+|L1479|12|PARTIAL|Accessibility results.|
+|L1480|12|PARTIAL|Performance measurements.|
+|L1481|12|PARTIAL|Known limitations.|
+|L1482|12|PARTIAL|GitHub branches and commit links.|
+|L1483|12|PARTIAL|Vercel preview links.|
+|L1484|12|PARTIAL|Existing production website link.|
+|L1485|12|PARTIAL|Required manual setup instructions.|
+|L1486|12|PARTIAL|Production release readiness.|
+|L1487|12|PARTIAL|Recommended next steps.|
+|L1489|12|PARTIAL|Use a clear feature completion table with:|
 |L1491|12|PENDING|Implemented and verified.|
 |L1492|12|PENDING|Implemented but awaiting configuration.|
 |L1493|12|PENDING|Partially implemented.|
 |L1494|12|PENDING|Blocked.|
 |L1495|12|PENDING|Deferred.|
-|L1497|12|PENDING|Do not mark incomplete functionality as complete.|
-|L1503|FINAL|PENDING|Begin now by inspecting the existing Veylo V4.4 production repository, database and deployment.|
-|L1506|FINAL|PENDING|Proceed through V4.5, V4.6, V4.7, V4.8 and V4.9.|
+|L1497|12|PARTIAL|Do not mark incomplete functionality as complete.|
+|L1503|FINAL|PARTIAL|Begin now by inspecting the existing Veylo V4.4 production repository, database and deployment.|
+|L1506|FINAL|PARTIAL|Proceed through V4.5, V4.6, V4.7, V4.8 and V4.9.|
 |L1508|FINAL|PENDING|Build a genuinely premium productivity platform with strong privacy, reliable engineering, elegant design and excellent mobile usability.|
-|L1512|FINAL|PENDING|Preserve everything that already works.|
-|L1514|FINAL|PENDING|Complete the actual engineering work.|
-|L1516|FINAL|PENDING|Take the necessary time.|
-|L1518|FINAL|PENDING|Do not rush.|
-|L1519|FINAL|PENDING|Do not fabricate results.|
-|L1520|FINAL|PENDING|Do not silently remove existing features.|
-|L1521|FINAL|PENDING|Do not deploy to production without approval.|
-|L1523|FINAL|PENDING|START DEVELOPMENT.|
+|L1512|FINAL|PARTIAL|Preserve everything that already works.|
+|L1514|FINAL|PARTIAL|Complete the actual engineering work.|
+|L1516|FINAL|PARTIAL|Take the necessary time.|
+|L1518|FINAL|PARTIAL|Do not rush.|
+|L1519|FINAL|PARTIAL|Do not fabricate results.|
+|L1520|FINAL|PARTIAL|Do not silently remove existing features.|
+|L1521|FINAL|BLOCKED|Do not deploy to production without approval.|
+|L1523|FINAL|PARTIAL|START DEVELOPMENT.|

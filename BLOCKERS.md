@@ -6,11 +6,14 @@ All open rows inherit the dependency and priority below from REQUIREMENTS.md. No
 
 The existing Veylo project is live. No staging branch was listed. Set a separate staging project's URL and public key as VEYLO_STAGING_URL and VEYLO_STAGING_PUBLISHABLE_KEY on the preview environment only. Review the exact staging hostname in the connect-src directive of vercel.json before a hosted test. Do not whitelist all Supabase hosts. Production VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY are ignored in previews. Do not enter production accounts or secrets in preview tests.
 
-On an isolated database, apply the five migrations in filename order. Test synthetic accounts first. Validate the three proposals together in a transaction in this order.
+On an isolated database, apply the five migrations in filename order. Test synthetic accounts first. Validate the following proposals together in a transaction in this order. Use a clean isolated schema with the matching branch versions of every file.
 
 1. security.sql
 2. ai_limits.sql
 3. session_controls.sql
+4. spaces.sql
+5. attachments.sql
+6. support.sql
 
 Set VITE_WORKSPACE_MFA=enabled with the policies. Check enrollment, sign-in, timeouts, recovery and access with synthetic regular, delegated and owner accounts. Confirm only one owner, workspace IDs, revisions and contents, and no access after blocking. The session block denies future Veylo data access. It cannot erase cached copies or terminate the underlying provider session. Recovery codes and passkeys still need an approved implementation and tests. Leaked-password protection was flagged by the project advisor. Verify availability and cost in Supabase Auth before changing settings. Review each executable definer function and its grants. Keep internal tables inaccessible to clients.
 
@@ -40,7 +43,7 @@ For file exchange, run tests/exchange.test.mjs, tests/restore.test.mjs and tests
 
 ## Private workspaces · P0 · 4.7, 4.8.3
 
-In isolation only, after the three security proposals apply spaces.sql transactionally. This additive owner-only table leaves all primary boards unchanged. It reuses the revision guard, session and MFA checks. Additional boards are separate cloud records. They are not shared team spaces. Export each workspace separately. Extend the operational backup and recovery drill to include additional workspaces before live rollout. Keep tasks and their date order together until migration, conflict reconciliation and performance are verified. Separate membership, attachment, integration and notification storage needs its own review before supporting shared access.
+In isolation only, after the three security proposals apply spaces.sql transactionally. This additive owner-only table leaves all primary boards unchanged. It reuses the revision guard, session and MFA checks. Additional boards are separate cloud records. They are not shared team spaces. Export each workspace separately. The local recovery check includes additional workspaces and file bytes. The hosted rehearsal is outstanding. Keep tasks and their date order together until migration, conflict reconciliation and performance are verified. Separate membership, attachment, integration and notification storage needs its own review before supporting shared access.
 
 ## Ticket images and recovery · P0 · L0560, L0807–0808, L0836, L0885–0892
 
@@ -56,3 +59,13 @@ The recovery test now includes secondary boards and file bytes. Run node scripts
 - L1206–1235. Arrange independent physical-device and assistive technology checks. Browser emulation does not exercise OS keyboard resizing, screen readers, actual touch hardware or system zoom.
 
 For L0312 and L0344, the optional Google calendar chooser also requests calendar.calendarlist.readonly under the same API scope prefix. Review this additional permission in the OAuth consent screen. Use synthetic primary and secondary calendars with one recurring series and one cancelled item. Verify that only selected sources are read and that rejecting or cancelling the chooser leaves the board unchanged. Source archive moves local items to the workspace Archive. Revoking provider consent is independent.
+
+## Restricted access and session review · P0 · L0717–0791
+
+The sixth proposal depends on the security and session proposals in this commit. It separates explicitly submitted issue reports and support requests from private workspaces. Run the entire sequence on a fresh disposable database. Do not layer these files on earlier proposals or substitute live data. The revised delegation RPC has a fifth argument. Existing experimental schemas need a separately reviewed upgrade. No existing hosted installation is assumed.
+
+On staging, use generated identities for an owner, two regular users and restricted seats. Test each permission in isolation with AAL1, AAL2, expired, suspended and blocked sessions. Confirm an unprivileged caller cannot read another person's request, delegated access disappears on revocation, write conflicts surface, and owner actions remain inaccessible. User review is limited to verified status for an exact address. The optional feature control covers category suggestions only. Restricted audit is scoped to the caller's actions. Include support data, administrative history and session receipts in the full encrypted backup process before promotion. Session review reports other active sign-ins. It is not device fingerprinting or out-of-band risk detection.
+
+## Storage review · P0 · L0815–0846
+
+The additive owner key and revision on private spaces separate boards while retaining the original primary record. Attachments and submitted support requests use separate, permission-checked relations. Operational terms, quota, controls and session review data never come from an editable board. For the current private workspace, task rank, categories, notes, schedules and focus sessions still move together during an undo or revision check. Keep the old board readable throughout any future split. No tested per-field sharing model exists for members. Block membership or delegated reads of private boards. Benchmark a large synthetic board near the 2 MB guard before approving a new split. A migration rehearsal must compare count, owner, stable row IDs, per-day order, references and values, then roll back and compare again. OAuth credentials and push subscriptions must remain outside exported boards.

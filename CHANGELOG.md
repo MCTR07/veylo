@@ -75,3 +75,7 @@ Preview includes command search, widget width and drag controls, timer recovery 
 - Let users choose individual calendars and task lists for one-time reads, and move a source's imported work to Archive without affecting external accounts.
 - Preview local project steps and priority changes. Display actual free windows alongside timed commitments. Check conflicts before propagating a recurring edit.
 - Add in-session shortcuts to recent workspaces, monthly progress, dated overdue counts and notification action history. Report missing observations instead of extrapolating.
+
+- Stage five additional restricted permissions, separate submitted support and issue queues, scoped administrative activity, session recognition and in-app sign-in review. No hosted access changes.
+- Add configurable grade weighting, timetables with conflict indicators, billing drafts from time entries, project metrics, objective progress and local approval history.
+- Add automated checks for register IDs, all 25 acceptance widths, referenced test paths and count drift.

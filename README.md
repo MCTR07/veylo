@@ -55,15 +55,17 @@ Cloud suspension is reversible, does not ban sign-in, and cannot remove existing
 ### Preview configuration
 Register the exact preview origin in Google Identity Services as a web app and set VITE_GOOGLE_CLIENT_ID. Enable the Calendar, Tasks, Drive and Gmail APIs. Consent is separate from login and uses only the service selected in Integrations. For Microsoft register the preview origin plus /teams-callback.html as an Entra SPA redirect, set VITE_TEAMS_CLIENT_ID or configure Profile. Delegated scopes on demand: Calendars.Read, Tasks.Read, Mail.ReadBasic, Files.Read, Team.ReadBasic.All. Use test accounts. The browser follows bounded provider pages without saving access tokens in the board. Clearing the view does not revoke provider consent. File exports can contain personal data. Store them privately.
 
-**V4.5** — Review and import tasks from CSV, basic ICS and JSON. Export CSV, ICS and JSON. Microsoft and Google first-page read adapters require live consent testing. No background sync, write-back, full workspace restore or recurring ICS expansion.
+### Current preview scope
 
-**V4.6** — Local task parsing, priority scheduling, locks and manual carry-forward. Daytime work windows only. AI provider, usage controls, summaries and generative suggestions deferred. No model gets user data.
+|Version|Built for review|Open gates|
+|---|---|---|
+|4.5|Paginated, optional source selection, reviewed file imports, printing, JSON restore, limited recurring calendar support and conflict review|Hosted consent, persistent synchronization, provider change tracking, write operations and reliable offline starts|
+|4.6|Local project checklists, priority suggestions, free windows, overnight planning and optional metered AI route|Live approved provider, advanced time zones, full conflict and command verification|
+|4.7|Private space proposal, profession presets, grade scale controls, timetable overlaps, billing drafts, project metrics, decisions, ticket history and staged images|Complete workflows, protected documents, hosted account separation and restoration|
+|4.8|Staged sign-in review, account controls, optional TOTP, owner-managed permissions and separate support queues|Hosted MFA, account recovery, passkeys, external app access, operational retention and migration testing|
+|4.9|Layouts, planning views, exact swaps, focus and analytics, themes, reminders, time blocks and recurrence tools|Closed-browser delivery, cross-device changes, hardware, accessibility and signed-in speed testing|
 
-**V4.7** — Optional task-backed modules, custom lists, profession presets, GPA, attendance, amount and hours totals, service desk SLA and last 20 form edits. These are personal trackers. No attachment storage, shared collaboration, dedicated billing or isolated multi-workspace databases.
-
-**V4.8** — Isolated SQL proposal for three restricted MFA-protected seats, account counts and notices. Security Center checks service availability. No grants or live migration. General login MFA, passkeys, recovery, login alerts and individual session revocation remain open.
-
-**V4.9** — Preview includes command search, widget width and drag controls, timer recovery within a tab, full-screen focus, rolling period analytics, notices, month navigation and optional palettes. Remaining: push delivery, recurring calendar editing, named dashboard layouts, full offline reconciliation, comprehensive accessibility and performance measurement. Requires security proposal review and provider testing before release.
+No verified release candidate is available. Use [the register](REQUIREMENTS.md) to inspect open requirements. Each version builds on the existing cumulative branch.
 
 ### V4.9 staged services
 

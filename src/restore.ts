@@ -42,6 +42,11 @@ export function restore(raw: string, current: Doc) {
       b.counter > 0,
   );
   const p = b.profile;
+  if (b.gradeScale !== undefined)
+    check(
+      Number.isFinite(b.gradeScale) && b.gradeScale >= 1 && b.gradeScale <= 100,
+    );
+  if (b.gradeWeight !== undefined) check(typeof b.gradeWeight === "boolean");
   if (b.observations !== undefined) {
     check(Array.isArray(b.observations) && b.observations.length <= 90);
     for (const row of b.observations)
@@ -228,6 +233,23 @@ export function restore(raw: string, current: Doc) {
       check(
         object(r.details) &&
           Object.values(r.details).every((x) => text(x, 10000)),
+      );
+    if (r.checks !== undefined)
+      check(Array.isArray(r.checks) && r.checks.every((d: any) => text(d, 10)));
+    if (r.billingEntry !== undefined)
+      check(Number.isSafeInteger(r.billingEntry) && r.billingEntry > 0);
+    if (r.decisions !== undefined)
+      check(
+        Array.isArray(r.decisions) &&
+          r.decisions.length <= 50 &&
+          r.decisions.every(
+            (d: any) =>
+              object(d) &&
+              text(d.by, 500) &&
+              text(d.reason, 500) &&
+              Number.isSafeInteger(d.at) &&
+              ["Approved", "Declined", "Needs changes"].includes(d.outcome),
+          ),
       );
     for (const step of r.steps || []) check(object(step) && text(step.title));
     for (const note of r.comments || []) check(object(note) && text(note.body));

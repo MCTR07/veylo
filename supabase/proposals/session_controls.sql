@@ -49,11 +49,44 @@ begin
 end;
 $$;
 
+-- A recognition belongs only to the observing sign-in. Another device cannot
+-- dismiss an alert here, even when both sessions belong to the same account.
+create table veylo_internal.session_reviews(
+ account uuid not null references auth.users(id) on delete cascade,
+ observer uuid not null,
+ sid uuid not null,
+ reviewed_at timestamptz not null default now(),
+ check (observer<>sid),
+ primary key(account,observer,sid)
+);
+alter table veylo_internal.session_reviews enable row level security;
+revoke all on veylo_internal.session_reviews from public,anon,authenticated;
+
+create function public.veylo_recognize_session(target uuid) returns void
+language plpgsql security definer set search_path='' as $$
+begin
+ perform veylo_internal.require_account();
+ delete from veylo_internal.session_reviews r where account=auth.uid() and
+  (reviewed_at<now()-interval '90 days' or not exists(select from auth.sessions s where s.id=r.observer and s.user_id=auth.uid())
+    or not exists(select from auth.sessions s where s.id=r.sid and s.user_id=auth.uid()));
+ insert into veylo_internal.session_reviews(account,observer,sid)
+ select user_id,(auth.jwt()->>'session_id')::uuid,id from auth.sessions s
+ where user_id=auth.uid() and id=target and id<>(auth.jwt()->>'session_id')::uuid and (not_after is null or not_after>now())
+ and not exists(select from veylo_internal.session_blocks b where b.account=auth.uid() and b.sid=s.id)
+ on conflict(account,observer,sid) do update set reviewed_at=now();
+ if not found then raise exception 'Unknown session' using errcode='22023'; end if;
+end;
+$$;
+revoke all on function public.veylo_recognize_session(uuid) from public,anon,authenticated;
+grant execute on function public.veylo_recognize_session(uuid) to authenticated;
+
 create function public.veylo_devices() returns jsonb
 language plpgsql stable security definer set search_path='' as $$
 begin
  perform veylo_internal.require_account();
  return (select coalesce(jsonb_agg(jsonb_build_object('id',s.id,'started',s.created_at,
+  'recognized',exists(select from veylo_internal.session_reviews r where r.account=s.user_id and r.observer=(auth.jwt()->>'session_id')::uuid
+    and r.sid=s.id and r.reviewed_at>=now()-interval '90 days'),
   'current',s.id=(auth.jwt()->>'session_id')::uuid,'mfa',s.aal::text='aal2') order by s.created_at desc),'[]')
   from auth.sessions s where s.user_id=auth.uid() and (s.not_after is null or s.not_after>now())
   and not exists(select from veylo_internal.session_blocks b where b.account=auth.uid() and b.sid=s.id));
