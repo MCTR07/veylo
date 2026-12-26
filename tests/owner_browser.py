@@ -41,6 +41,22 @@ with sync_playwright() as pw:
  page.route("https://*.supabase.co/**",mock)
  page.on("pageerror",lambda e:errors.append(str(e)))
  btn=lambda s:page.get_by_role("button",name=s,exact=True).first
+ if os.getenv("PROVIDER_TEST"):
+  # Stub both identity client and external API. No requests may leave this origin.
+  service_reads=[]
+  def google_mock(route):
+   url=route.request.url
+   if "calendarList" in url:
+    route.fulfill(json={"items":[dict(id="primary",summary="Work QA",primary=True),dict(id="home",summary="Home QA")]})
+   elif "/calendars/home/events" in url:
+    service_reads.append("home")
+    route.fulfill(json={"items":[dict(id="example",summary="Calendar QA",start=dict(date="2026-12-26"))]})
+   else:errors.append("unselected provider request");route.abort()
+  page.route("https://www.googleapis.com/**",google_mock)
+  page.route("https://accounts.google.com/**",lambda r:r.fulfill(content_type="application/javascript",body="""window.google={accounts:{oauth2:{initTokenClient(opts){
+     if (!opts.scope.includes("calendar.calendarlist.readonly")||opts.include_granted_scopes)throw Error("invalid permissions");
+     return {requestAccessToken(){opts.callback({access_token:"stub_for_test"})}}
+  }}}}"""))
  page.goto(APP)
  page.locator('input[type=email]').fill(user["email"]);page.locator('input[type=password]').fill("mockpassword")
  page.get_by_role("checkbox",name="I agree to the Terms and Conditions").check();btn("Sign in").click()
@@ -64,11 +80,38 @@ with sync_playwright() as pw:
    assert btn("Back up and restore").is_disabled()
    btn("Cancel").click()
    page.get_by_text("Restore a complete workspace",exact=True).click()
+   if os.getenv("PROVIDER_TEST"):
+    page.get_by_role("combobox",name="Service",exact=True).select_option("Google Calendar")
+    page.get_by_role("checkbox",name="Choose calendars before reading items").check()
+    btn("Connect and review").click()
+    page.get_by_role("checkbox",name="Home QA").check()
+    assert not service_reads
+    btn("Read selected sources").click()
+    btn("Select all").click();btn("Import selected (1)").click()
+    btn("Saved").wait_for()
+    assert service_reads==["home"] and "stub_for_test" not in json.dumps(record)
+    assert record["board"]["items"][-1]["calendar"]=="Google Calendar · Home QA"
+    page.once("dialog",lambda d:d.accept())
+    btn("Archive imports (1)").click()
+    btn("Saved").wait_for()
+    assert record["board"]["items"][-1]["archived"] and not record["board"]["items"][0].get("archived")
+    print("Provider permission picker, single-source read and scoped archive passed (simulated).",flush=True)
   if section=="Intelligence":
    page.get_by_label("Describe a task").fill("Read tomorrow at 10 AM")
    btn("Review task").click()
    assert page.get_by_label("Name",exact=True).first.input_value()=="Read"
    page.keyboard.press("Escape")
+   page.get_by_label("Describe a task").fill("Break this project into smaller tasks")
+   btn("Review task").click()
+   page.get_by_role("combobox",name="Project task").select_option(index=1)
+   assert not record["board"]["items"][0].get("steps")
+   btn("Add reviewed subtasks").click()
+   btn("Saved").wait_for()
+   assert len(record["board"]["items"][0]["steps"])==4
+   for phrase,result in [("Find free time between meetings","Free time on"),("Suggest priorities","Suggested priorities"),("Prepare my evening review","Evening review")]:
+    page.get_by_label("Describe a task").fill(phrase)
+    btn("Review task").click()
+    page.get_by_role("heading",name=result).wait_for()
   if section=="My modules":
    page.get_by_text("Customize modules",exact=True).click()
    page.get_by_label("New module",exact=True).fill("Study QA")
@@ -131,6 +174,8 @@ with sync_playwright() as pw:
  page.get_by_text("Second desk",exact=True).first.wait_for(state="hidden")
  page.set_viewport_size(dict(width=390,height=844))
  btn("Search and commands").click()
+ page.get_by_label("Find tasks or commands").fill("Second desk")
+ btn("Workspace · Second desk").wait_for()
  page.get_by_label("Find tasks or commands").fill("Veylo QA")
  page.get_by_role("button",name="Task · Veylo QA").wait_for()
  page.keyboard.press("Escape")

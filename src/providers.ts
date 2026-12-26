@@ -15,11 +15,38 @@ export const services = {
 } as const;
 export type Service = keyof typeof services;
 export const isGoogle = (s: Service) => s.startsWith("Google") || s === "Gmail";
+export type Collection = { id: string; name: string; primary: boolean };
+export type SelectCollections = (items: Collection[]) => Promise<string[]>;
+export const selectable: Partial<Record<Service, string>> = {
+  "Google Calendar": "calendar/v3/users/me/calendarList",
+  "Outlook Calendar": "calendars?$select=id,name,isDefaultCalendar",
+  "Google Tasks": "tasks/v1/users/@me/lists",
+  "Microsoft To Do": "todo/lists",
+};
+export function readScopes(service: Service, many: boolean) {
+  const base = services[service][0];
+  return many && service === "Google Calendar"
+    ? [base, "calendar.calendarlist.readonly"]
+    : [base];
+}
+function identifier(value: unknown) {
+  if (
+    typeof value !== "string" ||
+    !value ||
+    value.length > 1024 ||
+    value === "." ||
+    value === ".." ||
+    /[\u0000-\u001f\u007f]/.test(value)
+  )
+    throw Error("Invalid provider identifier.");
+  return encodeURIComponent(value);
+}
 export async function pull(
   s: Service,
   token: string,
   signal: AbortSignal,
   today: string,
+  select?: SelectCollections,
 ): Promise<Draft[]> {
   const google = isGoogle(s),
     base = google
@@ -40,7 +67,11 @@ export async function pull(
       });
       if (res.ok) return res.json();
       if (![429, 502, 503, 504].includes(res.status))
-        throw Error("Authorization or import failed. Check consent.");
+        throw Error(
+          res.status === 401 || res.status === 403
+            ? "Authorization expired or denied. Review consent again."
+            : "Import unavailable. Try again later.",
+        );
       const wait = res.headers.get("retry-after");
       const seconds = wait === null ? 2 ** i : Number(wait);
       if (!Number.isFinite(seconds) || seconds > 10 || i === 2) break;
@@ -91,7 +122,7 @@ export async function pull(
       "?startDateTime=" + range[0] + "&endDateTime=" + range[1] + "&$top=100";
   if (s === "Google Calendar")
     path +=
-      "?singleEvents=true&orderBy=startTime&timeMin=" +
+      "?singleEvents=true&showDeleted=true&orderBy=startTime&timeMin=" +
       range[0] +
       "&timeMax=" +
       range[1];
@@ -100,7 +131,47 @@ export async function pull(
       "?fields=nextPageToken,files(id,name,webViewLink)&q=trashed%3Dfalse";
   if (s === "Gmail") path += "?maxResults=25";
   if (s === "Outlook Mail") path += "?$select=id,subject&$top=50";
-  let rows = await pages(path);
+  const listPath = selectable[s];
+  let rows: any[] = [];
+  if (select && listPath) {
+    const available: Collection[] = (await pages(listPath))
+      .filter((x) => !x.deleted && x.accessRole !== "freeBusyReader")
+      .map((x) => {
+        identifier(x.id);
+        return {
+          id: x.id,
+          name: String(
+            x.name || x.summaryOverride || x.summary || x.title || "Untitled",
+          ).slice(0, 180),
+          primary: !!(x.primary || x.isDefaultCalendar),
+        };
+      });
+    if (!available.length) return [];
+    const picks = new Set(await select(available));
+    signal.throwIfAborted();
+    if (
+      !picks.size ||
+      picks.size > 20 ||
+      [...picks].some((id) => !available.some((x) => x.id === id))
+    )
+      throw Error("Invalid collection selection.");
+    for (const choice of available.filter((x) => picks.has(x.id))) {
+      const id = identifier(choice.id);
+      const resource =
+        s === "Google Calendar"
+          ? path.replace("/primary/", "/" + id + "/")
+          : s === "Outlook Calendar"
+            ? "calendars/" + id + "/" + path
+            : s === "Google Tasks"
+              ? "tasks/v1/lists/" + id + "/tasks"
+              : "todo/lists/" + id + "/tasks";
+      const batch = await pages(resource);
+      if (rows.length + batch.length > 1000)
+        throw Error("Narrow the selection to 1,000 items.");
+      for (const row of batch) rows.push({ ...row, collection: choice });
+    }
+  } else rows = await pages(path);
+
   if (s === "Gmail") {
     // Read only subject headers. Keep the request budget bounded.
     const messages = [];
@@ -109,7 +180,7 @@ export async function pull(
         new URL(
           base +
             "gmail/v1/users/me/messages/" +
-            encodeURIComponent(r.id) +
+            identifier(r.id) +
             "?format=metadata&metadataHeaders=Subject",
         ),
       );
@@ -122,12 +193,14 @@ export async function pull(
     }
     rows = messages;
   }
-  if (s === "Microsoft To Do") {
+  if (s === "Microsoft To Do" && !select) {
     const tasks = [];
-    for (const r of rows)
-      tasks.push(
-        ...(await pages("todo/lists/" + encodeURIComponent(r.id) + "/tasks")),
-      );
+    for (const r of rows) {
+      const batch = await pages("todo/lists/" + identifier(r.id) + "/tasks");
+      if (tasks.length + batch.length > 1000)
+        throw Error("Narrow the selection to 1,000 items.");
+      tasks.push(...batch);
+    }
     rows = tasks;
   }
   const stamp = (t: string) =>
@@ -141,6 +214,7 @@ export async function pull(
         r.percentComplete !== 100,
     )
     .map((r) => {
+      identifier(r.id);
       const raw = r.start?.dateTime;
       const date = raw && !r.isAllDay ? stamp(raw) : null;
       const minutes =
@@ -157,7 +231,12 @@ export async function pull(
         "";
       return {
         title: r.summary || r.subject || r.title || r.name || "Untitled",
-        sourceKey: s + ":" + r.id,
+        sourceKey:
+          s +
+          ":" +
+          (s.endsWith("Calendar") && r.collection && !r.collection.primary
+            ? "calendar/" + identifier(r.collection.id) + "/" + identifier(r.id)
+            : r.id),
         date: date
           ? localDay(date)
           : r.start?.date ||
@@ -172,7 +251,7 @@ export async function pull(
         ...(s.endsWith("Calendar")
           ? {
               meeting: true,
-              calendar: s,
+              calendar: r.collection ? s + " · " + r.collection.name : s,
               organizer:
                 r.organizer?.emailAddress?.name ||
                 r.organizer?.displayName ||

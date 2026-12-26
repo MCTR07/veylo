@@ -17,6 +17,7 @@ export default function Insights({
   const list = b.items.filter((r: any) => !r.archived);
   const start = new Date(today + "T12:00");
   start.setDate(start.getDate() - period + 1);
+  if (period === 0) start.setDate(1);
   const inRange = (r: any) => r.date >= localDay(start) && r.date <= today;
   const range = list.filter(inRange),
     done = range.filter((r: any) => r.status === 3).length;
@@ -44,9 +45,9 @@ export default function Insights({
       <section>
         <h2>Work scheduled through today</h2>
         <div className="actions">
-          {[1, 7, 30].map((n) => (
+          {[1, 7, 30, 0].map((n) => (
             <button key={n} aria-pressed={period === n} onClick={() => set(n)}>
-              {n === 1 ? "Today" : n + " days"}
+              {n === 1 ? "Today" : n === 0 ? "This month" : n + " days"}
             </button>
           ))}
         </div>
@@ -108,7 +109,58 @@ export default function Insights({
         </p>
       </section>
       <section>
+        <h2>Overdue work over time</h2>
+        <p>
+          Each point uses the last workspace edit on that day. Unrecorded days
+          are omitted. Counts include open work scheduled before that day.
+        </p>
+        {!b.observations?.length && <p>No observations yet.</p>}
+        {(b.observations || []).slice(-14).map((row: any) => (
+          <div key={row.date}>
+            <span>
+              {row.date} · {row.overdue} overdue · {row.complete} of{" "}
+              {row.scheduled} completed
+            </span>
+            <progress
+              aria-label={"Overdue tasks on " + row.date}
+              value={row.overdue}
+              max={Math.max(1, row.scheduled)}
+            />
+          </div>
+        ))}
+      </section>
+      <section>
         <h2>Notification center</h2>
+        <details>
+          <summary>Notification history</summary>
+          <p>
+            Up to 100 recent read, unread and snooze actions. Message text is
+            not copied here.
+          </p>
+          {!b.noticeHistory?.length && <p>No actions yet.</p>}
+          {(b.noticeHistory || []).map((row: any, i: number) => (
+            <p key={i}>
+              {new Date(row.at).toLocaleString()} · {row.action} ·{" "}
+              {/^\d+@/.test(row.id)
+                ? "Task #" + row.id.split("@")[0]
+                : "Announcement"}
+            </p>
+          ))}
+          {b.noticeHistory?.length > 0 && (
+            <button
+              onClick={() => {
+                if (
+                  confirm(
+                    "Clear notification action history for this workspace?",
+                  )
+                )
+                  update((n: any) => (n.noticeHistory = []));
+              }}
+            >
+              Clear history
+            </button>
+          )}
+        </details>
         <Preferences {...{ b, update }} />
         <p>
           Due tasks, overdue work and current announcements. Snoozed items

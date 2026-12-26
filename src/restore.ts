@@ -42,6 +42,33 @@ export function restore(raw: string, current: Doc) {
       b.counter > 0,
   );
   const p = b.profile;
+  if (b.observations !== undefined) {
+    check(Array.isArray(b.observations) && b.observations.length <= 90);
+    for (const row of b.observations)
+      check(
+        object(row) &&
+          text(row.date, 10) &&
+          /^\d{4}-\d{2}-\d{2}$/.test(row.date) &&
+          ["complete", "scheduled", "overdue"].every(
+            (k) => Number.isSafeInteger(row[k]) && row[k] >= 0,
+          ) &&
+          row.complete + row.overdue <= row.scheduled,
+      );
+  }
+  if (b.noticeHistory !== undefined) {
+    check(Array.isArray(b.noticeHistory) && b.noticeHistory.length <= 100);
+    for (const row of b.noticeHistory)
+      check(
+        object(row) &&
+          text(row.id, 110) &&
+          Number.isSafeInteger(row.at) &&
+          ["Read", "Unread", "Snoozed"].includes(row.action),
+      );
+  }
+  if (b.snooze !== undefined)
+    check(
+      object(b.snooze) && Object.values(b.snooze).every(Number.isSafeInteger),
+    );
   if (b.accent) check(/^#[0-9a-f]{6}$/i.test(b.accent));
   for (const k of [
     "profession",

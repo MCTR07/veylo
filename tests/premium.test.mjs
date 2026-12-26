@@ -117,3 +117,68 @@ test("named filters preserve zero status, group and type without saving unknown 
     { name: "Review", rules: { priority: "0" } },
   ]);
 });
+import { recordInsights, recentBoards, seriesUpdate } from "../src/premium.ts";
+test("daily observations replace the same date, exclude archived work and retain only genuine alert actions", () => {
+  const before = { items: [] },
+    now = new Date("2026-12-25T10:00:00");
+  const n = {
+    items: [
+      { date: "2026-12-24", id: 1, status: 0 },
+      { date: "2026-12-23", id: 2, status: 0, archived: true },
+      { id: 3, date: "2026-12-23", status: 3 },
+    ],
+    seen: ["1@2026-12-24"],
+  };
+  recordInsights(before, n, now);
+  assert.deepEqual(n.observations, [
+    { date: "2026-12-25", overdue: 1, complete: 1, scheduled: 2 },
+  ]);
+  assert.equal(n.noticeHistory[0].action, "Read");
+  const tomorrow = structuredClone(n);
+  tomorrow.items[0].status = 3;
+  recordInsights(n, tomorrow, new Date("2026-12-26T09:00:00"));
+  assert.deepEqual(
+    tomorrow.observations.map((x) => x.overdue),
+    [1, 0],
+  );
+  const revised = structuredClone(tomorrow);
+  revised.seen = [];
+  recordInsights(tomorrow, revised, new Date("2026-12-26T09:10:00"));
+  assert.equal(revised.observations.length, 2);
+  assert.equal(revised.noticeHistory[0].action, "Unread");
+  assert.ok(!("title" in revised.noticeHistory[0]));
+});
+test("recent boards update names, keep the active board first and are limited to five", () => {
+  let list = [];
+  for (let i = 0; i < 7; i++)
+    list = recentBoards(list, String(i), "Board " + i);
+  list = recentBoards(list, "5", "Renamed");
+  assert.deepEqual(
+    list.map((x) => x.id),
+    ["5", "6", "4", "3", "2"],
+  );
+  assert.equal(list[0].name, "Renamed");
+});
+test("rescheduling a series previews overlaps and leaves locked, finished and unrelated rows unchanged", () => {
+  const r = {
+    id: 1,
+    series: "a",
+    date: "2026-12-25",
+    time: "09:00",
+    minutes: 60,
+  };
+  const rows = [
+    r,
+    { ...r, id: 2, date: "2026-12-26", time: "08:00" },
+    { ...r, id: 3, date: "2026-12-27", locked: true, time: "10:00" },
+    { ...r, id: 4, date: "2026-12-26", time: "09:30", series: "b" },
+    { ...r, id: 5, date: "2026-12-27", status: 3 },
+  ];
+  const result = seriesUpdate(rows, r);
+  assert.equal(result.conflict, true);
+  assert.deepEqual(
+    result.changes.map((x) => x.id),
+    [2],
+  );
+  assert.equal(rows[1].time, "08:00");
+});

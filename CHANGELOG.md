@@ -71,3 +71,7 @@ Preview includes command search, widget width and drag controls, timer recovery 
 - Add a timeline, priority matrix, saved filters, frozen desktop fields, calendar overlays, repeat editing and local reminders with quiet hours.
 - Include task-linked focus measures, session goals, optional local noise, theme contrast and sizing. Load the auth client on interaction or when a session or callback needs it.
 - Add staged private image storage for tickets and extend the isolated restoration check to account for ownership of additional workspaces and images. Reject invalid optional backup sections.
+
+- Let users choose individual calendars and task lists for one-time reads, and move a source's imported work to Archive without affecting external accounts.
+- Preview local project steps and priority changes. Display actual free windows alongside timed commitments. Check conflicts before propagating a recurring edit.
+- Add in-session shortcuts to recent workspaces, monthly progress, dated overdue counts and notification action history. Report missing observations instead of extrapolating.

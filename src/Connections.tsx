@@ -1,9 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { callback, publicId } from "./Teams";
-import { pull, services, isGoogle, type Service } from "./providers";
+import {
+  pull,
+  services,
+  isGoogle,
+  selectable,
+  readScopes,
+  type Collection,
+  type Service,
+} from "./providers";
 import { download, RestorePanel } from "./RestorePanel";
 import {
   acceptRows,
+  archiveSource,
   reviewRows,
   csv,
   ics,
@@ -51,6 +60,13 @@ export default function Connections({
     [picked, pick] = useState<number[]>([]),
     [message, say] = useState(""),
     [busy, wait] = useState(false);
+  const [many, selectMany] = useState(false);
+  const [selection, chooseLists] = useState<string[]>([]);
+  const [catalog, showLists] = useState<{
+    items: Collection[];
+    read: (ids: string[]) => void;
+  }>();
+  const scopes = readScopes(service, many);
   const [source, from] = useState("File");
   const { changes } = reviewRows(rows, b.items);
   const [ready, setReady] = useState(false),
@@ -60,7 +76,13 @@ export default function Connections({
   const google = isGoogle(service),
     id = google ? googleId : b.profile.teamsId || publicId;
   const active = b.items.filter((r: any) => !r.archived);
+  const imported = active.filter((r: any) =>
+    r.sourceKey?.startsWith(service + ":"),
+  ).length;
   function reset() {
+    showLists(undefined);
+    chooseLists([]);
+
     abort.current.abort();
     abort.current = new AbortController();
     preview([]);
@@ -135,13 +157,14 @@ export default function Connections({
     preview([]);
     pick([]);
     try {
-      const scope = services[service][0];
       const token = google
         ? await new Promise<string>((resolve, reject) =>
             (window as any).google.accounts.oauth2
               .initTokenClient({
                 client_id: id,
-                scope: "https://www.googleapis.com/auth/" + scope,
+                scope: scopes
+                  .map((s) => "https://www.googleapis.com/auth/" + s)
+                  .join(" "),
                 include_granted_scopes: false,
                 callback: (r: any) =>
                   r.access_token ? resolve(r.access_token) : reject(),
@@ -151,20 +174,46 @@ export default function Connections({
           )
         : (
             await client.current.loginPopup({
-              scopes: ["https://graph.microsoft.com/" + scope],
+              scopes: scopes.map((s) => "https://graph.microsoft.com/" + s),
               prompt: "select_account",
             })
           ).accessToken;
       if (signal.aborted) return;
-      const list = await pull(service, token, signal, today);
+      const select = (items: Collection[]) =>
+        new Promise<string[]>((resolve, reject) => {
+          if (signal.aborted) return reject();
+          const cancel = () => reject();
+          signal.addEventListener("abort", cancel, { once: true });
+          chooseLists([]);
+          showLists({
+            items,
+            read: (ids) => {
+              signal.removeEventListener("abort", cancel);
+              showLists(undefined);
+              resolve(ids);
+            },
+          });
+        });
+      const list = await pull(
+        service,
+        token,
+        signal,
+        today,
+        many ? select : undefined,
+      );
       if (!signal.aborted) {
         stage(list, service);
         stamp(new Date().toLocaleString());
       }
-    } catch {
+    } catch (error) {
       if (!signal.aborted)
         say(
-          "Import unavailable. Check popup access, consent and account permissions, then retry.",
+          error instanceof Error &&
+            /^(Rate limited|Authorization expired|Narrow the selection|Too many pages)/.test(
+              error.message,
+            )
+            ? error.message
+            : "Import unavailable. Check popup access, consent and account permissions, then retry.",
         );
     } finally {
       if (!signal.aborted) wait(false);
@@ -187,6 +236,7 @@ export default function Connections({
             disabled={busy}
             onChange={(e) => {
               reset();
+              selectMany(false);
               choose(e.target.value as Service);
             }}
           >
@@ -195,8 +245,53 @@ export default function Connections({
             ))}
           </select>
         </label>
+        {selectable[service] && (
+          <label className="choice">
+            <input
+              type="checkbox"
+              disabled={busy}
+              checked={many}
+              onChange={(e) => {
+                reset();
+                selectMany(e.target.checked);
+              }}
+            />
+            Choose {service.endsWith("Calendar") ? "calendars" : "task lists"}{" "}
+            before reading items
+          </label>
+        )}
+        {catalog && (
+          <fieldset>
+            <legend>Select up to 20 sources for this import</legend>
+            {catalog.items.map((x) => (
+              <label key={x.id} className="choice">
+                <input
+                  type="checkbox"
+                  checked={selection.includes(x.id)}
+                  disabled={selection.length >= 20 && !selection.includes(x.id)}
+                  onChange={(e) =>
+                    chooseLists(
+                      e.target.checked
+                        ? [...selection, x.id]
+                        : selection.filter((id) => id !== x.id),
+                    )
+                  }
+                />
+                {x.name}
+                {x.primary ? " · Primary" : ""}
+              </label>
+            ))}
+            <button
+              disabled={!selection.length}
+              onClick={() => catalog.read(selection)}
+            >
+              Read selected sources
+            </button>
+            <button onClick={reset}>Cancel import</button>
+          </fieldset>
+        )}
         <p>
-          Requested permission · {services[service][0]}
+          Requested permission · {scopes.join(", ")}
           <br />
           {last
             ? "Last read · " + last
@@ -221,12 +316,35 @@ export default function Connections({
             </button>
           )}
           <button onClick={reset}>Clear session</button>
+          {imported > 0 && (
+            <button
+              disabled={!enabled || busy}
+              onClick={() => {
+                if (
+                  !confirm(
+                    "Archive " +
+                      imported +
+                      " active " +
+                      service +
+                      " imports in this workspace, including any local changes? The external records stay unchanged.",
+                  )
+                )
+                  return;
+                reset();
+                update((n: any) => archiveSource(n, service));
+                say("Moved imports to Archive. You can restore them there.");
+              }}
+            >
+              Archive imports ({imported})
+            </button>
+          )}
           {teams && (
             <button onClick={() => nav("Microsoft Teams")}>Open Teams</button>
           )}
         </div>
         <p>
-          Clearing the session removes previews. Manage consent at{" "}
+          Clearing the session discards the preview. Saved items stay in your
+          workspace unless you archive them. Manage consent at{" "}
           <a
             href={
               google
@@ -278,34 +396,38 @@ export default function Connections({
               if (!f) return;
               e.target.value = "";
               reset();
+              const signal = abort.current.signal;
+              wait(true);
               try {
                 if (f.size > 2000000) throw Error();
                 const raw = await f.text();
-                stage(
-                  /\.ics$/i.test(f.name)
-                    ? await calendarFile(raw)
-                    : /\.csv$/i.test(f.name)
-                      ? readCSV(raw, today)
-                      : JSON.parse(raw)
-                          .items.filter((r: any) => !r.archived)
-                          .map((r: any) => ({
-                            title: String(r.title || ""),
-                            date: r.date || today,
-                            time: String(r.time || ""),
-                            notes: String(r.notes || ""),
-                            type: r.type === "Ticket" ? "Ticket" : "Task",
-                            priority: [0, 1, 2, 3].includes(r.priority)
-                              ? r.priority
-                              : 2,
-                            status: [0, 1, 2, 3].includes(r.status)
-                              ? r.status
-                              : 0,
-                          })),
-                );
+                const batch = /\.ics$/i.test(f.name)
+                  ? await calendarFile(raw)
+                  : /\.csv$/i.test(f.name)
+                    ? readCSV(raw, today)
+                    : JSON.parse(raw)
+                        .items.filter((r: any) => !r.archived)
+                        .map((r: any) => ({
+                          title: String(r.title || ""),
+                          date: r.date || today,
+                          time: String(r.time || ""),
+                          notes: String(r.notes || ""),
+                          type: r.type === "Ticket" ? "Ticket" : "Task",
+                          priority: [0, 1, 2, 3].includes(r.priority)
+                            ? r.priority
+                            : 2,
+                          status: [0, 1, 2, 3].includes(r.status)
+                            ? r.status
+                            : 0,
+                        }));
+                if (!signal.aborted) stage(batch);
               } catch {
-                say(
-                  "Check file format and size (2 MB maximum). Use Title and ISO dates in CSV, valid calendar events and supported recurrence rules in ICS.",
-                );
+                if (!signal.aborted)
+                  say(
+                    "Check file format and size (2 MB maximum). Use Title and ISO dates in CSV, valid calendar events and supported recurrence rules in ICS.",
+                  );
+              } finally {
+                if (!signal.aborted) wait(false);
               }
             }}
           />
@@ -373,7 +495,7 @@ export default function Connections({
                     <br />
                   </strong>
                 )}
-                {r.title} · {r.date} {r.time} {r.organizer}
+                {r.title} · {r.date} {r.time} {r.organizer} {r.calendar}
                 <br />
                 {r.notes}
               </span>

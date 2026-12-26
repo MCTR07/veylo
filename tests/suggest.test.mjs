@@ -86,3 +86,59 @@ test("multi-day previews spread overflow, skip days off and leave the source unt
   );
   assert.ok(items.every((x) => !x.time && x.date === date));
 });
+import {
+  breakdown,
+  availableWindows,
+  recommendPriority,
+  addSteps,
+} from "../src/coach.ts";
+test("free time is calculated between commitments including overnight shifts, breaks and overlapping meetings", () => {
+  const day = "2026-12-25";
+  const items = [
+    { date: day, time: "22:15", minutes: 30 },
+    { date: day, time: "22:20", minutes: 90 },
+    { date: "2026-12-26", time: "00:15", minutes: 15 },
+    { date: day, time: "22:00", minutes: 240, archived: true },
+  ];
+  const p = { start: "22:00", end: "01:00", days: [5] };
+  const now = new Date(day + "T18:00");
+  const list = availableWindows(items, p, day, now, 5);
+  assert.deepEqual(
+    list.map((s) => s.minutes),
+    [10, 15, 25],
+  );
+  assert.equal(list[2].start, "2026-12-26 00:35");
+  assert.deepEqual(
+    availableWindows(items, { ...p, days: [] }, day, now, 0),
+    [],
+  );
+});
+test("priority proposals explain urgency without downgrading or moving locked work", () => {
+  const today = "2026-12-25";
+  const task = { id: 1, title: "Submit", priority: 3, date: today };
+  assert.equal(recommendPriority(task, today).priority, 1);
+  assert.equal(
+    recommendPriority({ ...task, deadline: "2026-12-24" }, today).priority,
+    0,
+  );
+  for (const extra of [
+    { status: 3 },
+    { archived: true },
+    { locked: true },
+    { priority: 0 },
+    { meeting: true },
+  ])
+    assert.equal(recommendPriority({ ...task, ...extra }, today), null);
+  assert.equal(task.priority, 3);
+});
+test("project breakdowns preserve existing steps and never duplicate or overwrite completed work", () => {
+  const a = breakdown("Prepare a research report");
+  assert.ok(a.some((x) => x.includes("sources")));
+  assert.notDeepEqual(a, breakdown("Fix a software bug"));
+  const steps = [{ title: a[0], done: true }];
+  const result = addSteps(steps, ["", ...a, a[1].toUpperCase()]);
+  assert.equal(result.length, a.length);
+  assert.equal(result[0].done, true);
+  assert.equal(steps.length, 1);
+  assert.throws(() => addSteps([], ["x".repeat(501)]));
+});

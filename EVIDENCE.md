@@ -25,3 +25,9 @@ Use Node 24 and Python Playwright 1.62.0, with installed browsers. Run npm ci, n
 - Run Lighthouse 13.9.1 against the anonymous local page using --only-categories=performance,accessibility and then --preset=desktop. Review network and render-blocking opportunities even when scores reach 100.
 
 A lockfile scan found 63 dependency entries including optional platform builds. There were 43 MIT, 13 MPL-2.0, three Apache-2.0, two ISC, one BSD-3-Clause and one 0BSD entry. Preserve notices and review source distribution obligations before shipping. This metadata inventory does not clear third-party assets or grant legal approval.
+
+## Additional checks from checkpoint 5
+
+- L0312, L0336–0345 and L0392. The optional picker requests calendar lists separately. providers.test.mjs rejects unknown selections and unexpected paths. exchange.test.mjs verifies scoped archive. Build a synthetic client with VITE_GOOGLE_CLIENT_ID=synthetic.apps.googleusercontent.com and run PROVIDER_TEST=1 ENGINE=chromium python tests/owner_browser.py to intercept the identity client and external read. No third-party login is used in this test.
+- L0417–0428 and L0451–0473. coach.ts and LocalCoach.tsx supply editable templates and rule-based priorities. suggest.test.mjs checks duplicates, midnight, breaks, overlapping meetings and locks. These results are local calculations.
+- L0927, L1037, L1087, L1111 and L1134. premium.test.mjs checks the recent list, recurrence conflict preview, observed counts and action history. Recent workspaces are limited to five per signed-in session. Only days with edits after installation contribute to trends. History covers up to 100 read, unread and snooze actions without copying message bodies. This does not record all deliveries.

@@ -14,7 +14,7 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |4.5.3|exchange.ts, Connections.tsx, Daily.tsx | exchange.test.mjs | Web|
 |4.5.4|providers.ts, exchange.ts | providers.test.mjs | OAuth|
 |4.6|Assistant.tsx, Intelligence.tsx | assist.test.mjs | AI|
-|4.6.1|Intelligence.tsx | suggest.test.mjs, owner_browser.py | Web|
+|4.6.1|Intelligence.tsx, LocalCoach.tsx, coach.ts | suggest.test.mjs, owner_browser.py | Web|
 |4.6.2|suggest.ts | suggest.test.mjs | Web|
 |4.6.3|Assistant.tsx, ../api/assist.js | assist.test.mjs, owner.test.mjs | AI|
 |4.7|Modules.tsx, ModuleDetails.tsx, Spaces.tsx, Personal.tsx, workspace.ts | workspace.test.mjs, modules.test.mjs | Web|
@@ -38,16 +38,17 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |4|personal.css, studio.css | display.py | Web|
 |Other|../PROGRESS.md, ../README.md | review and CI | Release|
 |4.7.1|Modules.tsx, Attachments.tsx, ModuleDetails.tsx, ../supabase/proposals/attachments.sql | modules.test.mjs, owner.test.mjs, browser.py | DB|
+|4.9.1|Personal.tsx, Planner.tsx, premium.ts | premium.test.mjs, owner_browser.py | Web|
 
 |Scope|Pending|Partial|Configuration|Blocked|Total|
 |---|---:|---:|---:|---:|---:|
-|4.5|22|38|33|0|93|
-|4.6|3|47|12|0|62|
+|4.5|18|43|32|0|93|
+|4.6|0|61|1|0|62|
 |4.7|1|132|0|0|133|
 |4.8|26|88|5|0|119|
-|4.9|3|158|1|0|162|
+|4.9|0|161|1|0|162|
 |Common|208|192|0|21|421|
-|All|263|655|51|21|990|
+|All|253|677|39|21|990|
 
 |ID|Section|State|Acceptance requirement|
 |---|---|---|---|
@@ -283,10 +284,10 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0309|4.5.1|CONFIG|Allow users to convert meetings into tasks.|
 |L0310|4.5.1|PENDING|Support calendar event creation.|
 |L0311|4.5.1|PENDING|Allow optional task synchronization.|
-|L0312|4.5.1|PENDING|Support selected calendar visibility.|
+|L0312|4.5.1|PARTIAL|Support selected calendar visibility.|
 |L0313|4.5.1|PENDING|Handle time zones correctly.|
-|L0314|4.5.1|CONFIG|Handle recurring events.|
-|L0315|4.5.1|PENDING|Detect deleted and changed events.|
+|L0314|4.5.1|PARTIAL|Handle recurring events.|
+|L0315|4.5.1|PARTIAL|Detect deleted and changed events.|
 |L0316|4.5.1|CONFIG|Prevent duplicate tasks and events.|
 |L0317|4.5.1|CONFIG|Handle expired authorization.|
 |L0318|4.5.1|CONFIG|Respect organization-level restrictions.|
@@ -304,7 +305,7 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0341|4.5.2|CONFIG|Convert selected emails into tasks.|
 |L0342|4.5.2|CONFIG|Attach authorized Drive file links.|
 |L0343|4.5.2|PENDING|Synchronize deadlines.|
-|L0344|4.5.2|PENDING|Manage multiple calendars.|
+|L0344|4.5.2|PARTIAL|Manage multiple calendars.|
 |L0345|4.5.2|CONFIG|Prevent duplicate records.|
 |L0346|4.5.2|PENDING|Optional two-way synchronization.|
 |L0348|4.5.2|CONFIG|Google login and Google Workspace authorization must remain separate consent processes.|
@@ -332,7 +333,7 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0389|4.5.4|PARTIAL|Manual synchronization fallback.|
 |L0390|4.5.4|PENDING|User-controlled sync frequency.|
 |L0391|4.5.4|PARTIAL|Safe disconnection.|
-|L0392|4.5.4|PENDING|Data deletion preferences upon disconnection.|
+|L0392|4.5.4|PARTIAL|Data deletion preferences upon disconnection.|
 |L0394|4.5.4|PARTIAL|Use least-privilege OAuth scopes.|
 |L0396|4.5.4|PENDING|Keep confidential tokens and secrets server-side.|
 |L0402|4.6|PARTIAL|Build an optional AI-powered productivity assistant called Veylo Intelligence.|
@@ -343,14 +344,14 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0415|4.6.1|PARTIAL|Show unfinished tasks.|
 |L0416|4.6.1|PARTIAL|Plan my week.|
 |L0417|4.6.1|PARTIAL|Find free time between meetings.|
-|L0418|4.6.1|PENDING|Break this project into smaller tasks.|
+|L0418|4.6.1|PARTIAL|Break this project into smaller tasks.|
 |L0419|4.6.1|PARTIAL|Summarize today's workload.|
 |L0420|4.6.1|PARTIAL|Reschedule my pending work.|
 |L0421|4.6.1|PARTIAL|Prepare my evening review.|
 |L0422|4.6.1|PARTIAL|Find overdue critical tickets.|
 |L0426|4.6.1|PARTIAL|Natural language task creation.|
 |L0427|4.6.1|PARTIAL|Task breakdown.|
-|L0428|4.6.1|PENDING|Suggested priorities.|
+|L0428|4.6.1|PARTIAL|Suggested priorities.|
 |L0429|4.6.1|PARTIAL|Suggested categories.|
 |L0430|4.6.1|PARTIAL|Deadline extraction.|
 |L0431|4.6.1|PARTIAL|Smart scheduling.|
@@ -363,7 +364,7 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0438|4.6.1|PARTIAL|Deadline risk detection.|
 |L0439|4.6.1|PARTIAL|Smart carry-forward.|
 |L0440|4.6.1|PARTIAL|Focus session recommendations.|
-|L0442|4.6.1|PENDING|Use deterministic local logic for simple functionality where possible, reducing unnecessary AI API calls.|
+|L0442|4.6.1|PARTIAL|Use deterministic local logic for simple functionality where possible, reducing unnecessary AI API calls.|
 |L0451|4.6.2|PARTIAL|Working hours.|
 |L0452|4.6.2|PARTIAL|Working days.|
 |L0453|4.6.2|PARTIAL|Existing meetings.|
@@ -382,20 +383,20 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0470|4.6.2|PARTIAL|Undo changes.|
 |L0471|4.6.2|PARTIAL|Lock selected tasks against rescheduling.|
 |L0473|4.6.2|PARTIAL|Never silently rearrange important user commitments.|
-|L0481|4.6.3|CONFIG|Provider-independent AI architecture.|
-|L0482|4.6.3|CONFIG|Secure server-side API requests.|
-|L0483|4.6.3|CONFIG|Explicit user opt-in.|
+|L0481|4.6.3|PARTIAL|Provider-independent AI architecture.|
+|L0482|4.6.3|PARTIAL|Secure server-side API requests.|
+|L0483|4.6.3|PARTIAL|Explicit user opt-in.|
 |L0484|4.6.3|PARTIAL|Per-user usage limits.|
 |L0485|4.6.3|PARTIAL|Daily and monthly usage controls.|
-|L0486|4.6.3|CONFIG|Administrative AI feature flags.|
+|L0486|4.6.3|PARTIAL|Administrative AI feature flags.|
 |L0487|4.6.3|PARTIAL|Usage monitoring.|
-|L0488|4.6.3|CONFIG|Request validation.|
-|L0489|4.6.3|CONFIG|Protection against untrusted instructions embedded in imported emails and documents.|
-|L0491|4.6.3|CONFIG|User confirmation for consequential actions.|
-|L0492|4.6.3|CONFIG|Clear AI availability status.|
-|L0494|4.6.3|CONFIG|Never submit private user information to an AI provider without appropriate authorization.|
-|L0497|4.6.3|CONFIG|Never expose AI API keys in frontend code.|
-|L0499|4.6.3|CONFIG|If no AI provider is configured, preserve all non-AI features and clearly indicate availability.|
+|L0488|4.6.3|PARTIAL|Request validation.|
+|L0489|4.6.3|PARTIAL|Protection against untrusted instructions embedded in imported emails and documents.|
+|L0491|4.6.3|PARTIAL|User confirmation for consequential actions.|
+|L0492|4.6.3|PARTIAL|Clear AI availability status.|
+|L0494|4.6.3|PARTIAL|Never submit private user information to an AI provider without appropriate authorization.|
+|L0497|4.6.3|PARTIAL|Never expose AI API keys in frontend code.|
+|L0499|4.6.3|PARTIAL|If no AI provider is configured, preserve all non-AI features and clearly indicate availability.|
 |L0502|4.6.3|CONFIG|Do not purchase API credits without permission.|
 |L0508|4.7|PARTIAL|Expand the existing profession-based customization.|
 |L0512|4.7|PARTIAL|Select multiple professions.|
@@ -664,7 +665,7 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0924|4.9.1|PARTIAL|Evening review.|
 |L0925|4.9.1|PARTIAL|Activity heatmap.|
 |L0926|4.9.1|PARTIAL|Habit progress.|
-|L0927|4.9.1|PENDING|Recently opened workspaces.|
+|L0927|4.9.1|PARTIAL|Recently opened workspaces.|
 |L0928|4.9.1|PARTIAL|Integration status.|
 |L0929|4.9.1|PARTIAL|Unfinished tasks.|
 |L0930|4.9.1|PARTIAL|Quick capture.|
@@ -778,7 +779,7 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L1108|4.9.6|PARTIAL|Activity heatmap.|
 |L1109|4.9.6|PARTIAL|Task completion streaks.|
 |L1110|4.9.6|PARTIAL|Estimated versus actual duration.|
-|L1111|4.9.6|PENDING|Overdue task trends.|
+|L1111|4.9.6|PARTIAL|Overdue task trends.|
 |L1112|4.9.6|PARTIAL|Ticket resolution statistics.|
 |L1113|4.9.6|PARTIAL|SLA performance.|
 |L1114|4.9.6|PARTIAL|Personal goal progress.|
@@ -791,7 +792,7 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L1131|4.9.7|PARTIAL|Meeting reminders.|
 |L1132|4.9.7|PARTIAL|Ticket reminders.|
 |L1133|4.9.7|PARTIAL|Administrative announcements.|
-|L1134|4.9.7|PENDING|Notification history.|
+|L1134|4.9.7|PARTIAL|Notification history.|
 |L1135|4.9.7|PARTIAL|Mark as read.|
 |L1136|4.9.7|PARTIAL|Mark all as read.|
 |L1137|4.9.7|PARTIAL|Snooze.|

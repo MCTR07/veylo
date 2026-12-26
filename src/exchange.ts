@@ -314,7 +314,15 @@ export function reviewRows(rows: Draft[], existing: Draft[]) {
     if (
       r.cancelled ||
       (
-        ["title", "date", "time", "notes", "minutes", "organizer"] as const
+        [
+          "title",
+          "date",
+          "time",
+          "notes",
+          "minutes",
+          "organizer",
+          "calendar",
+        ] as const
       ).some((k) => r[k] !== undefined && (r[k] ?? "") !== (before[k] ?? ""))
     ) {
       changes.set(r.sourceKey!, before);
@@ -340,6 +348,7 @@ export function acceptRows(board: any, rows: Draft[], source: string) {
         "notes",
         "minutes",
         "organizer",
+        "calendar",
       ] as const) {
         if (r[key] !== undefined) Object.assign(existing, { [key]: r[key] });
       }
@@ -348,4 +357,25 @@ export function acceptRows(board: any, rows: Draft[], source: string) {
     { at: Date.now(), source, added: additions.length, changed: changes.size },
     ...(board.syncHistory || []),
   ].slice(0, 50);
+}
+
+export function archiveSource(board: any, source: string) {
+  let count = 0;
+  for (const row of board.items) {
+    if (!row.archived && row.sourceKey?.startsWith(source + ":")) {
+      row.archived = true;
+      count++;
+    }
+  }
+  if (count)
+    board.syncHistory = [
+      {
+        at: Date.now(),
+        source: source + " · Archive",
+        added: 0,
+        changed: count,
+      },
+      ...(board.syncHistory || []),
+    ].slice(0, 50);
+  return count;
 }

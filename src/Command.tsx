@@ -12,6 +12,9 @@ export default function Command({
   blocked,
   update,
   startFocus,
+  recentSpaces,
+  visitSpace,
+  readyForSwitch,
 }: any) {
   const box = useRef<HTMLDialogElement>(null);
   const [q, search] = useState("");
@@ -84,6 +87,12 @@ export default function Command({
       "Open · " + x,
       () => nav(x),
     ]),
+    ...(readyForSwitch
+      ? recentSpaces.map((s: any, i: number): [string, () => void] => [
+          "Workspace · " + (b.profile.private ? "Recent " + (i + 1) : s.name),
+          () => visitSpace(s.id),
+        ])
+      : []),
     ["Focus", () => plan(today, "Focus")],
     ...[
       "Home",

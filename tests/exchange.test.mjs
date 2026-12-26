@@ -70,3 +70,20 @@ test("review, accept, update, archive and repeat without creating duplicates", (
   assert.equal(b.items.length, 1);
   assert.equal(b.items[0].archived, true);
 });
+import { archiveSource } from "../src/exchange.ts";
+test("disconnect archives only selected provider records, preserves local work and prevents duplicate archiving", () => {
+  const board = {
+    items: [
+      { sourceKey: "Outlook Calendar:123" },
+      { sourceKey: "Google Calendar:123" },
+      { title: "local" },
+    ],
+  };
+  assert.equal(archiveSource(board, "Google Calendar"), 1);
+  assert.equal(archiveSource(board, "Google Calendar"), 0);
+  assert.deepEqual(
+    board.items.map((r) => !!r.archived),
+    [false, true, false],
+  );
+  assert.equal(board.syncHistory.length, 1);
+});

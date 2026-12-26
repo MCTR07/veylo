@@ -24,7 +24,7 @@ const widgets = [
   "Evening review",
   "Activity",
   "Spaces",
-  "Goals","Meetings","This month","Habit progress","Imports",
+  "Goals","Meetings","This month","Habit progress","Imports","Recently opened",
 ];
 function customize(p: Row, set: (x: Row) => void) {
   const chosen: string[] = p.widgets || widgets.slice(0, 4);
@@ -536,7 +536,7 @@ export function Home({
   update,
   nav,
   quick,
-  resume,
+  resume, recentSpaces, visitSpace, readyForSwitch,
 }: any) {
   const p = b.profile,
     now = new Date(),
@@ -689,6 +689,12 @@ export function Home({
             overdue.
           </p>
         );
+      case "Recently opened":
+        return <div className="strip">
+         {!recentSpaces.length&&<p>No other workspaces visited in this session.</p>}
+         {recentSpaces.map((row:Row,i:number)=><button key={row.id} disabled={!readyForSwitch} onClick={()=>visitSpace(row.id)}>{p.private?"Workspace "+(i+1):row.name}</button>)}
+         <button onClick={()=>nav("My modules")}>Manage workspaces</button>
+        </div>
       case "Spaces":
         return (
           <div className="strip">

@@ -55,7 +55,7 @@ export function changeBlock(
   const item = rows.find((r) => r.id === id);
   if (!item || item.archived || item.locked)
     throw Error("This block is locked or unavailable.");
-  const next = { ...item, ...fields };
+  const next = { ...item, ...fields, id };
   if (
     next.time &&
     (!Number.isFinite(stamp(next)) ||
@@ -180,4 +180,70 @@ export function rememberFilter(list: Item[], input: string, value: Item) {
     rules[k] = v;
   }
   return [...keep, { name, rules }];
+}
+
+export function recordInsights(previous: Item, next: Item, now: Date) {
+  const today = day(now);
+  const scheduled = next.items.filter(
+    (r: Item) => !r.archived && r.date && r.date <= today,
+  );
+  const sample = {
+    date: today,
+    scheduled: scheduled.length,
+    complete: scheduled.filter((r: Item) => r.status === 3).length,
+    overdue: scheduled.filter((r: Item) => r.status !== 3 && r.date < today)
+      .length,
+  };
+  if (scheduled.length || next.observations?.length)
+    next.observations = [
+      ...(next.observations || []).filter((x: Item) => x.date !== today),
+      sample,
+    ]
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .slice(-90);
+  const before = new Set<string>(previous.seen || []),
+    after = new Set<string>(next.seen || []);
+  const events: Item[] = [];
+  function add(id: string, action: string) {
+    if (id.length <= 110) events.push({ id, action, at: now.getTime() });
+  }
+  for (const id of after) if (!before.has(id)) add(id, "Read");
+  if (after.size < before.size)
+    for (const id of before) if (!after.has(id)) add(id, "Unread");
+  for (const [id, value] of Object.entries(next.snooze || {}))
+    if (value !== previous.snooze?.[id]) add(id, "Snoozed");
+  if (events.length)
+    next.noticeHistory = [...events, ...(next.noticeHistory || [])].slice(
+      0,
+      100,
+    );
+}
+export type RecentBoard = { id: string; name: string };
+export function recentBoards(list: RecentBoard[], id: string, name: string) {
+  return [{ id, name }, ...list.filter((b) => b.id !== id)].slice(0, 5);
+}
+export function seriesUpdate(rows: Item[], origin: Item) {
+  if (!origin.series || origin.locked)
+    throw Error("Choose an unlocked series.");
+  const eligible = rows.filter(
+    (r) =>
+      r.series === origin.series &&
+      r.date > origin.date &&
+      !r.archived &&
+      !r.locked &&
+      r.status !== 3,
+  );
+  const changes = eligible.map((r) =>
+    changeBlock(
+      [r],
+      r.id,
+      { time: origin.time, minutes: origin.minutes },
+      true,
+    ),
+  );
+  const mapping = new Map(changes.map((r) => [r.id, r]));
+  const conflict = changes.some((x) =>
+    rows.some((r) => r.id !== x.id && overlaps(x, mapping.get(r.id) || r)),
+  );
+  return { changes, conflict };
 }

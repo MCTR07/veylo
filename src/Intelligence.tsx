@@ -1,3 +1,5 @@
+import { availableWindows } from "./coach";
+import { Breakdown, PriorityReview } from "./LocalCoach";
 import Assistant from "./Assistant";
 import { useState, useMemo } from "react";
 import { capture, suggest, horizon } from "./suggest";
@@ -44,11 +46,20 @@ export default function Intelligence({
       ),
     [b, day, period, rest, carry, skip],
   );
+  const free = availableWindows(b.items, b.profile, day, new Date(), rest);
   const proposed = slots.filter((s) => s.time);
   function ask() {
     const request = raw.trim().toLowerCase();
     say("");
     show("");
+    if (/^break\b.*(steps|tasks|down|parts)/.test(request)) {
+      show("breakdown");
+      return;
+    }
+    if (/^(suggest|review|show).*priorit/.test(request)) {
+      show("priorities");
+      return;
+    }
     if (/^(show |find )?.*(unfinished|overdue critical)/.test(request)) {
       show(request.includes("critical") ? "critical" : "open");
       return;
@@ -62,7 +73,13 @@ export default function Intelligence({
       include(request.startsWith("reschedule"));
       reject([]);
       setDay(today);
-      show("day");
+      show(
+        request.startsWith("find free")
+          ? "free"
+          : request.startsWith("prepare my evening")
+            ? "evening"
+            : "day",
+      );
       return;
     }
     try {
@@ -122,8 +139,56 @@ export default function Intelligence({
         </form>
         <p>
           Try “Plan my week”, “Show unfinished tasks” or “Find overdue critical
-          tickets”.
+          tickets”. You can also try “Break this project into smaller tasks”,
+          “Suggest priorities” or “Find free time between meetings”.
         </p>
+        {query === "breakdown" && <Breakdown rows={pending} update={update} />}
+        {query === "priorities" && (
+          <PriorityReview {...{ pending, today, edit }} />
+        )}
+        {query === "free" && (
+          <div>
+            <h3>Free time on {day}</h3>
+            <p>
+              Based on timed commitments in this workspace, including your
+              selected breaks. Unscheduled work is excluded.
+            </p>
+            {!free.length && <p>No free working time on this date.</p>}
+            {free.map((slot) => (
+              <p key={slot.start}>
+                {slot.start} – {slot.end} · {slot.minutes} min
+              </p>
+            ))}
+          </div>
+        )}
+        {query === "evening" && (
+          <div>
+            <h3>Evening review</h3>
+            <p>
+              {
+                b.items.filter(
+                  (r: any) => !r.archived && r.date === today && r.status === 3,
+                ).length
+              }{" "}
+              items on today’s list marked done ·{" "}
+              {pending.filter((r: any) => r.date === today).length} still open ·{" "}
+              {(b.sessions || [])
+                .filter((r: any) => r.date === today)
+                .reduce(
+                  (sum: number, r: any) => sum + Number(r.minutes),
+                  0,
+                )}{" "}
+              focus minutes.
+            </p>
+            {pending
+              .filter((r: any) => r.date <= today && r.date)
+              .map((r: any) => (
+                <button key={r.id} onClick={() => edit(r)}>
+                  Review {r.title}
+                </button>
+              ))}
+          </div>
+        )}
         {query === "day" && (
           <p>
             {pending.filter((r: any) => r.date === today).length} open today ·{" "}
@@ -216,7 +281,19 @@ export default function Intelligence({
               {r.date} · {r.time || r.reason}
             </strong>
             <span>{r.title}</span>
-            <button onClick={() => edit(r)}>Review</button>
+            <button
+              onClick={() => {
+                const current = b.items.find((x: any) => x.id === r.id);
+                if (current)
+                  edit(
+                    r.time
+                      ? { ...current, time: r.time, date: r.date }
+                      : current,
+                  );
+              }}
+            >
+              Review
+            </button>
             <button onClick={() => reject([...skip, r.id])}>Skip</button>
             <button
               onClick={() =>

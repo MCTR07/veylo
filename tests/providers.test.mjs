@@ -67,3 +67,74 @@ test("Google pagination, time offsets and organizer preservation", async (t) => 
   assert.equal(rows[0].organizer, "Test");
   assert.equal(rows[1].date, "2026-02-07");
 });
+test("optional picker reads only chosen calendars, scopes duplicate IDs and keeps the primary key stable", async (t) => {
+  const urls = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    urls.push(url.href);
+    if (url.pathname.endsWith("calendarList"))
+      return Response.json({
+        items: [
+          { id: "default", primary: true, summary: "Work" },
+          { id: "team@example.test", summary: "Team" },
+          { id: "other", summary: "Other" },
+        ],
+      });
+    assert.match(url.search, /showDeleted=true/);
+    return Response.json({
+      items: [{ id: "one", summary: "Busy", start: { date: "2026-02-02" } }],
+    });
+  });
+  const rows = await pull(
+    "Google Calendar",
+    "mock",
+    new AbortController().signal,
+    "2026-02-01",
+    async (choices) => {
+      assert.equal(choices.length, 3);
+      return choices.slice(0, 2).map((x) => x.id);
+    },
+  );
+  assert.equal(urls.length, 3);
+  assert.match(urls[2], /team%40example.test/);
+  assert.deepEqual(
+    rows.map((x) => x.calendar),
+    ["Google Calendar · Work", "Google Calendar · Team"],
+  );
+  assert.equal(rows[0].sourceKey, "Google Calendar:one");
+  assert.notEqual(rows[0].sourceKey, rows[1].sourceKey);
+  await assert.rejects(
+    pull(
+      "Google Calendar",
+      "mock",
+      new AbortController().signal,
+      "2026-02-01",
+      async () => ["other-tenant"],
+    ),
+    /selection/i,
+  );
+});
+test("Outlook optional calendar selection and Google Task lists reject unknown or unsafe paths", async (t) => {
+  const request = t.mock.method(globalThis, "fetch", async (url) => {
+    if (url.pathname.endsWith("/calendars"))
+      return Response.json({ value: [{ id: "team", name: "Team" }] });
+    assert.match(url.pathname, /\/me\/calendars\/team\/calendarView$/);
+    return Response.json({
+      value: [{ id: "a", subject: "Standup", isCancelled: true }],
+    });
+  });
+  const read = (name, id) =>
+    pull(name, "mock", new AbortController().signal, "2026-02-01", async () => [
+      id,
+    ]);
+  assert.equal((await read("Outlook Calendar", "team"))[0].cancelled, true);
+  request.mock.mockImplementation(async (url) =>
+    url.pathname.endsWith("/lists")
+      ? Response.json({ items: [{ id: "my", title: "Studies" }] })
+      : Response.json({ items: [{ id: "one", title: "Revise" }] }),
+  );
+  assert.equal((await read("Google Tasks", "my"))[0].title, "Revise");
+  request.mock.mockImplementation(async () =>
+    Response.json({ items: [{ id: "..", title: "Bad" }] }),
+  );
+  await assert.rejects(read("Google Tasks", ".."), /identifier/i);
+});

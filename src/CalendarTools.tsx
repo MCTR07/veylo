@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { changeBlock, occurrences, overlaps } from "./premium";
+import { changeBlock, occurrences, overlaps, seriesUpdate } from "./premium";
 import { shiftDay } from "./suggest";
 type Item = Record<string, any>;
 const layer = (r: Item) => r.calendar || r.space || "Personal";
@@ -288,24 +288,40 @@ export default function CalendarTools({
                         <button
                           disabled={!!r.locked}
                           onClick={() => {
-                            if (
-                              confirm(
-                                "Apply this start and length to all later unlocked blocks in this series?",
+                            try {
+                              const { changes, conflict } = seriesUpdate(
+                                active,
+                                r,
+                              );
+                              if (!changes.length) {
+                                say("No later unlocked blocks to update.");
+                                return;
+                              }
+                              if (
+                                !confirm(
+                                  (conflict
+                                    ? "Some blocks will overlap. "
+                                    : "") +
+                                    "Apply the new start and length to " +
+                                    changes.length +
+                                    " later unlocked blocks?",
+                                )
                               )
-                            )
+                                return;
+                              const ids = new Set(changes.map((x) => x.id));
                               update((n: Item) => {
                                 for (const x of n.items)
-                                  if (
-                                    x.series === r.series &&
-                                    x.date > r.date &&
-                                    !x.archived &&
-                                    !x.locked &&
-                                    x.status !== 3
-                                  ) {
+                                  if (ids.has(x.id)) {
                                     x.time = r.time;
                                     x.minutes = r.minutes;
                                   }
                               });
+                              say(
+                                "Updated " + changes.length + " future blocks.",
+                              );
+                            } catch (error) {
+                              say((error as Error).message);
+                            }
                           }}
                         >
                           Apply time to later blocks

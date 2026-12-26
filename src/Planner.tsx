@@ -1,4 +1,4 @@
-import {inkFor,rememberFilter} from "./premium"
+import {inkFor,rememberFilter,recordInsights,recentBoards,type RecentBoard} from "./premium"
 import {Reminders} from "./Reminders"
 import {ModuleFields} from "./ModuleDetails"
 import {recordTransitions} from "./modules"
@@ -141,9 +141,10 @@ function initials(s: string) {
 type Identity={owner:string;email:string}
 export default function Planner(props:Identity){
  const [space,switchSpace]=useState("")
- return <Board key={space} {...props} space={space} switchSpace={switchSpace}/>
+ const [recent,remember]=useState<RecentBoard[]>([])
+ return <Board key={space} {...props} space={space} switchSpace={switchSpace} recent={recent} remember={remember}/>
 }
-function Board({owner,email,space,switchSpace}:Identity&{space:string;switchSpace:(id:string)=>void}) {
+function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:string;switchSpace:(id:string)=>void;recent:RecentBoard[];remember:(fn:(list:RecentBoard[])=>RecentBoard[])=>void}) {
   const storageId=space?owner+"."+space:owner
   const draftKey = "veylo.draft." + storageId;
   const {control,available,reload}=useControl();
@@ -261,6 +262,12 @@ function Board({owner,email,space,switchSpace}:Identity&{space:string;switchSpac
     if(stop||left!==duration*60)sessionStorage.setItem(timerKey,JSON.stringify({duration,focus,left,stop}))
     else sessionStorage.removeItem(timerKey)
   },[duration,focus,stop,left]);
+  const readyForSwitch=["Cloud ready","Saved"].includes(sync)&&!stop&&!control.maintenance&&!control.suspended
+  useEffect(()=>{
+    if(readyForSwitch && b.profile)remember(list=>recentBoards(list,space,b.name))
+  },[readyForSwitch,space,b.name,!!b.profile])
+  const recentSpaces=recent.filter(s=>s.id!==space)
+  const visitSpace=(id:string)=>{if(readyForSwitch&&recentSpaces.some(x=>x.id===id))switchSpace(id)}
   const timer = { duration, setDuration, focus, pin, left, tick, stop, run };
   useEffect(() => {
     if (!stop || sync==="Connecting…" || !b.profile) return;
@@ -428,6 +435,7 @@ function Board({owner,email,space,switchSpace}:Identity&{space:string;switchSpac
       r.nextId = id;
     }
     recordTransitions(current.current.items,n.items,Date.now())
+    recordInsights(current.current,n,new Date())
     save(n);
   }
   function change(id: number, v: any) {
@@ -1026,7 +1034,7 @@ function Board({owner,email,space,switchSpace}:Identity&{space:string;switchSpac
       </nav>
       <main>
         <header>
-          <Command {...{b,nav,plan,edit,today,quick,update}} startFocus={()=>{plan(today,"Focus");if(!stop&&left>0)run(Date.now()+left*1000)}} blocked={!!dialog||tour>=0}/>
+          <Command {...{b,nav,plan,edit,today,quick,update,recentSpaces,visitSpace,readyForSwitch}} startFocus={()=>{plan(today,"Focus");if(!stop&&left>0)run(Date.now()+left*1000)}} blocked={!!dialog||tour>=0}/>
           <button aria-label="Toggle menu" onClick={() => menu(!mobile)}>
             <PanelLeft />
           </button>
@@ -1090,7 +1098,7 @@ function Board({owner,email,space,switchSpace}:Identity&{space:string;switchSpac
           />
         ) : page === "Home" ? (
           <Home
-            {...{ b, today, plan, edit, change, update, nav, quick, resume }}
+            {...{ b, today, plan, edit, change, update, nav, quick, resume, recentSpaces, visitSpace, readyForSwitch }}
           />
         ) : page === "Profile" ? (
           profile
