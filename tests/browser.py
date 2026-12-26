@@ -7,6 +7,7 @@ with sync_playwright() as pw:
  page.set_default_timeout(3500)
  user=dict(id=str(uuid.uuid4()),email="qa@example.test")
  data={}
+ outage=False
  errors=[]
  auth_requests=[]
  def mock(route):
@@ -18,6 +19,9 @@ with sync_playwright() as pw:
   elif 'veylo_workspaces' in req.url:
    if req.method=="GET":out=[data] if data else []
    else:
+    if outage or (req.method=="PATCH" and "revision=eq."+str(data.get('revision')) not in req.url):
+     route.fulfill(status=409,json={"message":"Synthetic write conflict"})
+     return
     body=req.post_data_json
     data.update(body,owner=user['id'])
     data.setdefault('revision',1)
@@ -283,6 +287,54 @@ with sync_playwright() as pw:
  btn('Spreadsheet').click()
  width(320)
  btn('Cards').click()
+ width(1366)
+ if not page.locator('.sheet').count():btn("Spreadsheet").click()
+ # Cloud changes another field on the same row and both devices edit its title.
+ btn("Saved").wait_for()
+ original=data['board']['items'][0]['title']
+ draft_key="veylo.draft."+user['id']
+ outage=True
+ label('Task name').fill("Device title")
+ label('Task name').press("Enter")
+ btn("Device draft").wait_for()
+ assert data['board']['items'][0]['title']==original
+ outage=False
+ data['board']['items'][0].update(title="Cloud title",notes="Keep these cloud notes")
+ data['revision']+=1
+ page.reload()
+ btn("Device draft").click()
+ btn("Review cloud changes").click()
+ btn("Save reviewed merge").wait_for()
+ assert btn("Save reviewed merge").is_disabled()
+ assert page.get_by_text("Device title",exact=True).first.is_visible()
+ assert page.get_by_text("Cloud title",exact=True).first.is_visible()
+ btn("Cancel review").click()
+ assert data['board']['items'][0]['title']=="Cloud title"
+ assert page.evaluate("k=>JSON.parse(localStorage.getItem(k)).items[0].title",draft_key)=="Device title"
+ btn("Review cloud changes").click()
+ page.get_by_role("radio",name="Keep device",exact=True).check()
+ assert btn("Save reviewed merge").is_enabled()
+ # An edit after review must block this stale write, leaving the draft in place.
+ data['revision']+=1
+ data['board']['items'][1]['notes']="Another tab"
+ btn("Save reviewed merge").click()
+ page.get_by_text("Could not save this review.",exact=False).wait_for()
+ assert data['board']['items'][0]['title']=="Cloud title"
+ assert page.evaluate("k=>JSON.parse(localStorage.getItem(k)).items[0].title",draft_key)=="Device title"
+ btn("Review cloud changes").click()
+ page.get_by_role("radio",name="Keep cloud",exact=True).check()
+ page.get_by_role("radio",name="Keep device",exact=True).check()
+ btn("Save reviewed merge").click()
+ btn("Saved").wait_for()
+ assert data['board']['items'][0]['title']=="Device title"
+ assert data['board']['items'][0]['notes']=="Keep these cloud notes"
+ assert data['board']['items'][1]['notes']=="Another tab"
+ assert not page.evaluate("k=>localStorage.getItem(k)||localStorage.getItem(k+'.base')",draft_key)
+ page.reload()
+ btn("Open daily planner").click()
+ assert label("Task name").input_value()=="Device title"
+ print("Network failure, conflict cancellation, stale review rejection and merged reload passed.")
+ width(320)
  btn('Calendar').click()
  page.locator('.cal').wait_for()
  width(320)

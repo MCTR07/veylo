@@ -103,3 +103,10 @@ Preview includes command search, widget width and drag controls, timer recovery 
 - Removed navigation, private search results and global shortcuts from hidden Home. Added arrow navigation in command search.
 - Added exact keyboard swaps, assistive activation, focus retention, cancellation and spoken position changes. Cleared pending holds on view changes.
 - Fixed narrow sign-in wrapping. Extended release-branch CI with provider simulations, virtual passkeys, the full layout suite, touch profiles, exact priority swaps and larger text checks.
+
+## V4.9 stabilization · checkpoint 11
+
+- Added review of conflicting titles, other fields, additions, deletions and ordering. The conditional save keeps the draft until the server accepts the reviewed revision.
+- Protected drafts against stale acknowledgments and interleaved changes in another tab. Added warnings and export options for limited storage.
+- Required a current session check before opening the staged MFA workspace and rechecked it after focus, reconnect and session changes. Added denial, retry and offline regression coverage.
+- Distinguished implemented items awaiting verification from partial requirements and expanded the status counts.

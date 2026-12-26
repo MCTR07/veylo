@@ -4,7 +4,7 @@ Priority and next action come from BLOCKERS.md. Use the line ID in the 1,523-lin
 
 Each row inherits the matching section below, then its version or Other. Paths start at src/ and test names start at tests/. These are inspection and test targets. A path alone supplies no pass evidence. Last fully verified revision is unset for every open item. See [evidence index](EVIDENCE.md), [checkpoint evidence](PROGRESS.md) and [dependencies and next steps](BLOCKERS.md).
 
-PENDING means implementation or evidence is still owed. PARTIAL indicates code or limited checks. CONFIG requires external configuration. BLOCKED needs independent access or approval. For each row implement the stated behavior, test its positive, denied and failure paths with isolated data, check persistence and accessibility, then verify on the same hosted build. Record the exact test and commit before changing the row to VERIFIED. For exclusions, require evidence that the prohibited behavior is absent. No exceptions approved.
+AWAITING means implemented and awaiting independent verification. See [the tested behavior](EVIDENCE.md#checkpoint-11) at [8346603](https://github.com/MCTR07/veylo/commit/83466035e9346bcc9c5cc1013c7add1886747849) and repeat with isolated hosted accounts, real devices and a screen reader. PENDING means implementation or evidence is still owed. PARTIAL indicates code or limited checks. CONFIG requires external configuration. BLOCKED needs independent access or approval. For each row implement the stated behavior, test its positive, denied and failure paths with isolated data, check persistence and accessibility, then verify on the same hosted build. Record the exact test and commit before changing the row to VERIFIED. For exclusions, require evidence that the prohibited behavior is absent. No exceptions approved.
 
 |Section|Implementation or review target|Test family|Dependency|
 |---|---|---|---|
@@ -20,10 +20,10 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |4.7|Modules.tsx, ModuleDetails.tsx, WorkflowTools.tsx, Spaces.tsx, Personal.tsx, workspace.ts | workspace.test.mjs, workflows.test.mjs, modules.test.mjs, owner_browser.py | Web|
 |4.8|Security.tsx, OwnerCenter.tsx | owner.test.mjs | DB|
 |4.8.2|AccountAccess.tsx, Security.tsx, SignInMethods.tsx, main.tsx, StepUp.tsx, ../supabase/proposals/session_controls.sql | owner.test.mjs, isolation.test.mjs, security_browser.py, owner_browser.py | DB|
-|4.8.3|../supabase, client.ts, ../supabase/proposals/integrity.sql, ../STORAGE.md | rehearsal.test.mjs, owner.test.mjs, access.test.mjs, guard.test.mjs | DB|
+|4.8.3|../supabase, client.ts, draftStorage.ts, DraftReview.tsx, ../supabase/proposals/integrity.sql, ../STORAGE.md | rehearsal.test.mjs, owner.test.mjs, access.test.mjs, guard.test.mjs, draft-storage.test.mjs, conflicts.test.mjs, security_browser.py | DB|
 |4.8.4|main.tsx, ../vercel.json, client.ts, ../api/assist.js | isolation.test.mjs, assistant-safety.test.mjs, owner.test.mjs | DB|
-|4.8.5|../scripts/recovery.mjs, Connections.tsx, restore.ts, ArchiveReview.tsx, retention.ts | rehearsal.test.mjs, recovery.test.mjs, retention.test.mjs, restore.test.mjs | DB|
-|4.9|Planner.tsx, Personal.tsx | daily.test.mjs, owner_browser.py | Web|
+|4.8.5|../scripts/recovery.mjs, Connections.tsx, restore.ts, DraftReview.tsx, ArchiveReview.tsx, retention.ts | rehearsal.test.mjs, recovery.test.mjs, retention.test.mjs, restore.test.mjs, conflicts.test.mjs, browser.py | DB|
+|4.9|Planner.tsx, Personal.tsx, DraftReview.tsx, draftStorage.ts, restore.ts | daily.test.mjs, owner_browser.py, browser.py, draft-storage.test.mjs, conflicts.test.mjs | Web|
 |4.9.2|Daily.tsx, Planner.tsx, PlanningViews.tsx, usePrioritySwap.ts | daily.test.mjs, premium.test.mjs, browser.py, display.py | Web|
 |4.9.3|Command.tsx | owner_browser.py | Web|
 |4.9.4|Daily.tsx, BreakClock.tsx, Ambience.tsx | browser.py | Web|
@@ -46,15 +46,15 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |12|../PROGRESS.md, ../EVIDENCE.md | register.test.mjs | Release|
 |4.7.6|Modules.tsx, WorkflowTools.tsx, workflows.ts | retention.test.mjs, workflows.test.mjs, owner_browser.py | Web|
 
-|Scope|Pending|Partial|Configuration|Blocked|Total|
-|---|---:|---:|---:|---:|---:|
-|4.5|10|51|32|0|93|
-|4.6|0|61|1|0|62|
-|4.7|0|133|0|0|133|
-|4.8|0|114|4|1|119|
-|4.9|0|161|1|0|162|
-|Common|54|357|0|20|431|
-|All|64|877|38|21|1000|
+|Scope|Pending|Partial|Configuration|Blocked|Awaiting verification|Verified|Deferred|Not applicable|Total|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|4.5|10|51|32|0|0|0|0|0|93|
+|4.6|0|61|1|0|0|0|0|0|62|
+|4.7|0|133|0|0|0|0|0|0|133|
+|4.8|0|114|4|1|0|0|0|0|119|
+|4.9|0|147|1|0|14|0|0|0|162|
+|Common|35|376|0|20|0|0|0|0|431|
+|All|45|882|38|21|14|0|0|0|1000|
 
 |ID|Section|State|Acceptance requirement|
 |---|---|---|---|
@@ -82,8 +82,8 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0010.6|Contract|PARTIAL|Audit coverage against the original brief before release; no silently omitted bullets.|
 |L0010.7|Contract|PARTIAL|Maintain PROGRESS.md, CHANGELOG and a blocker register at every checkpoint.|
 |L0010.8|Contract|PARTIAL|Report counts by status derived from the inventory, not guessed percentages.|
-|L0011.1|Contract|PENDING|Statuses: VERIFIED (all applicable gates passed); IMPLEMENTED/AWAITING VERIFICATION; PARTIAL; PENDING; CONFIGURATION REQUIRED; BLOCKED; NOT APPLICABLE (specific evidence and rationale, never a shortcut); DEFERRED (only with explicit owner approval).|
-|L0011.2|Contract|PENDING|Ready for preview, ready for release and live are distinct deployment states, not feature completion states.|
+|L0011.1|Contract|PARTIAL|Statuses: VERIFIED (all applicable gates passed); IMPLEMENTED/AWAITING VERIFICATION; PARTIAL; PENDING; CONFIGURATION REQUIRED; BLOCKED; NOT APPLICABLE (specific evidence and rationale, never a shortcut); DEFERRED (only with explicit owner approval).|
+|L0011.2|Contract|PARTIAL|Ready for preview, ready for release and live are distinct deployment states, not feature completion states.|
 |L0014.2|Contract|PARTIAL|V4.8 security foundation first: isolated staging; owner/admin/user RBAC, immutable UUID authorization, restricted seats, mandatory admin MFA, optional user MFA, passkeys/biometrics where supported, session/device management, login activity, recovery, alerts, account lifecycle, consent, audit trails, RLS/column/field access, storage, constraints, concurrent updates, API security, backup/restore, trash/retention.|
 |L0014.3|Contract|PARTIAL|Evaluate and implement necessary reversible data normalization with compatibility and tested migration/rollback.|
 |L0014.4|Contract|PARTIAL|Do not apply to production without approval.|
@@ -144,13 +144,13 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0031.4|Contract|PARTIAL|Obtain explicit acceptance for exceptions; do not silently reduce scope.|
 |L0031.5|Contract|PARTIAL|Deliver the final verified release candidate, not a new roadmap.|
 |L0031.6|Contract|PARTIAL|Begin now with baseline audit, requirement inventory and actual implementation.|
-|L0069|Scope|PENDING|Act as my senior full-stack software engineer, product architect, UI/UX designer, database architect, AI engineer, cybersecurity engineer, DevOps engineer and QA engineer.|
-|L0073|Scope|PENDING|Your responsibility is to develop VEYLO into a premium, production-ready personal productivity platform.|
-|L0076|Scope|PENDING|Complete development from V4.5 through V4.9.|
-|L0078|Scope|PENDING|Take the necessary time. Prioritize quality, security, reliability, performance and functionality over speed.|
-|L0081|Scope|PENDING|Do not stop after creating an implementation plan.|
-|L0082|Scope|PENDING|Proceed with actual implementation and testing.|
-|L0096|1|PENDING|React|
+|L0069|Scope|PARTIAL|Act as my senior full-stack software engineer, product architect, UI/UX designer, database architect, AI engineer, cybersecurity engineer, DevOps engineer and QA engineer.|
+|L0073|Scope|PARTIAL|Your responsibility is to develop VEYLO into a premium, production-ready personal productivity platform.|
+|L0076|Scope|PARTIAL|Complete development from V4.5 through V4.9.|
+|L0078|Scope|PARTIAL|Take the necessary time. Prioritize quality, security, reliability, performance and functionality over speed.|
+|L0081|Scope|PARTIAL|Do not stop after creating an implementation plan.|
+|L0082|Scope|PARTIAL|Proceed with actual implementation and testing.|
+|L0096|1|PARTIAL|React|
 |L0097|1|PARTIAL|TypeScript|
 |L0098|1|PARTIAL|Vite|
 |L0099|1|PARTIAL|Supabase|
@@ -390,7 +390,7 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0471|4.6.2|PARTIAL|Lock selected tasks against rescheduling.|
 |L0473|4.6.2|PARTIAL|Never silently rearrange important user commitments.|
 |L0481|4.6.3|PARTIAL|Provider-independent AI architecture.|
-|L0482|4.6.3|PARTIAL|Secure server-side API requests.|
+|L0482|4.6.3|CONFIG|Secure server-side API requests.|
 |L0483|4.6.3|PARTIAL|Explicit user opt-in.|
 |L0484|4.6.3|PARTIAL|Per-user usage limits.|
 |L0485|4.6.3|PARTIAL|Daily and monthly usage controls.|
@@ -403,7 +403,7 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0494|4.6.3|PARTIAL|Never submit private user information to an AI provider without appropriate authorization.|
 |L0497|4.6.3|PARTIAL|Never expose AI API keys in frontend code.|
 |L0499|4.6.3|PARTIAL|If no AI provider is configured, preserve all non-AI features and clearly indicate availability.|
-|L0502|4.6.3|CONFIG|Do not purchase API credits without permission.|
+|L0502|4.6.3|PARTIAL|Do not purchase API credits without permission.|
 |L0508|4.7|PARTIAL|Expand the existing profession-based customization.|
 |L0512|4.7|PARTIAL|Select multiple professions.|
 |L0513|4.7|PARTIAL|Change their primary profession.|
@@ -681,7 +681,7 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0937|4.9.1|PARTIAL|Custom widget order.|
 |L0938|4.9.1|PARTIAL|Multiple saved dashboard layouts.|
 |L0939|4.9.1|PARTIAL|Reset default layout.|
-|L0940|4.9.1|PARTIAL|Privacy mode.|
+|L0940|4.9.1|AWAITING|Privacy mode.|
 |L0941|4.9.1|PARTIAL|Compact and comfortable density.|
 |L0943|4.9.1|PARTIAL|Keep the default homepage clean and minimal.|
 |L0951|4.9.2|PARTIAL|Daily planning.|
@@ -716,20 +716,20 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L0980|4.9.2|PARTIAL|Keyboard navigation.|
 |L0981|4.9.2|PARTIAL|Copy and paste.|
 |L0982|4.9.2|PARTIAL|Duplicate tasks.|
-|L0984|4.9.2|PARTIAL|MANDATORY EXACT PRIORITY SWAPPING:|
-|L0988|4.9.2|PARTIAL|Initial order A B C D E|
-|L0994|4.9.2|PARTIAL|Swap 5 and 2.|
-|L0995|4.9.2|PARTIAL|Then swap 4 and 1.|
-|L0999|4.9.2|PARTIAL|Final result D E C A B|
-|L1005|4.9.2|PARTIAL|Unrelated positions must not shift.|
-|L1007|4.9.2|PARTIAL|Support mouse drag-and-drop, touch long-press, position selection and keyboard controls.|
-|L1010|4.9.2|PARTIAL|Changes must persist after reload.|
-|L1012|4.9.2|PARTIAL|Swapping tasks on one date must never change the ordering of tasks on another date.|
-|L1019|4.9.3|PARTIAL|Create a global command launcher.|
-|L1023|4.9.3|PARTIAL|Ctrl + K|
+|L0984|4.9.2|AWAITING|MANDATORY EXACT PRIORITY SWAPPING:|
+|L0988|4.9.2|AWAITING|Initial order A B C D E|
+|L0994|4.9.2|AWAITING|Swap 5 and 2.|
+|L0995|4.9.2|AWAITING|Then swap 4 and 1.|
+|L0999|4.9.2|AWAITING|Final result D E C A B|
+|L1005|4.9.2|AWAITING|Unrelated positions must not shift.|
+|L1007|4.9.2|AWAITING|Support mouse drag-and-drop, touch long-press, position selection and keyboard controls.|
+|L1010|4.9.2|AWAITING|Changes must persist after reload.|
+|L1012|4.9.2|AWAITING|Swapping tasks on one date must never change the ordering of tasks on another date.|
+|L1019|4.9.3|AWAITING|Create a global command launcher.|
+|L1023|4.9.3|AWAITING|Ctrl + K|
 |L1024|4.9.3|PARTIAL|Command + K on macOS.|
-|L1027|4.9.3|PARTIAL|Dedicated search and command action.|
-|L1031|4.9.3|PARTIAL|Search tasks.|
+|L1027|4.9.3|AWAITING|Dedicated search and command action.|
+|L1031|4.9.3|AWAITING|Search tasks.|
 |L1032|4.9.3|PARTIAL|Search tickets.|
 |L1033|4.9.3|PARTIAL|Search categories.|
 |L1034|4.9.3|PARTIAL|Search notes.|
@@ -818,7 +818,7 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L1161|4.9.8|PARTIAL|Reduced motion.|
 |L1162|4.9.8|PARTIAL|Sidebar width adjustment.|
 |L1164|4.9.8|PARTIAL|Users must be able to restore the original theme.|
-|L1170|5|PENDING|Build genuinely responsive interfaces.|
+|L1170|5|PARTIAL|Build genuinely responsive interfaces.|
 |L1174|5|PARTIAL|Adjustable sidebar.|
 |L1175|5|PARTIAL|Advanced spreadsheet controls.|
 |L1176|5|PARTIAL|Multi-column homepage.|
@@ -833,7 +833,7 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L1188|5|PARTIAL|Long-press rearrangement.|
 |L1189|5|PARTIAL|Expandable cards.|
 |L1190|5|PENDING|Bottom sheets.|
-|L1191|5|PENDING|Large touch targets.|
+|L1191|5|PARTIAL|Large touch targets.|
 |L1192|5|PENDING|One-handed navigation.|
 |L1193|5|PARTIAL|Safe-area support.|
 |L1194|5|PENDING|Virtual keyboard handling.|
@@ -903,10 +903,10 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L1257|6|PENDING|Debounced search.|
 |L1258|6|PARTIAL|Optimized image handling.|
 |L1259|6|PARTIAL|Reduced unnecessary rendering.|
-|L1260|6|PENDING|Efficient synchronization.|
+|L1260|6|PARTIAL|Efficient synchronization.|
 |L1261|6|PARTIAL|Accessible semantic HTML.|
 |L1262|6|PARTIAL|Keyboard navigation.|
-|L1263|6|PENDING|Screen-reader support.|
+|L1263|6|PARTIAL|Screen-reader support.|
 |L1264|6|PARTIAL|Focus management.|
 |L1265|6|PARTIAL|Reduced-motion preferences.|
 |L1266|6|PARTIAL|WCAG 2.2 AA design targets.|
@@ -925,7 +925,7 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L1293|7|PARTIAL|Do not include example tasks in real analytics.|
 |L1295|7|PARTIAL|Never restore a dismissed example automatically.|
 |L1297|7|PARTIAL|Returning users must never lose existing data or be forced through onboarding again.|
-|L1304|8|PENDING|For every version perform appropriate:|
+|L1304|8|PARTIAL|For every version perform appropriate:|
 |L1306|8|PARTIAL|TypeScript validation.|
 |L1307|8|PARTIAL|Production builds.|
 |L1308|8|PARTIAL|Unit testing.|
@@ -1041,11 +1041,11 @@ PENDING means implementation or evidence is still owed. PARTIAL indicates code o
 |L1486|12|PARTIAL|Production release readiness.|
 |L1487|12|PARTIAL|Recommended next steps.|
 |L1489|12|PARTIAL|Use a clear feature completion table with:|
-|L1491|12|PENDING|Implemented and verified.|
-|L1492|12|PENDING|Implemented but awaiting configuration.|
-|L1493|12|PENDING|Partially implemented.|
-|L1494|12|PENDING|Blocked.|
-|L1495|12|PENDING|Deferred.|
+|L1491|12|PARTIAL|Implemented and verified.|
+|L1492|12|PARTIAL|Implemented but awaiting configuration.|
+|L1493|12|PARTIAL|Partially implemented.|
+|L1494|12|PARTIAL|Blocked.|
+|L1495|12|PARTIAL|Deferred.|
 |L1497|12|PARTIAL|Do not mark incomplete functionality as complete.|
 |L1503|FINAL|PARTIAL|Begin now by inspecting the existing Veylo V4.4 production repository, database and deployment.|
 |L1506|FINAL|PARTIAL|Proceed through V4.5, V4.6, V4.7, V4.8 and V4.9.|

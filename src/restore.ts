@@ -343,20 +343,131 @@ export function restore(raw: string, current: Doc) {
   check(storedSize(b) <= 2_000_000);
   return b;
 }
-const eq = (a: any, b: any) => JSON.stringify(a) === JSON.stringify(b);
-function merge(base: any, local: any, remote: any): any {
-  if (eq(local, remote) || eq(base, remote)) return local;
-  if (eq(base, local)) return remote;
+
+type Id = number | string;
+export type Choice = "device" | "cloud";
+export type Overlap = {
+  key: string;
+  path: Id[];
+  order: boolean;
+  device: unknown;
+  cloud: unknown;
+};
+type Resolve = (field: Overlap) => unknown;
+
+// PostgreSQL JSONB may reorder object keys between reads. Array order is meaningful.
+function equal(a: any, b: any): boolean {
+  if (a === b) return true;
+  if (Array.isArray(a) && Array.isArray(b))
+    return a.length === b.length && a.every((v, i) => equal(v, b[i]));
+  if (!object(a) || !object(b)) return false;
+  const keys = Object.keys(a);
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((k) => Object.hasOwn(b, k) && equal(a[k], b[k]))
+  );
+}
+
+function overlap(
+  path: Id[],
+  device: unknown,
+  cloud: unknown,
+  order = false,
+): Overlap {
+  return { path, device, cloud, order, key: JSON.stringify([order, ...path]) };
+}
+
+// Keep the chosen order of shared rows. Add independent inserts next to their
+// nearest retained predecessor, including rows restored after a delete conflict.
+function combineRows(
+  base: Doc[],
+  local: Doc[],
+  remote: Doc[],
+  path: Id[],
+  resolve: Resolve,
+) {
+  const maps = [base, local, remote].map((rows) => {
+    const map = new Map<Id, Doc>();
+    for (const row of rows) {
+      check(
+        (typeof row.id === "string" || Number.isSafeInteger(row.id)) &&
+          !map.has(row.id),
+      );
+      map.set(row.id, row);
+    }
+    return map;
+  });
+  const result = new Map<Id, Doc>();
+  for (const id of new Set(maps.flatMap((m) => [...m.keys()]))) {
+    const row = merge(
+      maps[0].get(id),
+      maps[1].get(id),
+      maps[2].get(id),
+      [...path, id],
+      resolve,
+    );
+    if (row !== undefined) result.set(id, row);
+  }
+  const [old, here, there] = maps.map((m) =>
+    [...m.keys()].filter((id) => maps.every((x) => x.has(id))),
+  );
+  const common =
+    equal(here, there) || equal(old, there)
+      ? here
+      : equal(old, here)
+        ? there
+        : (resolve(overlap(path, here, there, true)) as Id[]);
+  const seen = new Set(common);
+  const insertions = new Map<Id | null, Id[]>();
+  for (const map of maps.slice(1)) {
+    let after: Id | null = null;
+    for (const id of map.keys()) {
+      if (!result.has(id)) continue;
+      if (maps.every((m) => m.has(id))) {
+        after = id;
+        continue;
+      }
+      if (seen.has(id)) continue;
+      seen.add(id);
+      if (!insertions.has(after)) insertions.set(after, []);
+      insertions.get(after)!.push(id);
+    }
+  }
+  const order = [
+    ...(insertions.get(null) || []),
+    ...common.flatMap((id) => [id, ...(insertions.get(id) || [])]),
+  ];
+  check(order.length === result.size);
+  return order.map((id) => result.get(id)!);
+}
+
+function merge(
+  base: any,
+  local: any,
+  remote: any,
+  path: Id[],
+  resolve: Resolve,
+): any {
+  if (equal(local, remote) || equal(base, remote)) return local;
+  if (equal(base, local)) return remote;
+  if (
+    path.length === 1 &&
+    path[0] === "counter" &&
+    [base, local, remote].every(Number.isSafeInteger)
+  )
+    return Math.max(base, local, remote);
   if ([base, local, remote].every(object)) {
     const result: Doc = {};
-    for (const k of new Set([
+    for (const key of new Set([
       ...Object.keys(base),
       ...Object.keys(local),
       ...Object.keys(remote),
     ])) {
-      if (k === "__proto__") throw Error("Invalid key");
-      const value = merge(base[k], local[k], remote[k]);
-      if (value !== undefined) result[k] = value;
+      const [before, here, there] = [base, local, remote].map((x) =>
+        Object.hasOwn(x, key) ? x[key] : undefined,
+      );
+      const value = merge(before, here, there, [...path, key], resolve);
+      if (value !== undefined) result[key] = value;
     }
     return result;
   }
@@ -364,27 +475,51 @@ function merge(base: any, local: any, remote: any): any {
     [base, local, remote].every(
       (x) => Array.isArray(x) && x.every((r) => object(r) && r.id != null),
     )
-  ) {
-    const order = merge(
-      ...([base, local, remote].map((rows) => rows.map((x: Doc) => x.id)) as [
-        any,
-        any,
-        any,
-      ]),
-    );
-    const maps = [base, local, remote].map(
-      (list) => new Map(list.map((r: Doc) => [r.id, r])),
-    );
-    const result = new Map();
-    for (const id of new Set(maps.flatMap((m) => [...m.keys()]))) {
-      result.set(id, merge(maps[0].get(id), maps[1].get(id), maps[2].get(id)));
-    }
-    return order.map((id: any) => result.get(id));
-  }
-  throw Error("Edit conflict. Review both copies.");
+  )
+    return combineRows(base, local, remote, path, resolve);
+  // The same new ID on two devices can denote two entirely different tasks.
+  // Do not blend their titles, billing fields, relationships or attachments.
+  return resolve(overlap(path, local, remote));
 }
-export function reconcile(base: Doc, device: Doc, cloud: Doc) {
-  const result = merge(base, device, cloud);
+
+function mergeBoards(base: Doc, device: Doc, cloud: Doc, resolve: Resolve) {
+  for (const board of [base, device, cloud]) {
+    check(
+      object(board) &&
+        object(board.profile) &&
+        Array.isArray(board.items) &&
+        Array.isArray(board.groups),
+    );
+    structural(board);
+    for (const rows of [board.items, board.groups]) {
+      check(rows.every((row: any) => object(row) && row.id != null));
+      check(new Set(rows.map((row: Doc) => row.id)).size === rows.length);
+    }
+  }
+  return merge(base, device, cloud, [], resolve);
+}
+
+export function reviewConflicts(base: Doc, device: Doc, cloud: Doc): Overlap[] {
+  const conflicts: Overlap[] = [];
+  mergeBoards(base, device, cloud, (entry) => {
+    conflicts.push(entry);
+    return entry.device;
+  });
+  return conflicts;
+}
+
+export function reconcile(
+  base: Doc,
+  device: Doc,
+  cloud: Doc,
+  choices: ReadonlyMap<string, Choice> = new Map(),
+) {
+  const result = mergeBoards(base, device, cloud, (entry) => {
+    const pick = choices.get(entry.key);
+    if (pick !== "device" && pick !== "cloud")
+      throw Error("Edit conflict. Review both copies.");
+    return entry[pick];
+  });
   return restore(JSON.stringify(result), {
     ...device,
     example: !!cloud.example && !!device.example,

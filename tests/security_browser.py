@@ -27,6 +27,7 @@ keys, grants = [], [dict(client=dict(name="Calendar QA", id=grant), scopes=["ema
 board, pending, calls, errors = {}, {}, [], []
 registered = None
 elevated = False
+session_access = "active"
 uv = UserVerificationRequirement.REQUIRED
 
 
@@ -109,7 +110,11 @@ def fake_api(route):
     elif path == "rpc/veylo_control_state":
         result=dict(owner=False,elevated=False,suspended=False,maintenance=False,flags=dict(teams=False),announcements=[])
     elif path == "rpc/veylo_devices":
-        result=[]
+        if session_access=="denied":
+            return route.fulfill(status=403,json={"code":"42501","message":"Access denied"})
+        if session_access=="offline":
+            return route.abort()
+        result=[] if session_access=="missing" else [dict(id=key_id,current=True,started=stamp,mfa=elevated)]
     elif path == "rpc/veylo_security":
         result=dict(strong=elevated,sessions=1,last=stamp)
     elif path == "rpc/veylo_terms":
@@ -198,4 +203,25 @@ with sync_playwright() as pw:
     assert "credential" not in json.dumps(board) and "QA renamed" not in json.dumps(board)
     cdp.send("WebAuthn.removeVirtualAuthenticator",device)
     print("Local assertion verification, terms gate, rejected MFA, subsequent step-up and passkey removal passed.")
+    # A verified token alone must not open the cached board after access is revoked.
+    key="veylo.draft."+uid
+    page.evaluate("([key,board])=>localStorage.setItem(key, JSON.stringify(board))",[key,board["board"]])
+    session_access="denied"
+    page.evaluate("window.dispatchEvent(new Event('focus'))")
+    message=page.get_by_text("Could not verify your session.",exact=False)
+    message.wait_for()
+    assert not button("Security Center").count() and not page.locator("aside").count()
+    reads=calls.count("veylo_workspaces")
+    for mode in ["denied","missing","offline"]:
+        session_access=mode
+        page.reload()
+        message.wait_for()
+        assert calls.count("veylo_workspaces")==reads and not page.locator("aside").count()
+        assert "Security QA" not in page.locator("body").text_content()
+        assert page.evaluate("k=>!!localStorage.getItem(k)",key)
+    session_access="active"
+    button("Retry").click()
+    button("Device draft").wait_for()
+    assert not errors,errors
+    print("Rejected, missing and unreachable sessions kept cached drafts closed. Retry after verification passed.")
     browser.close()

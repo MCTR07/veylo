@@ -86,3 +86,7 @@ The read-only import button never requests write access. Calendar creation has a
 ### Storage, retention and AI limits
 
 Read [STORAGE.md](STORAGE.md) before isolated migration testing. In Security Center the archive review period defaults to keeping items indefinitely. Older records with no archive date are excluded. Cleanup requires explicit selection and confirmation. It cannot erase third-party records or existing backups. Monthly statements under Revenue and Expenses use first-party records by currency. The optional assistant has per-account and shared UTC request caps. All new database procedures still require staging validation.
+
+### Recovering changes after a lost connection
+
+Open the storage status and select **Review cloud changes**. Download both private copies if needed. Independent edits are combined. Choose the device or cloud value for each overlap, then use **Save reviewed merge**. If a newer cloud revision arrived during review, refresh the comparison. Cancelling keeps both copies unchanged. A missing shared base prevents an automatic merge. If a storage warning appears, download your latest changes before leaving the tab. The staged MFA build requires current session verification before it opens stored drafts.

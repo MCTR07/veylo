@@ -12,7 +12,8 @@ import { Home, Profile } from "./Personal";
 import { House, UserRound, Timer } from "lucide-react";
 import Daily, { Tour } from "./Daily";
 import { Redo2, BookOpen } from "lucide-react";
-import {reconcile} from "./restore"
+import { DraftReview } from "./DraftReview"
+import { DraftStorage } from "./draftStorage"
 import {download} from "./RestorePanel"
 import { db, readBoard, writeBoard } from "./client";
 import { useState, useEffect, useRef, lazy, Suspense } from "react";
@@ -148,6 +149,7 @@ export default function Planner(props:Identity){
 function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:string;switchSpace:(id:string)=>void;recent:RecentBoard[];remember:(fn:(list:RecentBoard[])=>RecentBoard[])=>void}) {
   const storageId=space?owner+"."+space:owner
   const draftKey = "veylo.draft." + storageId;
+  const [drafts] = useState(() => new DraftStorage(draftKey, localStorage, sessionStorage));
   const {control,available,reload}=useControl();
   async function logout() {
     sessionStorage.removeItem("veylo.timer."+storageId);
@@ -338,33 +340,39 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
           if(!error)sessionStorage.removeItem("veylo.terms.retry")
         })
       }
+      let obj;
       try {
-        const obj = await readBoard(owner,space);
+        obj = await readBoard(owner,space);
         version.current = obj.version;
         cloudBase.current=obj.board||null;
-        connected.current = true;
-        const pending =
-          localStorage[draftKey] && JSON.parse(localStorage[draftKey]);
+      } catch {
+        connected.current = false;
+      }
+      try {
+        const pending = drafts.load();
         if (pending) {
-          cloudBase.current=JSON.parse(localStorage.getItem(draftKey+".base")||"null")
-          current.current = prepare(pending);
-
+          cloudBase.current = pending.base;
+          current.current = prepare(pending.board);
           set(current.current);
           connected.current = false;
-          report("Device draft");
+          report(drafts.location === "tab" ? "Tab draft" : "Device draft");
           return;
         }
+      } catch {
+        report("Draft needs recovery");
+        return;
+      }
+      if (!obj) {
+        report("This device only");
+        return;
+      }
+      try {
         const clean = prepare(obj.board);
         current.current = clean;
         set(clean);
-
+        connected.current = true;
         report("Cloud ready");
       } catch {
-        let local = localStorage[draftKey];
-        if (local) try{
-          cloudBase.current=JSON.parse(localStorage.getItem(draftKey+".base")||"null")
-          set((current.current=prepare(JSON.parse(local))))
-        }catch{report("Draft needs recovery");return}
         report("This device only");
       }
     }
@@ -391,14 +399,11 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
       ]);
     set(next);
     current.current = next;
-    try {
-      localStorage[draftKey] = JSON.stringify(next);
-      localStorage.removeItem(draftKey+".base")
-      if(cloudBase.current)localStorage.setItem(draftKey+".base",JSON.stringify(cloudBase.current))
-    } catch {
-      report("Draft storage full");
+    drafts.write(next, cloudBase.current);
+    if (!connected.current) {
+      report(draftStatus());
+      return;
     }
-    if (!connected.current) return;
     report("Saving…");
     tail.current = tail.current.then(async () => {
       if (!connected.current) return;
@@ -407,17 +412,49 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
         version.current++;
         cloudBase.current=next;
         if (current.current === next) {
-          if (localStorage[draftKey] === JSON.stringify(next)){
-            localStorage.removeItem(draftKey)
-            localStorage.removeItem(draftKey+".base")
-          }
+          drafts.acknowledge(next);
           report("Saved");
         }
       } catch {
         connected.current = false;
-        report("Device draft");
+        report(draftStatus());
       }
     });
+  }
+  function draftStatus() {
+    return drafts.location === "memory" ? "Draft storage full" :
+      drafts.location === "tab" ? "Tab draft" : "Device draft";
+  }
+  const reviewing = useRef(false);
+  async function saveReviewed(snapshot: any, revision: number, merged: any) {
+    if (connected.current || reviewing.current || snapshot !== current.current ||
+        control.suspended || (control.maintenance && !control.elevated))
+      throw Error("Review unavailable");
+    // Keep the original draft and base until a conditional write succeeds.
+    // Another tab or the focus timer may still change the local copy.
+    reviewing.current = true;
+    report("Saving…");
+    try {
+      const write = writeBoard(owner, merged, revision, space);
+      tail.current = write.catch(() => {});
+      await write;
+      version.current = revision + 1;
+      if (snapshot !== current.current) throw Error("Newer changes on this device");
+      cloudBase.current = merged;
+      connected.current = true;
+      current.current = merged;
+      set(merged);
+      history([]);
+      redo([]);
+      drafts.acknowledge(snapshot);
+      report("Saved");
+      open(null);
+    } catch {
+      report(draftStatus());
+      throw Error("Refresh the reviewed revision");
+    } finally {
+      reviewing.current = false;
+    }
   }
   function update(fn: (x: any) => void) {
     let n = structuredClone(current.current);
@@ -686,6 +723,7 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
   const choices = b.groups.map((g: any) => [g.id, g.name]);
   function submit(e: any) {
     e.preventDefault();
+    if (kind === "sync") return;
     if (kind === "item") {
       const item = {
         ...v,
@@ -824,10 +862,10 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
       kind: "layout",
       value: { hidden: b.hidden || [], height: b.height },
     });
-  if(sync==="Draft needs recovery")return <section role="alert"><p>Unable to read your device draft. Download it before recovery.</p><button onClick={()=>download("veylo-draft.json",localStorage[draftKey])}>Download draft</button><button onClick={logout}>Sign out</button></section>
+  if(sync==="Draft needs recovery")return <section role="alert"><p>Unable to read your device draft. Download it before recovery.</p><button onClick={()=>download("veylo-draft.json",drafts.raw() || "")}>Download draft</button><button onClick={logout}>Sign out</button></section>
   if(control.suspended) return <section className="ownerBlocked" role="alert"><h1>Workspace access suspended</h1><p>Your saved cloud workspace is unavailable. Your records have not been deleted.</p><button onClick={()=>location.reload()}>Retry</button><button onClick={logout}>Sign out</button></section>;
   if (sync === "Connecting…") return <p role="status">Opening workspace…</p>;
-  if (!b.profile && sync === "This device only" && !localStorage[draftKey])
+  if (!b.profile && sync === "This device only")
     return (
       <section role="alert">
         Could not load your workspace.
@@ -1121,6 +1159,12 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
             </button>
           )}
         </header>
+        {!connected.current && drafts.location !== "device" && (
+          <section className="ownerNotice" role="alert">
+            {drafts.location === "tab" ? "This draft is only in this tab." : "Storage full. Your latest edits are only in memory."}
+            <button onClick={() => download("veylo-device.json", JSON.stringify(b))}>Back up changes</button>
+          </section>
+        )}
         {page!=="Security Center"&&<SessionAlert open={()=>nav("Security Center")}/>}
         {(control.maintenance || control.announcements.length>0) && <section className="ownerNotice" aria-label="Service notices">{control.maintenance&&<p><strong>Maintenance:</strong> cloud workspace is read-only for regular users.</p>}{control.announcements.map(a=><p key={a.id}>{a.body}</p>)}</section>}
         {page==="Intelligence"?<Suspense fallback={<p>Loading…</p>}><Intelligence {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="My modules"?<Suspense fallback={<p>Loading…</p>}><Modules {...{b,today,edit,update,plan,nav,owner,control,space,switchSpace}} ready={["Cloud ready","Saved"].includes(sync)&&!stop&&!control.maintenance}/></Suspense>:page==="Security Center"?<Suspense fallback={<p>Loading…</p>}><Security ready={["Cloud ready","Saved"].includes(sync)&&!stop&&!control.maintenance} {...{b,today,edit,update,plan,nav,owner,control,reload}}/></Suspense>:page==="Insights"?<Suspense fallback={<p>Loading…</p>}><Insights {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="Integrations"?<Suspense fallback={<p>Loading integrations…</p>}><Connections space={space} replace={save} enabled={["Saved","Cloud ready"].includes(sync)&&!control.maintenance&&!stop} {...{b,nav,update,today}} teams={control.flags.teams}/></Suspense>:page === "Owner Control Center" ? <Suspense fallback={<p>Opening owner controls…</p>}><OwnerCenter {...{control,available,reload}}/></Suspense> : page === "Microsoft Teams" && !control.flags.teams ? <article><p>Microsoft Teams is temporarily hidden.</p></article> : page === "Microsoft Teams" ? (
@@ -2159,44 +2203,22 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
                 <p>
                   {connected.current
                     ? "Your private workspace saves to its own database."
-                    : "This browser holds your draft. Export a CSV before changing devices."}
+                    : drafts.location === "memory"
+                      ? "Storage is full. Download the draft now, before leaving or refreshing this page."
+                      : drafts.location === "tab"
+                        ? "Another draft or a storage limit prevents saving on this device. Download this tab’s copy before closing it."
+                        : "Changes are waiting on this device. Download the full draft before switching devices."}
                 </p>
                 {!connected.current && (
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      let remote;
-                      try {
-                        remote = await readBoard(owner,space);
-                      } catch {
-                        report("This device only");
-                        open(null);
-                        return;
-                      }
-                      let next=current.current
-                      if(!remote.board&&(version.current>0||cloudBase.current)){
-                        report("Cloud record unavailable");return
-                      }
-                      if(remote.board){
-                        try{
-                          if(!cloudBase.current)throw Error("Missing base")
-                          next=reconcile(cloudBase.current,current.current,remote.board)
-                          if(!confirm("Merge independent edits with the cloud workspace and save?"))return
-                        }catch{
-                          download("veylo-cloud.json",JSON.stringify(remote.board))
-                          download("veylo-device.json",JSON.stringify(current.current))
-                          if(!confirm("Overlapping edits. Both copies were offered for download. Replace the cloud copy with your device draft? Cancel to keep both unchanged."))return
-                        }
-                      }
-                      cloudBase.current=remote.board
-                      version.current=remote.version
-                      connected.current=true
-                      save(next)
-                      open(null);
-                    }}
-                  >
-                    Retry cloud save
-                  </button>
+                  <DraftReview
+                    owner={owner}
+                    space={space}
+                    device={b}
+                    base={cloudBase.current}
+                    hasCloudHistory={version.current > 0}
+                    readOnly={control.maintenance && !control.elevated}
+                    save={saveReviewed}
+                  />
                 )}
                 <button type="button" onClick={logout}>
                   Sign out

@@ -12,7 +12,16 @@ const cells = text
       .map((x) => x.trim()),
   );
 const rows = cells.filter((c) => /^L\d{4}(?:\.\d+)?$/.test(c[0]));
-const states = ["PENDING", "PARTIAL", "CONFIG", "BLOCKED"];
+const states = [
+  "PENDING",
+  "PARTIAL",
+  "CONFIG",
+  "BLOCKED",
+  "AWAITING",
+  "VERIFIED",
+  "DEFERRED",
+  "NOT APPLICABLE",
+];
 test("register line IDs, exact widths, totals and exclusions stay in sync", () => {
   assert.equal(new Set(rows.map((r) => r[0])).size, rows.length);
   assert.ok(
@@ -33,7 +42,20 @@ test("register line IDs, exact widths, totals and exclusions stay in sync", () =
       rows.filter((x) => x[1] === "5" && x[0].endsWith("." + w)).length,
       1,
     );
+  const evidence = readFileSync("EVIDENCE.md", "utf8");
   for (const [id, section, status, description] of rows) {
+    if (status === "AWAITING") {
+      assert.ok(
+        evidence.includes(id),
+        "Missing implementation evidence for " + id,
+      );
+    }
+    if (["VERIFIED", "DEFERRED", "NOT APPLICABLE"].includes(status)) {
+      assert.ok(
+        evidence.includes(id + " · " + status + " · "),
+        "Missing release evidence or exception for " + id,
+      );
+    }
     assert.ok(section && description && states.includes(status), id);
   }
   assert.ok(
@@ -52,7 +74,7 @@ test("register line IDs, exact widths, totals and exclusions stay in sync", () =
     );
     assert.deepEqual(
       cells
-        .find((c) => c[0] === v && c.length === 6)
+        .find((c) => c[0] === v && c.length === states.length + 2)
         .slice(1)
         .map(Number),
       [...counts, selections.length],

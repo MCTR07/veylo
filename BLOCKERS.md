@@ -102,3 +102,9 @@ With VITE_CALENDAR_WRITE=enabled the initial event permissions still default to 
 ## Physical and offline verification · L0940, L0980–1013, L1231, L1332
 
 On isolated accounts, compare the same task order on a second device and repeat with a screen reader. Check larger system text, browser zoom, display cutouts, keyboard visibility and real long presses on the requested device families. Covering Home hides its content. Anyone with the signed-in device can still choose to reveal it or open the planner. Sign out before leaving a shared device unattended. Test cloud conflicts with separate sessions and compare the two complete copies before a release.
+
+## Draft and session acceptance · L0018.4, L0776–0779, L0813 and L1332
+
+Use two authenticated sessions of the same synthetic staging account and one unrelated account. Edit one task in both sessions, take one offline, change another field, reconnect, review and cancel. Make a new edit in the second session during review and verify that saving the stale review fails. Refresh the comparison, choose each field and verify both records and their revision on reload. Check a secondary board separately. Confirm that unrelated accounts cannot read the draft through VEYLO. A draft on the same device is browser storage, so it is unsuitable for a shared computer without a separate protected browser profile.
+
+A missing common copy prevents automatic comparison. Review private exports manually in this case. Two newly created records with the same identifier require an explicit choice. Save the exports before resolving the collision. When the device storage area is full or a different local draft is already present, the new draft can be limited to one tab or to memory. Download it before closing that tab. Opening the app completely offline remains unavailable. Verify revocation, MFA, network loss, refresh and browser storage limits against real isolated Auth and Postgres before approval.
