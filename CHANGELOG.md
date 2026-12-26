@@ -123,3 +123,9 @@ Preview includes command search, widget width and drag controls, timer recovery 
 - Grouped filtered work in one pass, indexed bulk selections, delayed filtering while typing and stopped building hidden command results.
 - Replaced quadratic position menus on long dates with paged spreadsheet and card views. Preserved full-date numbering and keyboard exchanges.
 - Added a deterministic mixed-height list test and a 1,900-task interaction scenario to release CI.
+
+## V4.9 stabilization · checkpoint 14
+
+- Added optional task updates with separate authorization for Google Tasks, Microsoft To Do and Planner in isolated builds. Standard imports keep their existing read permissions.
+- Added a fresh comparison of linked tasks, field selection, final confirmation, short review lifetime, provider version checks and read-back validation. Duplicate links, changed snapshots and missing versions stop the update.
+- Added application and provider simulations for cancelled, stale, denied and uncertain updates. No unattended write or live configuration was enabled.

@@ -100,3 +100,9 @@ Choose a task service in Integrations, authorize a read, then select the additio
 All work and Tickets render a small part of each list above 100 rows. Tab to the list and press Home or End to move to its boundaries. Use **Show all rows** for a continuous list, browser Find or an assistive reader. Category selection and exports cover the filtered set. Search runs after a short pause. Enter applies the query immediately and Escape clears it.
 
 Daily planner dates with over 100 tasks have pages of 40. Select a range or use the previous and next buttons. To exchange positions, enter the number from anywhere on that date and press Enter. Alt + ↑ and Alt + ↓ move one position across page boundaries. Smaller dates retain their existing dropdowns.
+
+### Sending selected edits back to a task service
+
+The ordinary import stays read-only. In an isolated preview with task updates enabled, open Integrations and choose the service that supplied the task. After saving local edits, select a task under **Update a linked task**, authorize the separate review with the original account and check the title and list. Choose individual fields and confirm. Cancel at either step to leave the provider untouched.
+
+Google Tasks supports changes to the title, completion, existing schedule and a nonempty deadline. Microsoft To Do and Planner support title and completion. Reopening resets completion to the provider's initial open state. Notes, assignees, date removal and Microsoft schedule changes are excluded. An expired review or changed record requires a fresh read. After any uncertain result, check the provider and refresh the import before deciding whether to retry. Clearing a review does not revoke permissions at the provider.

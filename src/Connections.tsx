@@ -5,6 +5,7 @@ import { storedSize } from "./restore";
 import { recordTransitions } from "./modules";
 import { recordInsights } from "./premium";
 import { SourceInfo } from "./SourceInfo";
+import TaskPublish from "./TaskPublish";
 import CalendarPublish from "./CalendarPublish";
 import { callback, publicId } from "./Teams";
 import {
@@ -477,6 +478,26 @@ export default function Connections({
             authorize={authorize}
             busy={busy || writing}
             onBusy={setWriting}
+            clear={() => {
+              void client.current?.clearCache?.().catch(() => {});
+            }}
+          />
+        )}
+      {import.meta.env.VITE_TASK_WRITE === "enabled" &&
+        id &&
+        (service === "Google Tasks" ||
+          ((service === "Microsoft To Do" || service === "Planner") &&
+            id === publicId)) && (
+          <TaskPublish
+            key={service + id}
+            service={service}
+            today={today}
+            items={b.items}
+            ready={ready && enabled}
+            busy={busy || writing || !!rows.length || !!catalog}
+            onBusy={setWriting}
+            authorize={authorize}
+            update={update}
             clear={() => {
               void client.current?.clearCache?.().catch(() => {});
             }}

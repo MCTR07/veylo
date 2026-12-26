@@ -81,7 +81,8 @@ with sync_playwright() as pw:
  btn=lambda s:page.get_by_role("button",name=s,exact=True).first
  if os.getenv("PROVIDER_TEST"):
   # Stub both identity client and external API. No requests may leave this origin.
-  service_reads=[];task_reads=[]
+  service_reads=[];task_reads=[];task_writes=[]
+  pending_task=dict(id="google-task-id",title="Provider title",due="2027-01-15T00:00:00Z",deadline=dict(date=dict(year=2027,month=1,day=22)),status="needsAction",etag='"v1"')
   def google_mock(route):
    url=route.request.url
    if "/calendars/primary/events?sendUpdates=none" in url and route.request.method=="POST":
@@ -90,6 +91,21 @@ with sync_playwright() as pw:
     assert body["id"]==reservation.replace("-","") and calendar_records[0]["state"]=="pending"
     event_writes.append(body)
     route.fulfill(json=body)
+   elif url=="https://www.googleapis.com/tasks/v1/users/@me/lists":
+    route.fulfill(json={"items":[dict(id="personal",title="My assignments")]})
+   elif "/tasks/v1/lists/personal/tasks?" in url:
+    assert route.request.method=="GET" and "updatedMin" not in url
+    route.fulfill(json={"items":[pending_task]})
+   elif url=="https://tasks.googleapis.com/tasks/v1/lists/personal/tasks/google-task-id":
+    assert route.request.headers["authorization"]=="Bearer stub_for_test"
+    if route.request.method=="PATCH":
+     assert not task_writes and route.request.headers["if-match"]=='"v1"'
+     body=route.request.post_data_json
+     assert body=={"title":"My local title"}
+     task_writes.append(body)
+     pending_task.update(body,etag='"v2"')
+    else:assert route.request.method=="GET"
+    route.fulfill(json=pending_task)
    elif "/tasks/v1/lists/@default/tasks?" in url:
     assert route.request.method=="GET" and "showDeleted=true" in url and "showHidden=true" in url
     assert "updatedMin=2026-01-01" in url
@@ -107,8 +123,9 @@ with sync_playwright() as pw:
     route.fulfill(json={"items":[dict(id="example",summary="Calendar QA",start=dict(date="2026-12-26"))]})
    else:errors.append("unselected provider request");route.abort()
   page.route("https://www.googleapis.com/**",google_mock)
+  page.route("https://tasks.googleapis.com/**",google_mock)
   page.route("https://accounts.google.com/**",lambda r:r.fulfill(content_type="application/javascript",body="""window.google={accounts:{oauth2:{initTokenClient(opts){
-     if ((!opts.scope.includes("calendar.calendarlist.readonly") && opts.scope!=="https://www.googleapis.com/auth/calendar.events.owned" && opts.scope!=="https://www.googleapis.com/auth/tasks.readonly")||opts.include_granted_scopes)throw Error("invalid permissions");
+     if ((!opts.scope.includes("calendar.calendarlist.readonly") && opts.scope!=="https://www.googleapis.com/auth/calendar.events.owned" && opts.scope!=="https://www.googleapis.com/auth/tasks.readonly" && opts.scope!=="https://www.googleapis.com/auth/tasks")||opts.include_granted_scopes)throw Error("invalid permissions");
      return {requestAccessToken(){opts.callback({access_token:"stub_for_test"})}}
   }}}}"""))
  if os.getenv("AI_TEST"):
@@ -209,6 +226,25 @@ with sync_playwright() as pw:
     assert linked()["title"]=="My local title" and linked()["deadline"]=="2027-01-22"
     btn("Refresh import").click()
     page.get_by_text("0 new · 0 updates · 2 skipped",exact=True).wait_for()
+    if os.getenv("VITE_TASK_WRITE")=="enabled":
+     page.get_by_role("combobox",name="Task to update",exact=True).select_option(str(linked()["id"]))
+     btn("Authorize task review").click()
+     btn("Confirm task update").wait_for()
+     assert btn("Confirm task update").is_disabled()
+     btn("Cancel task review").click()
+     assert not task_writes
+     btn("Authorize task review").click()
+     page.get_by_label("Send Title",exact=True).check()
+     page.once("dialog",lambda d:d.dismiss())
+     btn("Confirm task update").click()
+     assert not task_writes
+     page.once("dialog",lambda d:d.accept())
+     btn("Confirm task update").click()
+     page.get_by_text("The provider confirmed the selected changes.",exact=False).wait_for()
+     btn("Saved").wait_for()
+     assert len(task_writes)==1 and linked()["sourceTask"]["title"]=="My local title"
+     assert not btn("Authorize task review").count() and "stub_for_test" not in json.dumps(record)
+     print("Google task approval, cancellation, minimal conditional update and verified baseline passed (simulated).",flush=True)
     btn("Refresh import").click()
     page.get_by_text("Archive removed task",exact=False).first.wait_for()
     btn("Select all").click()

@@ -45,6 +45,7 @@ jobs:
           echo "VITE_AI_PROVIDER=Sandbox" >> "$GITHUB_ENV"
           echo "VITE_GOOGLE_CLIENT_ID=synthetic.apps.googleusercontent.com" >> "$GITHUB_ENV"
           echo "VITE_CALENDAR_WRITE=enabled" >> "$GITHUB_ENV"
+          echo "VITE_TASK_WRITE=enabled" >> "$GITHUB_ENV"
           echo "PROVIDER_TEST=1" >> "$GITHUB_ENV"
           echo "AI_TEST=1" >> "$GITHUB_ENV"
       - run: npm run build

@@ -51,6 +51,7 @@ export async function pull(
     published?: ReadonlySet<string>;
     days?: number;
     changedSince?: string;
+    inspectTask?: (row: Record<string, any>) => void;
   } = {},
 ): Promise<Draft[]> {
   const google = isGoogle(s),
@@ -260,41 +261,8 @@ export async function pull(
     .map((r) => {
       identifier(r.id);
       if (taskSource) {
-        const scheduled =
-          s === "Google Tasks"
-            ? r.due?.slice(0, 10)
-            : (r.dueDateTime?.dateTime || r.dueDateTime)?.slice(0, 10);
-        const deadlineDate = r.deadline?.date;
-        const limit =
-          s === "Google Tasks"
-            ? deadlineDate
-              ? [deadlineDate.year, deadlineDate.month, deadlineDate.day]
-                  .map((n, i) => String(n).padStart(i ? 2 : 4, "0"))
-                  .join("-")
-              : ""
-            : scheduled || "";
-        if ((scheduled && !validDay(scheduled)) || (limit && !validDay(limit)))
-          throw Error("Invalid task date.");
-        const title = String(r.title || "Untitled");
-        const status: 0 | 3 =
-          r.completedDateTime ||
-          r.status === "completed" ||
-          r.percentComplete === 100
-            ? 3
-            : 0;
-        return {
-          sourceKey: s + ":" + r.id,
-          title,
-          notes:
-            typeof r.webUrl === "string" && r.webUrl.startsWith("https://")
-              ? r.webUrl
-              : "",
-          date: scheduled || limit || today,
-          deadline: limit,
-          status,
-          cancelled: r.deleted === true,
-          sourceTask: { title, date: scheduled || "", deadline: limit, status },
-        };
+        if (options.inspectTask) options.inspectTask(r);
+        return taskDraft(s, r, today);
       }
       const raw = r.start?.dateTime;
       const date = raw && !r.isAllDay ? stamp(raw, r.start?.timeZone) : null;
@@ -344,4 +312,45 @@ export async function pull(
         ...(minutes > 0 ? { minutes } : {}),
       };
     });
+}
+
+// The write review uses the same mapping as the import baseline.
+export function taskDraft(
+  s: Service,
+  r: Record<string, any>,
+  today: string,
+): Draft {
+  const scheduled =
+    s === "Google Tasks"
+      ? r.due?.slice(0, 10)
+      : (r.dueDateTime?.dateTime || r.dueDateTime)?.slice(0, 10);
+  const deadlineDate = r.deadline?.date;
+  const limit =
+    s === "Google Tasks"
+      ? deadlineDate
+        ? [deadlineDate.year, deadlineDate.month, deadlineDate.day]
+            .map((n, i) => String(n).padStart(i ? 2 : 4, "0"))
+            .join("-")
+        : ""
+      : scheduled || "";
+  if ((scheduled && !validDay(scheduled)) || (limit && !validDay(limit)))
+    throw Error("Invalid task date.");
+  const title = String(r.title || "Untitled");
+  const status: 0 | 3 =
+    r.completedDateTime || r.status === "completed" || r.percentComplete === 100
+      ? 3
+      : 0;
+  return {
+    sourceKey: s + ":" + r.id,
+    title,
+    notes:
+      typeof r.webUrl === "string" && r.webUrl.startsWith("https://")
+        ? r.webUrl
+        : "",
+    date: scheduled || limit || today,
+    deadline: limit,
+    status,
+    cancelled: r.deleted === true,
+    sourceTask: { title, date: scheduled || "", deadline: limit, status },
+  };
 }

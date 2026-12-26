@@ -9,10 +9,10 @@ AWAITING means implemented and awaiting independent verification. See [the teste
 |Section|Implementation or review target|Test family|Dependency|
 |---|---|---|---|
 |4.5|Connections.tsx, SourceInfo.tsx | owner_browser.py | OAuth|
-|4.5.1|providers.ts, Teams.tsx, CalendarPublish.tsx, calendarWrite.ts, ../supabase/proposals/calendar.sql, Connections.tsx, exchange.ts, taskRefresh.ts, modules.ts | workspace.test.mjs, providers.test.mjs, calendar-write.test.mjs, owner.test.mjs, task-refresh.test.mjs, owner_browser.py | OAuth|
-|4.5.2|providers.ts, Connections.tsx, CalendarPublish.tsx, calendarWrite.ts, ../supabase/proposals/calendar.sql, exchange.ts, taskRefresh.ts, modules.ts | providers.test.mjs, calendar-write.test.mjs, owner.test.mjs, owner_browser.py, task-refresh.test.mjs | OAuth|
+|4.5.1|providers.ts, Teams.tsx, CalendarPublish.tsx, calendarWrite.ts, ../supabase/proposals/calendar.sql, Connections.tsx, exchange.ts, taskRefresh.ts, modules.ts, TaskPublish.tsx, taskWrite.ts | workspace.test.mjs, providers.test.mjs, calendar-write.test.mjs, owner.test.mjs, task-refresh.test.mjs, owner_browser.py, task-write.test.mjs | OAuth|
+|4.5.2|providers.ts, Connections.tsx, CalendarPublish.tsx, calendarWrite.ts, ../supabase/proposals/calendar.sql, exchange.ts, taskRefresh.ts, modules.ts, TaskPublish.tsx, taskWrite.ts | providers.test.mjs, calendar-write.test.mjs, owner.test.mjs, owner_browser.py, task-refresh.test.mjs, task-write.test.mjs | OAuth|
 |4.5.3|exchange.ts, Connections.tsx, Daily.tsx | exchange.test.mjs | Web|
-|4.5.4|providers.ts, exchange.ts, Connections.tsx, taskRefresh.ts, modules.ts | providers.test.mjs, task-refresh.test.mjs, owner_browser.py | OAuth|
+|4.5.4|providers.ts, exchange.ts, Connections.tsx, taskRefresh.ts, modules.ts, TaskPublish.tsx, taskWrite.ts | providers.test.mjs, task-refresh.test.mjs, owner_browser.py, task-write.test.mjs | OAuth|
 |4.6|Assistant.tsx, Intelligence.tsx | assist.test.mjs | AI|
 |4.6.1|Intelligence.tsx, LocalCoach.tsx, coach.ts | suggest.test.mjs, owner_browser.py | Web|
 |4.6.2|suggest.ts | suggest.test.mjs | Web|
@@ -48,13 +48,13 @@ AWAITING means implemented and awaiting independent verification. See [the teste
 
 |Scope|Pending|Partial|Configuration|Blocked|Awaiting verification|Verified|Deferred|Not applicable|Total|
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-|4.5|6|55|32|0|0|0|0|0|93|
+|4.5|4|57|32|0|0|0|0|0|93|
 |4.6|0|61|1|0|0|0|0|0|62|
 |4.7|0|133|0|0|0|0|0|0|133|
 |4.8|0|114|4|1|0|0|0|0|119|
 |4.9|0|147|1|0|14|0|0|0|162|
 |Common|32|379|0|20|0|0|0|0|431|
-|All|38|889|38|21|14|0|0|0|1000|
+|All|36|891|38|21|14|0|0|0|1000|
 
 |ID|Section|State|Acceptance requirement|
 |---|---|---|---|
@@ -269,7 +269,7 @@ AWAITING means implemented and awaiting independent verification. See [the teste
 |L0275|4.5|PARTIAL|Import/export functionality.|
 |L0276|4.5|PARTIAL|Authenticated API connections.|
 |L0277|4.5|PARTIAL|One-way synchronization.|
-|L0278|4.5|PENDING|Two-way synchronization.|
+|L0278|4.5|PARTIAL|Two-way synchronization.|
 |L0280|4.5|PARTIAL|Never present a shortcut as a connected account.|
 |L0286|4.5.1|PARTIAL|Implement Microsoft Graph integration using Microsoft Entra ID and secure OAuth.|
 |L0291|4.5.1|CONFIG|Microsoft account connection.|
@@ -313,7 +313,7 @@ AWAITING means implemented and awaiting independent verification. See [the teste
 |L0343|4.5.2|PARTIAL|Synchronize deadlines.|
 |L0344|4.5.2|PARTIAL|Manage multiple calendars.|
 |L0345|4.5.2|CONFIG|Prevent duplicate records.|
-|L0346|4.5.2|PENDING|Optional two-way synchronization.|
+|L0346|4.5.2|PARTIAL|Optional two-way synchronization.|
 |L0348|4.5.2|CONFIG|Google login and Google Workspace authorization must remain separate consent processes.|
 |L0357|4.5.3|PARTIAL|WhatsApp sharing drafts.|
 |L0358|4.5.3|PARTIAL|Microsoft Excel-compatible exports.|
