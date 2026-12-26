@@ -2,7 +2,7 @@
 from playwright.sync_api import sync_playwright
 import os, json, uuid
 with sync_playwright() as pw:
- browser=pw.chromium.launch(executable_path=os.getenv("CHROMIUM","/usr/bin/chromium"),args=["--no-sandbox"])
+ browser=pw.chromium.launch(executable_path=os.getenv("CHROMIUM"),args=["--no-sandbox"])
  page=browser.new_page(viewport={"width":1366,"height":850},has_touch=True)
  page.set_default_timeout(3500)
  user=dict(id=str(uuid.uuid4()),email="qa@example.test")

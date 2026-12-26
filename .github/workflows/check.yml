@@ -26,6 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
+      APP: http://127.0.0.1:3178
       ENGINE: ${{ matrix.engine }}
       VITE_SUPABASE_URL: https://veylotest.supabase.co
       VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_mock_test_only
@@ -38,11 +39,21 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Enable intercepted provider scenarios in Chromium
+        if: matrix.engine == 'chromium'
+        run: |
+          echo "VITE_AI_PROVIDER=Sandbox" >> "$GITHUB_ENV"
+          echo "VITE_GOOGLE_CLIENT_ID=synthetic.apps.googleusercontent.com" >> "$GITHUB_ENV"
+          echo "VITE_CALENDAR_WRITE=enabled" >> "$GITHUB_ENV"
+          echo "PROVIDER_TEST=1" >> "$GITHUB_ENV"
+          echo "AI_TEST=1" >> "$GITHUB_ENV"
       - run: npm run build
       - run: python -m pip install playwright==1.62.0
       - run: python -m playwright install --with-deps "${ENGINE}"
       - run: |
-          npm exec -- vite preview --host 127.0.0.1 --port 3178 &
+          node_modules/.bin/vite preview --host 127.0.0.1 --port 3178 --strictPort &
+          server=$!
+          trap 'kill "$server"' EXIT
           python - <<'PY'
           import time, urllib.request
           for _ in range(40):
@@ -59,3 +70,27 @@ jobs:
             export AXE="$RUNNER_TEMP/axe/node_modules/axe-core/axe.min.js"
           fi
           python tests/owner_browser.py
+
+          python tests/display.py "$ENGINE"
+          if [ "$ENGINE" != "firefox" ]; then
+            TOUCH_ENGINES="$ENGINE" python tests/touch.py
+          fi
+          if [ "$ENGINE" = "chromium" ]; then
+            python tests/browser.py
+            ROLE_TEST=1 python tests/browser.py
+          fi
+      - name: Test passkeys and consent with a virtual authenticator
+        if: matrix.engine == 'chromium'
+        env:
+          APP: http://localhost:3181
+          VITE_WORKSPACE_MFA: enabled
+          VITE_PASSKEYS: enabled
+          VITE_APP_GRANTS: enabled
+        run: |
+          python -m pip install webauthn==2.8.0 PyJWT==2.15.1
+          npm run build -- --outDir ../test-auth
+          node_modules/.bin/vite preview --outDir ../test-auth --host 127.0.0.1 --port 3181 --strictPort &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --fail --silent --retry 10 --retry-connrefused --retry-delay 1 "$APP/" -o /dev/null
+          python tests/security_browser.py
