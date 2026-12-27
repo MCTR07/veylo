@@ -183,3 +183,5 @@ Run `python tests/browser.py` followed by `ROLE_TEST=1 python tests/browser.py` 
 ## Checkpoint 24
 
 L0777, L1135–1137, L1260 and L1332. Run tests/large_list.py with the CI fixtures. The test requires an actual simulated token renewal, the saved reminder preference, one snoozed return, Insights remaining visible and no second board read. The separate sign-in keeps the fixed clock out of the interaction timing probe. Repeat on isolated staging with real session expiry.
+
+WebKit delays any requested module directly on reload. A cached load may omit the transient loading message. The account and data assertions remain identical.

@@ -176,3 +176,5 @@ Test cold navigation, an update between page loads, and recovery on isolated hos
 ## Renewal after slow startup · L0777, L1260, L1332
 
 Repeat the delayed planner test on staging with real token renewal, MFA, account changes, revoked sessions and unsaved edits. Local interception cannot verify hosted revocation.
+
+Include warm and cold WebKit reloads on real devices.

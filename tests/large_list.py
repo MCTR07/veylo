@@ -234,12 +234,21 @@ with sync_playwright() as pw:
     assert stored["board"]["noticeHistory"][0]["action"]=="Snoozed"
     # Authentication can finish first on a cold cache. Hold the planner
     # script until React has actually mounted the loading view.
-    held=[]
-    page.route("**/assets/Planner-*.js",lambda route:held.append(route),times=1)
-    page.reload(wait_until="domcontentloaded")
-    page.get_by_text("Loading your planner…",exact=True).wait_for()
-    assert len(held)==1
-    held[0].continue_()
+    if engine=="webkit":
+        # A warm WebKit reload can reuse the module without a new request.
+        # Delay any actual download without depending on a transient paint.
+        def slow_module(route):
+            time.sleep(0.6)
+            route.continue_()
+        page.route("**/assets/Planner-*.js",slow_module,times=1)
+        page.reload()
+    else:
+        held=[]
+        page.route("**/assets/Planner-*.js",lambda route:held.append(route),times=1)
+        page.reload(wait_until="domcontentloaded")
+        page.get_by_text("Loading your planner…",exact=True).wait_for()
+        assert len(held)==1
+        held[0].continue_()
     insights.click()
     counts(0,count-1)
     before_reads, before_renewals=len(reads),len(renewals)

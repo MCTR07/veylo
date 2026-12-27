@@ -258,3 +258,7 @@ Three separate 1,900-item Chromium runs passed mixed height, edits, focus, daily
 [Checkpoint 23](https://github.com/MCTR07/veylo/commit/6d41ea85f9a9ab28089fb033f3a9ea82a6fd3511) passed 148 Node tests and Firefox and WebKit. [Chromium failed](https://github.com/MCTR07/veylo/actions/runs/52086128871) waiting for Saved after reminder changes. In two of three local reproductions the write succeeded but a refreshed session reopened Home. The [preview](https://veylo-f1gbuzlu9-mctr1.vercel.app/) served the shell and callbacks. Main and production stayed at 166286d.
 
 The test now deliberately delays the planner until login has finished and triggers a token refresh during the reminder update. The previous build failed this test. The corrected build keeps the component identity stable for each signed-in account. Chromium 158 and Firefox 153 passed with 1,900 items and no extra workspace read. The virtual authenticator and isolated preview guard passed locally. No hosted database or production changes.
+
+### Checkpoint 24 browser follow-up
+
+[CI](https://github.com/MCTR07/veylo/actions/runs/52119232651) passed Chromium, Firefox and verification. WebKit passed 2,040 layout checks but timed out waiting for a transient loading label. The WebKit fixture now delays a requested planner script directly. A cached module may not issue a request. All engines must still renew the session, retain the screen, save the change and avoid a duplicate read. Chromium and Firefox also require the loading label.

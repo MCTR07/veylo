@@ -185,3 +185,5 @@ Preview includes command search, widget width and drag controls, timer recovery 
 ## Stabilization checkpoint 24
 
 Preserved the current planner screen through session renewal after a slow initial download. Switching accounts still creates a fresh workspace view.
+
+- Adjusted WebKit timing in the renewal test without removing any saved-data assertions.
