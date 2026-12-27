@@ -189,3 +189,7 @@ WebKit delays any requested module directly on reload. A cached load may omit th
 ## Checkpoint 25
 
 L0777, L0778, L0813, L0861 and L1332. In tests/security_browser.py hold a successful device check, simulate revocation, dispatch five reconnect events and release the stale response. Require closure before the periodic timer, compare the exact draft, check board read counts and reverify. Run with the virtual authenticator job settings. The server responses are simulated.
+
+## Checkpoint 26
+
+L0813, L0861 and L1332. Run `node --test tests/draft-storage.test.mjs` for failed base removal, failed replacement after quota exhaustion and invalid base shapes. Run both modes of tests/browser.py with the mock backend. Corrupt an existing device draft's separate base, reload, review cloud changes, confirm no save action is available and download both exact copies. Restore the original fixture base, then exercise the existing comparison download failure and reviewed merge. Repeat storage failures and recovery against the isolated hosted project when available. The checks use synthetic data and do not exercise real Supabase sessions.

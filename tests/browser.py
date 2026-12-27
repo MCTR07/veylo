@@ -318,6 +318,25 @@ with sync_playwright() as pw:
  outage=False
  data['board']['items'][0].update(title="Cloud title",notes="Keep these cloud notes")
  data['revision']+=1
+ # A corrupt base is not a reason to withhold the still-readable device copy.
+ base_key=draft_key+".base"
+ reliable_base=page.evaluate("k=>localStorage.getItem(k)",base_key)
+ assert reliable_base
+ page.evaluate("k=>localStorage.setItem(k,'{damaged')",base_key)
+ page.reload()
+ btn("Device draft").click()
+ btn("Review cloud changes").click()
+ page.get_by_text("No reliable shared revision.",exact=False).wait_for()
+ assert not btn("Save reviewed merge").count()
+ for side,title in [("device","Device title"),("cloud","Cloud title")]:
+  with page.expect_download() as receipt:
+   btn("Download "+side+" copy").click()
+  with receipt.value.path().open() as saved:
+   assert json.load(saved)["items"][0]["title"]==title
+ assert data['board']['items'][0]['title']=="Cloud title"
+ assert page.evaluate("k=>JSON.parse(localStorage.getItem(k)).items[0].title",draft_key)=="Device title"
+ print("Damaged comparison base preserved both downloadable copies and blocked reconciliation.",flush=True)
+ page.evaluate("([k,v])=>localStorage.setItem(k,v)",[base_key,reliable_base])
  page.reload()
  btn("Device draft").click()
  page.route("**/assets/restore-*.js",lambda route:route.abort(),times=1)

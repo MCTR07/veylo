@@ -182,3 +182,11 @@ Include warm and cold WebKit reloads on real devices.
 ## Concurrent revocation · L0777, L0778, L0813, L0861
 
 Repeat checkpoint 25 with two real isolated sessions, a delayed request and an unsynced draft. Block one session from the other. Confirm denied cloud access, closure on recheck, and recovery only by the original account after fresh verification.
+
+## Staging free-project capacity · P0
+
+The authorized separate Mumbai project was quoted at zero monthly cost but creation was rejected because both free active project slots were occupied. The authorized temporary pause of the other project was rejected twice by Supabase as already hibernating, even though the project listing reported ACTIVE_HEALTHY. Resolve that state with Supabase support or wait for the free slot to be released. Do not delete a project, upgrade billing, or pause the live VEYLO project. There is no new staging project yet. No project settings, data or billing were changed.
+
+## Unavailable comparison base · L0813, L0861, L1332
+
+A readable draft with an invalid or absent base can be backed up along with its cloud copy. Do not automatically reconcile those copies. Complete the same scenario with isolated hosted accounts and storage failures.

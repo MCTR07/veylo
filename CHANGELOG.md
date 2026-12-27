@@ -191,3 +191,7 @@ Preserved the current planner screen through session renewal after a slow initia
 ## Stabilization checkpoint 25
 
 Recheck access after reconnects that overlap an earlier session request. A denied session closes the workspace while retaining its draft.
+
+## Stabilization checkpoint 26
+
+Preserve the readable device draft when its comparison base is damaged. Invalidate a changed base before replacing the draft so a failed storage operation cannot attach an unrelated prior base to new data.

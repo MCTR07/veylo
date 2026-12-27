@@ -75,3 +75,41 @@ test("a damaged draft is retained for manual recovery", () => {
   assert.throws(() => a.load());
   assert.equal(a.raw(), "{partial data");
 });
+test("failure to clear an old base cannot make a new draft look mergeable against that base", () => {
+  const shared = memory(), tab = memory();
+  const a = new DraftStorage(key, shared, tab);
+  a.write(state(1), state(0));
+  const remove = shared.removeItem;
+  shared.removeItem = (k) => {
+    if (k === key + ".base") throw Error("storage unavailable");
+    remove(k);
+  };
+  assert.equal(a.write(state(2), state(9)), "tab");
+  const durable = new DraftStorage(key, shared, memory()).load();
+  assert.deepEqual(durable, { board: state(1), base: state(0) });
+  assert.deepEqual(new DraftStorage(key, shared, tab).load(), { board: state(2), base: state(9) });
+});
+test("a damaged merge base still allows the intact device draft to be exported and reviewed without a base", () => {
+  const shared = memory(), tab = memory();
+  const a = new DraftStorage(key, shared, tab);
+  a.write(state(1), state(0));
+  for (const invalid of ["{damaged", "true", '{"items":[]}']) {
+    shared.setItem(key + ".base", invalid);
+    const reopened = new DraftStorage(key, shared, tab);
+    assert.deepEqual(reopened.load(), { board: state(1), base: null });
+    assert.equal(reopened.raw(), JSON.stringify(state(1)));
+  }
+});
+test("failure to write the new comparison base leaves no stale base attached to the new draft", () => {
+  const shared = memory(), tab = memory();
+  const a = new DraftStorage(key, shared, tab);
+  a.write(state(1), state(0));
+  const write = shared.setItem;
+  shared.setItem = (k, v) => {
+    if (k === key + ".base") throw Error("quota");
+    write(k, v);
+  };
+  assert.equal(a.write(state(2), state(9)), "tab");
+  assert.deepEqual(new DraftStorage(key, shared, memory()).load(), { board: state(2), base: null });
+  assert.deepEqual(new DraftStorage(key, shared, tab).load(), { board: state(2), base: state(9) });
+});

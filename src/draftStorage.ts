@@ -1,6 +1,9 @@
 type Area = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 type Place = "device" | "tab" | "memory";
 type Board = Record<string, any>;
+function isBoard(value: any): value is Board {
+  return !!value && Array.isArray(value.items) && Array.isArray(value.groups);
+}
 
 // Keep the existing per-account, per-workspace keys readable. Never overwrite
 // a different draft observed since this tab loaded its own working copy.
@@ -28,23 +31,30 @@ export class DraftStorage {
     if (raw === null) return null;
     this.location = area === this.tab ? "tab" : "device";
     const board = JSON.parse(raw);
-    if (!board || !Array.isArray(board.items) || !Array.isArray(board.groups))
-      throw Error("Invalid draft");
+    if (!isBoard(board)) throw Error("Invalid draft");
     this.last.set(area, raw);
-    const base = JSON.parse(area.getItem(this.baseKey) ?? "null");
+    // Losing the comparison base must never hide a readable draft. With a
+    // null base, DraftReview requires both copies to be backed up separately.
+    let base: Board | null = null;
+    try {
+      const stored = JSON.parse(area.getItem(this.baseKey) ?? "null");
+      if (isBoard(stored)) base = stored;
+    } catch {
+      // A malformed or inaccessible base is not safe for reconciliation.
+    }
     return { board, base };
   }
   private writeTo(area: Area, body: string, base: string | null) {
     const before = area.getItem(this.key);
     if (before !== null && before !== this.last.get(area)) return false;
-    // A tab copy can outlive a failed replacement. Keep the draft intact if the
-    // browser rejects it and never pair a new copy with an unrelated old base.
+    // Invalidate a different comparison base before replacing the draft.
+    // If clearing it fails, leave the old pair intact and try tab storage.
+    // If the new base cannot be written, the new draft has no trusted base.
+    const changedBase = base !== area.getItem(this.baseKey);
+    if (changedBase) area.removeItem(this.baseKey);
     area.setItem(this.key, body);
     this.last.set(area, body);
-    if (base !== area.getItem(this.baseKey)) {
-      area.removeItem(this.baseKey);
-      if (base !== null) area.setItem(this.baseKey, base);
-    }
+    if (changedBase && base !== null) area.setItem(this.baseKey, base);
     return true;
   }
   write(board: Board, base: Board | null): Place {
