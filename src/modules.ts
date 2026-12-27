@@ -1,3 +1,4 @@
+import { recordSla } from "./ticketSla.ts";
 const school = [
   "Subjects",
   "Semester plan",
@@ -140,10 +141,11 @@ export function metrics(items: any[], module: string) {
 export function sla(r: any, now: number) {
   if (r.status === 3) return "Resolved";
   if (!r.sla) return "No SLA";
-  const mins = Math.ceil((Date.parse(r.sla) - now) / 60000);
-  return mins <= 0
-    ? "Overdue by " + Math.abs(mins) + " min"
-    : mins + " min remaining";
+  const delta = Date.parse(r.sla) - now;
+  if (!Number.isFinite(delta)) return "Check SLA date";
+  if (delta === 0) return "Due now";
+  const mins = Math.ceil(Math.abs(delta) / 60000);
+  return delta < 0 ? "Overdue by " + mins + " min" : mins + " min remaining";
 }
 
 type RecordData = Record<string, any>;
@@ -202,11 +204,13 @@ export function recordTransitions(
   previous: RecordData[],
   current: RecordData[],
   time: number,
+  board: RecordData = {},
 ) {
   const byId = new Map(previous.map((r) => [r.id, r]));
   const imported = new Set(previous.map((r) => r.sourceKey).filter(Boolean));
   for (const r of current) {
     const old = byId.get(r.id);
+    recordSla(r, old, board, time);
     if (!old) {
       // A duplicate or local recurrence is independent of the original provider record.
       if (r.sourceKey && imported.has(r.sourceKey)) {
@@ -236,6 +240,7 @@ export function recordTransitions(
           status: old.status,
           priority: old.priority,
           severity: old.severity,
+          sla: old.sla,
           archived: !!old.archived,
         },
       ];

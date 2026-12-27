@@ -136,3 +136,9 @@ The browser closes an idle workspace after seven days without a pointer or keybo
 ### Measuring Home
 
 Use the [Home measurement steps](EVIDENCE.md#checkpoint-20) to check both Lighthouse profiles with 50 fake tasks. These local measurements are separate from sign-in page results. The daily planner and quick tour load when opened, and integrations load calendar import code only where needed.
+
+### Ticket deadline rules
+
+Open **My modules** and select **Service desk**. If it is hidden, expand **Customize modules** and enable Service desk or add the **IT employee** preset. Under **Ticket SLA rules**, set a default in hours or leave it blank. Add overrides in whole minutes for the priorities and severities you use. Select **Save SLA rules**. Blank overrides are ignored. The shortest matching override takes precedence over the default.
+
+The clock runs through nights and weekends. A manual deadline takes precedence. New deadlines are stored as instants and shown in the current device's time zone. Existing local dates retain their original clock format. Changing a rule, resolving and reopening a ticket leave existing deadlines alone. An automatic deadline on a copy starts from the copy's creation time. The Service desk shows age, time remaining or overdue, escalation status and previous deadlines. These are private workspace reminders. No external help desk is notified.

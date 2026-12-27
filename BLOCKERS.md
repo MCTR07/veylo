@@ -156,3 +156,9 @@ The client now requires a verified current session before showing a locally save
 ## Performance on Home · P1 · L1244–L1249
 
 Repeat both Lighthouse presets on the authenticated staging build with isolated accounts, then collect field measurements and test real phones. The local Home fixture isolates application work from real provider and session latency. Keep the mobile LCP gate open until reproducible authenticated runs meet the target. Review the network chain before changing the timing of workspace reads. Session verification must stay ahead of private data.
+
+## Service desk acceptance · P1 · L0565–0568, L0570, L0577
+
+On isolated staging verify concurrent edits to rules, earlier local-time tickets, missing legacy creation dates, copy, reopen and independent space settings. Confirm the new deadline at the same instant on two real devices with different zones. Check both instances of a repeated local hour, reminders after sleep and user editing of local date inputs. New manual inputs follow the browser's choice of the earlier instant during an ambiguous local hour. A time in a skipped hour is refused. Rules count continuous elapsed time. No external support escalation or closed-browser delivery has been verified.
+
+The read-only hosted Supabase review still reports RLS without a policy, an executable security-definer function and leaked-password protection disabled. Review each affected object and required grants on an isolated database. No live SQL, auth settings, roles or billing were changed.

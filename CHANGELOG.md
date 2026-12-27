@@ -164,3 +164,9 @@ Preview includes command search, widget width and drag controls, timer recovery 
 
 - Started returning-session downloads in parallel and removed a duplicate initial control request. Moved the daily view, tour and ICS parser off the initial Home download. Added a retry action if the main application cannot be downloaded.
 - Corrected widget action names for voice and screen-reader access. Added a reproducible Lighthouse test for Home with synthetic tasks and regression checks for both width states.
+
+## V4.9 stabilization · checkpoint 21
+
+- Added per-workspace priority and severity overrides to the Service desk, with a visible fallback, manual adjustments and deadline history. Preserved the original deadline on reopen.
+- Fixed a reminder collision when two events occur an hour apart in a repeated local minute. New SLA reminder identifiers follow the absolute deadline across time zones.
+- Added restore checks and a staging integrity proposal for rule values. Covered invalid settings, time changes and the ticket lifecycle in automated tests.

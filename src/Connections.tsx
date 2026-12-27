@@ -719,7 +719,7 @@ export default function Connections({
               const copy = structuredClone(b);
               try {
                 acceptRows(copy, list, source, decisions);
-                recordTransitions(b.items, copy.items, Date.now());
+                recordTransitions(b.items, copy.items, Date.now(), copy);
                 recordInsights(b, copy, new Date());
                 if (storedSize(copy) > 2_000_000) {
                   say("Workspace too large. Select fewer items.");

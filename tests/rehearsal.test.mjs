@@ -47,6 +47,8 @@ test("full rehearsal preserves both accounts, exact rank order and near-limit wo
     profile: { name: "QA", theme: "system", days: [1] },
     example: false,
     counter: 1901,
+    slaHours: 8,
+    slaRules: { priority1: 60, severity3: 30 },
     items: Array.from({ length: 1900 }, (_, i) => ({
       ...item(i + 1),
       title: "Synthetic record " + i,
@@ -154,6 +156,12 @@ test("full rehearsal preserves both accounts, exact rank order and near-limit wo
     { items: [{ ...item(1), dependencies: [1] }] },
     { items: [{ ...item(1), dependencies: [42] }] },
     { retentionDays: 1 },
+    { slaHours: -1 },
+    { slaRules: { priority4: 5 } },
+    { slaRules: { severity3: 0 } },
+    { slaRules: { priority1: "8" } },
+    { slaRules: { severity1: 0.5 } },
+    { slaRules: ["anything"] },
     { importDays: { "Google Calendar": -1 } },
   ]) {
     await assert.rejects(

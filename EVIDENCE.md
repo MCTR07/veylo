@@ -148,3 +148,15 @@ node "$qa_dir/home.mjs"
 ```
 
 This harness uses an isolated browser, a local page, 50 synthetic tasks, an intercepted session and mocked workspace responses. It checks for the actual Home elements and a workspace read, and rejects unexpected test API paths and page errors. It cannot establish provider latency, hosted MFA performance, physical device experience or field INP. The authentication regression uses separate builds and checks failed permission before a read. The lab profile does not load the real Supabase project.
+
+## Checkpoint 21
+
+|IDs|Checks on synthetic records|Still required|
+|---|---|---|
+|L0566, L0567, L0568|Ticket age uses the recorded opening time, stops at resolution and resumes on reopen. Tests cover immediately after a deadline, a repeated hour during daylight saving time, invalid dates, an exact reminder and an overdue indicator.|Check legacy tickets with missing opening times, two device zones, suspended tabs and real assistive technology.|
+|L0570, L0577|Create a ticket with a priority and severity override. Change rules, resolve, reopen and reload. Check the original deadline and history, then manually override it. Confirm an independently copied automatic ticket starts a new clock.|Verify isolated hosted writes and policy conflicts with two sessions. Check real device handling of local date inputs.|
+|L0565, L0809, L0812, L0842–L0845|Prior SLA values are kept with ticket edit history. The restore validator and the staging integrity proposal reject negative, fractional, unknown and mistyped overrides. Rehearsal checks rollback, replay and preservation of a near-limit board with valid rules.|Run the complete transaction in an isolated hosted database. No live migration applied.|
+
+Run `node --test tests/ticket-sla.test.mjs tests/modules.test.mjs tests/notifications.test.mjs tests/rehearsal.test.mjs`. Run `python tests/owner_browser.py` in each of the three CI browser jobs. These tests exercise the local private service desk. They create no external tickets.
+
+A regression covered two different instants with the same local minute. It initially missed the earlier reminder. Both alerts now appear at the correct times, changing the device zone retains the deadline ID, and a manual change to the deadline produces a new ID. See the final test in ticket-sla.test.mjs.

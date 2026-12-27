@@ -1,3 +1,4 @@
+import {inputTime,manualDeadline,ticketRule} from "./ticketSla";
 import { trackEditorViewport } from "./editorViewport";
 import { storedSize } from "./restore";
 import { WorkRows, WorkSearch } from "./WorkRows";
@@ -498,7 +499,7 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
       });
       r.nextId = id;
     }
-    recordTransitions(current.current.items,n.items,Date.now())
+    recordTransitions(current.current.items,n.items,Date.now(),n)
     recordInsights(current.current,n,new Date())
     if (checkCapacity && storedSize(n) > 2_000_000) {
       alert("This change would exceed the workspace limit. Free space and try again.");
@@ -731,7 +732,7 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
         max={k === "minutes" ? 1440 : undefined}
         required={required}
         pattern={required && type === "text" ? ".*[^ ].*" : undefined}
-        value={v[k] ?? ""}
+        value={k==="sla" && /(?:Z|[+-]\d\d:\d\d)$/.test(v[k]) ? inputTime(v[k]) : v[k] ?? ""}
         onChange={(e) => patch(k, e.target.value)}
       />
     </label>
@@ -748,6 +749,7 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
       </select>
     </label>
   );
+  const suggestedSla = !v.id && v.type==="Ticket" && !v.sla ? ticketRule(b,v) : null;
   const choices = b.groups.map((g: any) => [g.id, g.name]);
   function submit(e: any) {
     e.preventDefault();
@@ -768,10 +770,13 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
         alert("Update the linked payments before changing the currency.");return
       }
       if(v.module==="Attendance"&&Number(v.attended)>Number(v.classes)){alert("Attended classes cannot exceed total classes.");return}
-      if(item.type==="Ticket"&&!item.id&&!item.sla&&b.slaHours){
-        const due=new Date(Date.now()+Number(b.slaHours)*3600000)
-        due.setMinutes(due.getMinutes()-due.getTimezoneOffset())
-        item.sla=due.toISOString().slice(0,16)
+      if(item.type==="Ticket" && item.sla && item.sla!==b.items.find((row:any)=>row.id===item.id)?.sla) {
+        try {
+          item.sla=manualDeadline(item.sla);
+        } catch (error) {
+          alert((error as Error).message);
+          return;
+        }
       }
       if(item.module==="Payments"&&item.invoiceId&&!b.items.some((x:any)=>x.module==="Invoices"&&x.id===item.invoiceId&&x.currency===item.currency&&!x.archived)){
         alert("Choose an active invoice with the same currency.");return
@@ -1904,6 +1909,8 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
                   {input("Reporter","reporter")}
                   {select("Severity","severity",["Unspecified","Minor","Major","Critical"])}
                   {input("SLA deadline","sla","datetime-local")}
+                  {suggestedSla && <small>Automatic SLA · {suggestedSla.minutes} minutes after creation</small>}
+                  <small>Enter the deadline in your device’s time zone. Changing the deadline overrides automatic rules.</small>
                   {input("Linked tasks and dependencies","links")}
                   {input("Resolution","resolution")}
                 </details>}

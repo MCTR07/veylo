@@ -1,3 +1,4 @@
+import { validHours, validSlaRules, slaOptions } from "./ticketSla.ts";
 import { leadTimes } from "./notifications.ts";
 import { validateHours } from "./workHours.ts";
 import { retentionChoices } from "./retention.ts";
@@ -123,11 +124,14 @@ export function restore(raw: string, current: Doc) {
     check(
       object(b.snooze) && Object.values(b.snooze).every(Number.isSafeInteger),
     );
-  for (const [key,min,max] of [
-    ["editorWidth",455,900],["sidebarWidth",215,340],["fontSize",14,22],
+  for (const [key, min, max] of [
+    ["editorWidth", 455, 900],
+    ["sidebarWidth", 215, 340],
+    ["fontSize", 14, 22],
   ] as const) {
-    const value=b[key];
-    if (value !== undefined) check(Number.isInteger(value) && value>=min && value<=max);
+    const value = b[key];
+    if (value !== undefined)
+      check(Number.isInteger(value) && value >= min && value <= max);
   }
   if (b.accent) check(/^#[0-9a-f]{6}$/i.test(b.accent));
   for (const k of [
@@ -141,6 +145,8 @@ export function restore(raw: string, current: Doc) {
     "phone",
   ])
     if (p[k] != null) check(text(p[k]));
+  if (b.slaHours !== undefined) check(validHours(b.slaHours));
+  if (b.slaRules !== undefined) check(validSlaRules(b.slaRules));
   if (b.alerts !== undefined) {
     check(object(b.alerts));
     if (b.alerts.lead !== undefined) check(leadTimes.includes(b.alerts.lead));
@@ -316,6 +322,13 @@ export function restore(raw: string, current: Doc) {
       check(
         object(r.details) &&
           Object.values(r.details).every((x) => text(x, 10000)),
+      );
+    if (r.slaRule !== undefined)
+      check(
+        text(r.slaRule, 20) &&
+          (r.slaRule === "default" || Object.hasOwn(slaOptions, r.slaRule)) &&
+          typeof r.sla === "string" &&
+          Number.isFinite(Date.parse(r.sla)),
       );
     if (r.checks !== undefined)
       check(Array.isArray(r.checks) && r.checks.every((d: any) => text(d, 10)));

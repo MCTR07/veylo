@@ -20,14 +20,27 @@ export function noticesDue(board: Board, now: Date) {
     if (r.archived || r.status === 3) return [];
     const events = new Map<
       string,
-      { kind: Kind; label: string; time: string; date: string }
+      {
+        kind: Kind;
+        label: string;
+        time: string;
+        date: string;
+        instant?: number;
+      }
     >();
     const kind = r.meeting
       ? "meeting"
       : r.type === "Ticket"
         ? "ticket"
         : "task";
-    const add = (date: string, time: string, kind: Kind, label: string) => {
+    const add = (
+      date: string,
+      time: string,
+      kind: Kind,
+      label: string,
+      instant?: number,
+      absolute = false,
+    ) => {
       if (!date || prefs[kind] === false) return;
       const exact = time || "";
       const dayKey = r.id + "@" + date;
@@ -35,9 +48,26 @@ export function noticesDue(board: Board, now: Date) {
       // Prefer a timed event to an all-day reminder for the same day.
       // A distinct timed SLA gets its own key even if the task is read.
       if (first && !exact) return;
+      // New SLAs are absolute. A change of time zone must not replay an
+      // alert, and a repeated local minute can represent two different times.
+      if (absolute && instant !== undefined) {
+        if (
+          first &&
+          (!first.time || Date.parse(date + "T" + first.time) === instant)
+        )
+          events.delete(dayKey);
+        events.set(r.id + "@" + new Date(instant).toISOString(), {
+          date,
+          time: exact,
+          kind,
+          label,
+          instant,
+        });
+        return;
+      }
       const key =
         first?.time && first.time !== exact ? dayKey + "T" + exact : dayKey;
-      events.set(key, { date, time: exact, kind, label });
+      events.set(key, { date, time: exact, kind, label, instant });
     };
     add(
       r.date,
@@ -62,11 +92,18 @@ export function noticesDue(board: Board, now: Date) {
         String(sla.getMonth() + 1).padStart(2, "0"),
         String(sla.getDate()).padStart(2, "0"),
       ].join("-");
-      add(date, sla.toTimeString().slice(0, 5), "ticket", "Ticket SLA");
+      add(
+        date,
+        sla.toTimeString().slice(0, 5),
+        "ticket",
+        "Ticket SLA",
+        +sla,
+        /(?:Z|[+-]\d\d:\d\d)$/.test(r.sla),
+      );
     }
     return Array.from(events, ([id, event]) => {
       const { date, time, kind, label } = event;
-      const due = Date.parse(date + "T" + (time || "00:00"));
+      const due = event.instant ?? Date.parse(date + "T" + (time || "00:00"));
       return {
         id,
         title:
@@ -157,11 +194,11 @@ export async function deliverBatch({
     // or a preference toggle. Only identifiers are stored in this tab.
     const keep = prior.filter((id) => {
       const [base, snooze] = id.split("#");
-      const date = base.split("@")[1]?.slice(0, 10);
-      return (
-        Math.max(Number(snooze) || 0, Date.parse(date + "T23:59:59")) >
-        +now - 86400000
-      );
+      const stamp = base.split("@")[1] || "";
+      const expiresFrom = stamp.endsWith("Z")
+        ? Date.parse(stamp)
+        : Date.parse(stamp.slice(0, 10) + "T23:59:59");
+      return Math.max(Number(snooze) || 0, expiresFrom) > +now - 86400000;
     });
     const receipts = [...keep, ...fresh];
     unsaved.set(key, receipts);

@@ -4,7 +4,7 @@ Priority and next action come from BLOCKERS.md. Use the line ID in the 1,523-lin
 
 Each row inherits the matching section below, then its version or Other. Paths start at src/ and test names start at tests/. These are inspection and test targets. A path alone supplies no pass evidence. Last fully verified revision is unset for every open item. See [evidence index](EVIDENCE.md), [checkpoint evidence](PROGRESS.md) and [dependencies and next steps](BLOCKERS.md).
 
-AWAITING means implemented and awaiting independent verification. For L1135–1137 see [checkpoint 17](EVIDENCE.md#checkpoint-17). See [the tested behavior](EVIDENCE.md#checkpoint-11) at [8346603](https://github.com/MCTR07/veylo/commit/83466035e9346bcc9c5cc1013c7add1886747849) and repeat with isolated hosted accounts, real devices and a screen reader. PENDING means implementation or evidence is still owed. PARTIAL indicates code or limited checks. CONFIG requires external configuration. BLOCKED needs independent access or approval. For each row implement the stated behavior, test its positive, denied and failure paths with isolated data, check persistence and accessibility, then verify on the same hosted build. Record the exact test and commit before changing the row to VERIFIED. For exclusions, require evidence that the prohibited behavior is absent. No exceptions approved.
+AWAITING means implemented and awaiting independent verification. For ticket SLAs see [checkpoint 21](EVIDENCE.md#checkpoint-21). For L1135–1137 see [checkpoint 17](EVIDENCE.md#checkpoint-17). See [the tested behavior](EVIDENCE.md#checkpoint-11) at [8346603](https://github.com/MCTR07/veylo/commit/83466035e9346bcc9c5cc1013c7add1886747849) and repeat with isolated hosted accounts, real devices and a screen reader. PENDING means implementation or evidence is still owed. PARTIAL indicates code or limited checks. CONFIG requires external configuration. BLOCKED needs independent access or approval. For each row implement the stated behavior, test its positive, denied and failure paths with isolated data, check persistence and accessibility, then verify on the same hosted build. Record the exact test and commit before changing the row to VERIFIED. For exclusions, require evidence that the prohibited behavior is absent. No exceptions approved.
 
 |Section|Implementation or review target|Test family|Dependency|
 |---|---|---|---|
@@ -37,7 +37,7 @@ AWAITING means implemented and awaiting independent verification. For L1135–11
 |8|../tests | all test suites | QA|
 |4|personal.css, studio.css | display.py | Web|
 |Other|../PROGRESS.md, ../README.md | review and CI | Release|
-|4.7.1|Modules.tsx, Attachments.tsx, ModuleDetails.tsx, ../supabase/proposals/attachments.sql | modules.test.mjs, owner.test.mjs, browser.py | DB|
+|4.7.1|Planner.tsx, Modules.tsx, Attachments.tsx, ModuleDetails.tsx, TicketRules.tsx, ticketSla.ts, modules.ts, ../supabase/proposals/attachments.sql, ../supabase/proposals/integrity.sql | modules.test.mjs, ticket-sla.test.mjs, rehearsal.test.mjs, owner.test.mjs, browser.py, owner_browser.py | DB|
 |4.9.1|Personal.tsx, Planner.tsx, premium.ts | premium.test.mjs, owner_browser.py, display.py, home-lighthouse.mjs | Web|
 |4.8.1|Security.tsx, Support.tsx, CalendarAccess.tsx, ../supabase/proposals/security.sql, ../supabase/proposals/support.sql, ../supabase/proposals/calendar.sql | owner.test.mjs, owner_browser.py | DB|
 |2|../PROGRESS.md, ../scripts/check-secrets.py | isolation.test.mjs, access.test.mjs | QA|
@@ -50,11 +50,11 @@ AWAITING means implemented and awaiting independent verification. For L1135–11
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 |4.5|0|61|32|0|0|0|0|0|93|
 |4.6|0|61|1|0|0|0|0|0|62|
-|4.7|0|133|0|0|0|0|0|0|133|
+|4.7|0|128|0|0|5|0|0|0|133|
 |4.8|0|114|4|1|0|0|0|0|119|
 |4.9|0|144|1|0|17|0|0|0|162|
 |Common|28|383|0|20|0|0|0|0|431|
-|All|28|896|38|21|17|0|0|0|1000|
+|All|28|891|38|21|22|0|0|0|1000|
 
 |ID|Section|State|Acceptance requirement|
 |---|---|---|---|
@@ -448,17 +448,17 @@ AWAITING means implemented and awaiting independent verification. For L1135–11
 |L0563|4.7.1|PARTIAL|Dependencies.|
 |L0564|4.7.1|PARTIAL|Linked tasks.|
 |L0565|4.7.1|PARTIAL|Ticket history.|
-|L0566|4.7.1|PARTIAL|Ticket aging.|
-|L0567|4.7.1|PARTIAL|SLA countdown.|
-|L0568|4.7.1|PARTIAL|Escalation indicators.|
+|L0566|4.7.1|AWAITING|Ticket aging.|
+|L0567|4.7.1|AWAITING|SLA countdown.|
+|L0568|4.7.1|AWAITING|Escalation indicators.|
 |L0569|4.7.1|PARTIAL|Resolution notes.|
-|L0570|4.7.1|PARTIAL|Reopen ticket.|
+|L0570|4.7.1|AWAITING|Reopen ticket.|
 |L0571|4.7.1|PARTIAL|Archive and restore.|
 |L0572|4.7.1|PARTIAL|Saved filters.|
 |L0573|4.7.1|PARTIAL|List view.|
 |L0574|4.7.1|PARTIAL|Kanban view.|
 |L0575|4.7.1|PARTIAL|Calendar view.|
-|L0577|4.7.1|PARTIAL|Allow configurable SLA rules.|
+|L0577|4.7.1|AWAITING|Allow configurable SLA rules.|
 |L0579|4.7.1|PARTIAL|Do not fabricate external ticket synchronization.|
 |L0587|4.7.2|PARTIAL|Subject management.|
 |L0588|4.7.2|PARTIAL|Semester planner.|

@@ -10,6 +10,17 @@ begin
    or jsonb_typeof(doc->'counter') is distinct from 'number' or (doc->>'counter') !~ '^[1-9][0-9]{0,15}$'
    or (doc->>'counter')::numeric > 9007199254740991 then return false; end if;
  if doc ? 'retentionDays' and not (doc->'retentionDays' in ('0','7','30','60','90','180','365')) then return false; end if;
+ if doc ? 'slaHours' then
+   if jsonb_typeof(doc->'slaHours') <> 'number' or (doc->>'slaHours') !~ '^(0|[1-9][0-9]{0,3})$'
+      or (doc->'slaHours') > '8760'::jsonb then return false; end if;
+ end if;
+ if doc ? 'slaRules' then
+   if jsonb_typeof(doc->'slaRules') <> 'object' then return false; end if;
+   if exists(select from jsonb_each(doc->'slaRules') p
+     where p.key !~ '^(priority[0-3]|severity[1-3])$'
+     or jsonb_typeof(p.value) <> 'number' or p.value::text !~ '^[1-9][0-9]{0,5}$'
+     or p.value > '525600'::jsonb) then return false; end if;
+ end if;
  if doc ? 'importDays' then
    if jsonb_typeof(doc->'importDays') is distinct from 'object' then return false; end if;
    if exists(select from jsonb_each(doc->'importDays') p where p.key not in ('Google Calendar','Outlook Calendar')

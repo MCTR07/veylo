@@ -186,27 +186,6 @@ export function ModuleFields({ v, b, patch }: any) {
     </>
   );
 }
-export function ModuleSummary({ records, current, b, update }: any) {
-  if (current === "Service desk")
-    return (
-      <label>
-        Default SLA hours for new tickets
-        <input
-          type="number"
-          min="1"
-          max="8760"
-          defaultValue={b.slaHours || ""}
-          placeholder="No default"
-          onBlur={(e) => {
-            const h = +e.target.value;
-            if (e.target.validity.valid && h !== Number(b.slaHours || 0))
-              update((n: Item) => (n.slaHours = h));
-          }}
-        />
-      </label>
-    );
-  return null;
-}
 export function RecordActions({ r, b, today, update, edit }: any) {
   const [invoice, show] = useState(false);
   const change = (updates: Item) =>
@@ -229,7 +208,7 @@ export function RecordActions({ r, b, today, update, edit }: any) {
       {r.type === "Ticket" &&
         r.status !== 3 &&
         r.sla &&
-        Date.parse(r.sla) < Date.now() && <strong>Escalation due</strong>}
+        Date.parse(r.sla) <= Date.now() && <strong>Escalation due</strong>}
       {r.module === "Attendance" && (
         <small>
           {target}% target ·{" "}

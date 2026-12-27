@@ -1,6 +1,8 @@
+import TicketRules from "./TicketRules";
+import { ticketAge, slaOptions } from "./ticketSla";
 import { WorkSummary } from "./WorkflowTools";
 import { Attachments } from "./Attachments";
-import { ModuleSummary, RecordActions } from "./ModuleDetails";
+import { RecordActions } from "./ModuleDetails";
 import { Spaces } from "./Spaces";
 import { useState } from "react";
 import { catalog, metrics, sla } from "./modules";
@@ -150,7 +152,7 @@ export default function Modules({
             key={current}
             {...{ records, current, b, edit, update, today }}
           />
-          <ModuleSummary {...{ records, current, b, update }} />
+          {tickets && <TicketRules {...{ b, update }} />}
           <button
             onClick={() =>
               edit({
@@ -189,7 +191,20 @@ export default function Modules({
                   : ["To do", "In progress", "Review", "Done"][r.status]}
               </span>
               {tickets && r.createdAt && (
-                <span>Opened {new Date(r.createdAt).toLocaleDateString()}</span>
+                <span>
+                  {ticketAge(r, Date.now())} · Opened{" "}
+                  {new Date(r.createdAt).toLocaleDateString()}
+                </span>
+              )}
+              {tickets && r.sla && Number.isFinite(Date.parse(r.sla)) && (
+                <span>
+                  SLA due {new Date(r.sla).toLocaleString()}
+                  {r.slaRule === "default"
+                    ? " · Default"
+                    : Object.hasOwn(slaOptions, r.slaRule)
+                      ? " · " + slaOptions[r.slaRule]
+                      : ""}
+                </span>
               )}
               {r.amount && (
                 <span>
@@ -205,6 +220,9 @@ export default function Modules({
                     <p key={i}>
                       {new Date(v.at).toLocaleString()} · {v.title} · {v.owner}{" "}
                       · {["To do", "In progress", "Review", "Done"][v.status]}
+                      {v.sla && Number.isFinite(Date.parse(v.sla))
+                        ? " · Previous SLA " + new Date(v.sla).toLocaleString()
+                        : ""}
                     </p>
                   ))}
                 </details>
