@@ -53,19 +53,31 @@ export default function StepUp({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!verified) return;
     let active = true,
-      checking = false;
+      checking = false,
+      pending = false;
     async function refresh() {
-      if (!active || checking || document.hidden) return;
+      if (!active || document.hidden) return;
+      // A reconnect may follow a revocation after the in-flight check
+      // took its snapshot. Collapse a burst into one trailing check.
+      if (checking) {
+        pending = true;
+        return;
+      }
+      pending = false;
       checking = true;
       const state = await sessionState();
       checking = false;
       // Preserve edits on transient network loss after a verified workspace
       // has opened. A denial closes the workspace until explicit re-verification.
-      if (active && state === "denied") {
+      if (!active) return;
+      if (state === "denied") {
+        active = false;
         allow(false);
         select("");
         write("");
         say(unavailable);
+      } else if (pending) {
+        void refresh();
       }
     }
     const timer = window.setInterval(refresh, 60000);

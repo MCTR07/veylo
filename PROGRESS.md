@@ -262,3 +262,9 @@ The test now deliberately delays the planner until login has finished and trigge
 ### Checkpoint 24 browser follow-up
 
 [CI](https://github.com/MCTR07/veylo/actions/runs/52119232651) passed Chromium, Firefox and verification. WebKit passed 2,040 layout checks but timed out waiting for a transient loading label. The WebKit fixture now delays a requested planner script directly. A cached module may not issue a request. All engines must still renew the session, retain the screen, save the change and avoid a duplicate read. Chromium and Firefox also require the loading label.
+
+## Stabilization checkpoint 25 · 27 December 2026
+
+[Checkpoint 24 follow-up](https://github.com/MCTR07/veylo/commit/d9b634f826f53cdae5931a1a97815d0f0ddcd0de) passed [all four CI jobs](https://github.com/MCTR07/veylo/actions/runs/52119770230). The [preview](https://veylo-emw16xufg-mctr1.vercel.app/) served HTML, scripts and callbacks. Main and production remained at 166286d.
+
+A delayed valid session response masked a newer revocation when reconnect events arrived during the request. The original build failed the new four-second denial assertion. A pending refresh now triggers a follow-up after the in-flight check, and a denial stops polling until verification. The isolated Chromium test confirmed immediate closure on the denial, identical stored draft contents, no new board read before retry and recovery after a successful retry. Local builds, 148 Node tests with zero skips, simulated passkeys and MFA, task callback and preview session guard passed. No live accounts, permissions or database settings changed.

@@ -328,4 +328,27 @@ with sync_playwright() as pw:
     assert page.evaluate("k=>!!localStorage.getItem(k)",key)
     assert not errors,errors
     print("Fresh sign-in after local expiry recovered the same account's draft.")
+    # An earlier successful check may still be in flight when a second
+    # session blocks access. A reconnect must not lose that later check.
+    held=[]
+    page.route("**/rpc/veylo_devices",lambda route:held.append(route),times=1)
+    snapshot=page.evaluate("k=>localStorage.getItem(k)",key)
+    reads=calls.count("veylo_workspaces")
+    page.evaluate("window.dispatchEvent(new Event('online'))")
+    for _ in range(100):
+        if held: break
+        page.wait_for_timeout(20)
+    assert len(held)==1
+    session_access="denied"
+    page.evaluate("()=>{for(let i=0;i<5;i++) window.dispatchEvent(new Event('online'))}")
+    held[0].fulfill(json=[dict(id=key_id,current=True,started=stamp,mfa=True)])
+    message.wait_for(timeout=4000)
+    assert not page.locator("aside").count()
+    assert calls.count("veylo_workspaces")==reads
+    assert snapshot and page.evaluate("k=>localStorage.getItem(k)",key)==snapshot
+    session_access="active"
+    button("Retry").click()
+    button("Device draft").wait_for()
+    assert not errors,errors
+    print("Revocation during a delayed session check closed the workspace and preserved the draft through retry.")
     browser.close()

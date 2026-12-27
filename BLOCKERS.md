@@ -178,3 +178,7 @@ Test cold navigation, an update between page loads, and recovery on isolated hos
 Repeat the delayed planner test on staging with real token renewal, MFA, account changes, revoked sessions and unsaved edits. Local interception cannot verify hosted revocation.
 
 Include warm and cold WebKit reloads on real devices.
+
+## Concurrent revocation · L0777, L0778, L0813, L0861
+
+Repeat checkpoint 25 with two real isolated sessions, a delayed request and an unsynced draft. Block one session from the other. Confirm denied cloud access, closure on recheck, and recovery only by the original account after fresh verification.
