@@ -1,3 +1,4 @@
+import { markRead, snoozeUntil } from "./notifications";
 import { Preferences } from "./Reminders";
 import { noticesDue, stats, inkFor } from "./premium";
 import { activityStreak } from "./modules";
@@ -33,8 +34,12 @@ export default function Insights({
       .map((r: any) => localDay(new Date(r.completedAt))),
     today,
   );
-  const seen: string[] = b.seen || [];
+  const seen = new Set<string>(b.seen || []);
+  const [noticePage, changePage] = useState(0);
   const visible = notices.filter((n) => !(b.snooze?.[n.id] > Date.now()));
+  const unread = visible.filter((a) => !seen.has(a.id)).length;
+  const pages = Math.ceil(visible.length / 40);
+  const page = Math.max(0, Math.min(noticePage, pages - 1));
   const days = Array.from(
     { length: new Date(+month.slice(0, 4), +month.slice(5), 0).getDate() },
     (_, i) => month + "-" + String(i + 1).padStart(2, "0"),
@@ -166,45 +171,63 @@ export default function Insights({
           Due tasks, overdue work and current announcements. Snoozed items
           return after an hour while Veylo is open.
         </p>
+        <p role="status">
+          {unread} unread of {visible.length}
+        </p>
         {visible.length ? (
           <button
-            onClick={() =>
-              update(
-                (n: any) =>
-                  (n.seen = Array.from(
-                    new Set([...seen, ...visible.map((a) => a.id)]),
-                  ).slice(-1000)),
-              )
-            }
+            disabled={!unread}
+            onClick={() => update((n: any) => markRead(n, visible, true), true)}
           >
             Mark all as read
           </button>
         ) : (
           <p>Nothing due.</p>
         )}
-        {visible.map((a) => (
+        {pages > 1 && (
+          <div className="actions">
+            <button disabled={!page} onClick={() => changePage(page - 1)}>
+              Previous reminders
+            </button>
+            <label>
+              Reminder page
+              <select
+                value={page}
+                onChange={(e) => changePage(+e.target.value)}
+              >
+                {Array.from({ length: pages }, (_, i) => (
+                  <option key={i} value={i}>
+                    {i + 1} of {pages}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              disabled={page + 1 === pages}
+              onClick={() => changePage(page + 1)}
+            >
+              Next reminders
+            </button>
+          </div>
+        )}
+        {visible.slice(page * 40, page * 40 + 40).map((a) => (
           <div key={a.id} className="actions">
             <span>
-              {seen.includes(a.id) ? "Read" : "New"} · {a.title}
+              {seen.has(a.id) ? "Read" : "New"} · {a.title}
             </span>
             {a.r && <button onClick={() => edit(a.r)}>Review</button>}
             <button
               onClick={() =>
-                update(
-                  (n: any) =>
-                    (n.seen = seen.includes(a.id)
-                      ? seen.filter((x) => x !== a.id)
-                      : [...seen, a.id]),
-                )
+                update((n: any) => markRead(n, [a], !seen.has(a.id)), true)
               }
             >
-              {seen.includes(a.id) ? "Mark unread" : "Mark read"}
+              {seen.has(a.id) ? "Mark unread" : "Mark read"}
             </button>
             <button
               onClick={() =>
                 update(
-                  (n: any) =>
-                    (n.snooze = { ...n.snooze, [a.id]: Date.now() + 3600000 }),
+                  (n: any) => snoozeUntil(n, a, Date.now() + 3600000),
+                  true,
                 )
               }
             >

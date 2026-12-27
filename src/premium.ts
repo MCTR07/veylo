@@ -73,12 +73,7 @@ export function changeBlock(
     throw Error("Scheduling conflict. Keep both blocks?");
   return next;
 }
-export function quiet(start: string, end: string, current: string) {
-  if (!start || !end || start === end) return false;
-  return start < end
-    ? current >= start && current < end
-    : current >= start || current < end;
-}
+export { quiet, noticesDue } from "./notifications.ts";
 export function inkFor(hex: string) {
   if (!/^#[a-f\d]{6}$/i.test(hex)) return "#000000";
   const [r, g, b] = hex
@@ -110,40 +105,6 @@ export function stats(rows: Item[], sessions: Item[]) {
   };
 }
 
-export function noticesDue(b: Item, now: Date) {
-  const prefs = b.alerts || {};
-  return (b.items as Item[]).flatMap((r) => {
-    if (r.archived || r.status === 3) return [];
-    const date =
-      r.deadline && (!r.date || r.deadline < r.date) ? r.deadline : r.date;
-    const kind = r.meeting
-      ? "meeting"
-      : r.type === "Ticket"
-        ? "ticket"
-        : r.deadline
-          ? "deadline"
-          : "task";
-    if (!date || prefs[kind] === false) return [];
-    const time = date === r.date && r.time ? r.time : "00:00";
-    const due = new Date(date + "T" + time).valueOf();
-    const id = r.id + "@" + date;
-    if (
-      !Number.isFinite(due) ||
-      due > now.valueOf() + (Number(prefs.lead) || 0) * 60000 ||
-      b.snooze?.[id] > now.valueOf()
-    )
-      return [];
-    return [
-      {
-        id,
-        title: date + (r.time ? " " + time : "") + " · " + r.title,
-        kind,
-        r,
-        due,
-      },
-    ];
-  });
-}
 export function priorityGrid(items: Item[], today: string) {
   const sections: Item[][] = [[], [], [], []];
   for (const r of items) {
@@ -208,8 +169,8 @@ export function recordInsights(previous: Item, next: Item, now: Date) {
     if (id.length <= 110) events.push({ id, action, at: now.getTime() });
   }
   for (const id of after) if (!before.has(id)) add(id, "Read");
-  if (after.size < before.size)
-    for (const id of before) if (!after.has(id)) add(id, "Unread");
+  for (const id of before)
+    if (!after.has(id) && next.snooze?.[id] === previous.snooze?.[id]) add(id, "Unread");
   for (const [id, value] of Object.entries(next.snooze || {}))
     if (value !== previous.snooze?.[id]) add(id, "Snoozed");
   if (events.length)

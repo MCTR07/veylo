@@ -1,3 +1,4 @@
+import { storedSize } from "./restore";
 import { WorkRows, WorkSearch } from "./WorkRows";
 import {SessionAlert} from "./AccountAccess"
 import {inkFor,rememberFilter,recordInsights,recentBoards,type RecentBoard} from "./premium"
@@ -457,7 +458,7 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
       reviewing.current = false;
     }
   }
-  function update(fn: (x: any) => void) {
+  function update(fn: (x: any) => void, checkCapacity = false) {
     let n = structuredClone(current.current);
     fn(n);
     for (const r of [...n.items]) {
@@ -486,6 +487,10 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
     }
     recordTransitions(current.current.items,n.items,Date.now())
     recordInsights(current.current,n,new Date())
+    if (checkCapacity && storedSize(n) > 2_000_000) {
+      alert("This reminder change would exceed the workspace limit. Free space and try again.");
+      return;
+    }
     save(n);
   }
   function change(id: number, v: any) {

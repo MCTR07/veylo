@@ -107,3 +107,13 @@ Real service acceptance must include the full staging procedure in BLOCKERS.md. 
 For L0413–0441, L0451–0473 and L0984–1012 run `node --test tests/work-hours.test.mjs tests/suggest.test.mjs tests/restore.test.mjs`. All 21 focused checks passed locally. The time tests set a known device zone and cover a split Indian shift, overnight work, New York clock changes, Auckland date crossings, a protected break and existing appointments. They cover balances and dependencies, a same-day SLA, expired deadlines and invalid backup settings. The focused run initially exposed a missing date helper in priority recommendations. Restoring the import resolved that regression.
 
 The browser suite exercises invalid zones and break ranges, checks saved hours without changing tasks, reopens Intelligence, verifies the missing-name review and checks an empty overdue ticket query. The 1,900-task test still asserts focus at position 1 following an exchange with position 1,900, and at position 1,881 after Alt + Down. No extra delay or skipped assertion was introduced. The page now restores focus when React commits the replacement input.
+
+## Checkpoint 17
+
+L1128–L1139 and L1143 have local tests with synthetic data. Run `node --test tests/notifications.test.mjs tests/premium.test.mjs` and `python tests/large_list.py` on the isolated client build documented above. The browser test sets a UTC clock, stubs both permission outcomes and intercepts the workspace endpoint. It never contacts a notification provider.
+
+|IDs|Implementation and acceptance checks|Remaining verification|
+|---|---|---|
+|L1135, L1136|Read, unread and mark-all operate on a set of IDs across all pages. A 1,900-item inbox checks the previous 1,000-entry failure, full count in the stored board, action history cap, mobile width, last page and reload.|Hosted account isolation and concurrent edits across devices.|
+|L1137|Snoozing a read item makes it unread, hides it for one hour and sends a single new summary on return in the open tab. A simulated clock and a reload check that the previous receipt does not suppress the new alert.|Background timer suspension, delivery after browser exit and native notification behavior on physical devices.|
+|L1129–L1132, L1138–L1139, L1143|Independent dates and times for scheduled work, deadlines and ticket SLAs. Tests cover preferences, quiet hours across midnight, a failed display, a full store, overlapping calls, consent on restore, stale events and privacy of text in a browser summary.|Real permissions, multi-tab deduplication, work-zone and device-zone differences and provider delivery remain open.|

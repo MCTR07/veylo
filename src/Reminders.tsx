@@ -1,52 +1,41 @@
 import { useEffect, useState } from "react";
-import { noticesDue, quiet } from "./premium";
+import { deliverBatch, leadTimes } from "./notifications";
+
 export function Reminders({ b, storageId, clock, blocked }: any) {
   useEffect(() => {
-    const prefs = b.alerts;
-    if (
-      !prefs?.desktop ||
-      blocked ||
-      !("Notification" in window) ||
-      Notification.permission !== "granted"
-    )
-      return;
-    const now = new Date();
-    if (quiet(prefs.start, prefs.end, now.toTimeString().slice(0, 5))) return;
-    const list = noticesDue(b, now).filter(
-      (a) => !b.seen?.includes(a.id) && a.due > now.valueOf() - 86400000,
-    );
-    const key = "veylo.alerts." + storageId;
+    let alive = true;
+    const active = () =>
+      alive &&
+      !blocked &&
+      b.alerts?.desktop &&
+      "Notification" in window &&
+      Notification.permission === "granted";
+    if (!active()) return;
     try {
-      const sent: string[] = JSON.parse(sessionStorage.getItem(key) || "[]");
-      const fresh = list.filter((x) => !sent.includes(x.id));
-      if (!fresh.length) return;
-      const title =
-        "Veylo · " +
-        fresh.length +
-        (fresh.length === 1 ? " reminder" : " reminders");
-      const options = {
-        body: "Open Insights to review your schedule.",
-        tag: "veylo-due",
-      };
-      const mark = () =>
-        sessionStorage.setItem(
-          key,
-          JSON.stringify([...sent, ...fresh.map((x) => x.id)].slice(-1000)),
-        );
-      if ("serviceWorker" in navigator)
-        void navigator.serviceWorker
-          .getRegistration()
-          .then((reg) => {
-            if (reg?.active) return reg.showNotification(title, options);
-            new Notification(title, options);
-          })
-          .then(mark)
-          .catch(() => {});
-      else {
-        new Notification(title, options);
-        mark();
-      }
-    } catch {}
+      void deliverBatch({
+        board: b,
+        storage: window.sessionStorage,
+        key: "veylo.alerts." + storageId,
+        now: new Date(),
+        active,
+        show: async (title, options) => {
+          const reg =
+            "serviceWorker" in navigator
+              ? await navigator.serviceWorker
+                  .getRegistration()
+                  .catch(() => undefined)
+              : undefined;
+          if (!active()) throw Error("Reminders paused.");
+          if (reg?.active) return reg.showNotification(title, options);
+          new Notification(title, options);
+        },
+      });
+    } catch {
+      // A browser that disables session storage cannot deduplicate safely.
+    }
+    return () => {
+      alive = false;
+    };
   }, [b, storageId, clock, blocked]);
   return null;
 }
@@ -58,6 +47,7 @@ export function Preferences({ b, update }: any) {
   async function enable() {
     if (p.desktop) {
       set("desktop", false);
+      say("Browser reminders disabled.");
       return;
     }
     try {
@@ -93,7 +83,7 @@ export function Preferences({ b, update }: any) {
           value={p.lead || 0}
           onChange={(e) => set("lead", +e.target.value)}
         >
-          {[0, 5, 10, 15, 30, 60].map((n) => (
+          {leadTimes.map((n) => (
             <option key={n} value={n}>
               {n ? n + " minutes early" : "At start"}
             </option>

@@ -118,3 +118,7 @@ Use **Disconnect task checks** to remove the saved grant and keep previously imp
 In Intelligence, open **Work hours, time zone and workload**. Choose a city such as Asia/Kolkata or leave the zone blank to follow this device. Shift hours and the optional daily break use that work zone. Working days come from Profile. A shift can finish the next day. Saving these settings leaves existing appointments and task times unchanged.
 
 Preview times and deadlines use this device's local time. Review dates when a shift crosses midnight or when changing devices. If a shift or break boundary has no unique time during a clock change, choose another time for that date. Optional balancing spreads flexible work over available days. It keeps the earlier plan when moving work would lose a proposed slot. Check the results, skip or lock individual items, then choose **Apply suggested times**. Use Undo in the toolbar to reverse that change.
+
+### Reminders on the development branch
+
+Open Insights to see current announcements and reminders, review an item, snooze it for one hour, or mark all pages as read. The first 40 messages appear on each page. Choose types, advance time and quiet hours in Reminder preferences. Times here follow the device clock. Browser alerts require permission and an open workspace. Alerts show a count and leave task details inside the app. An open tab tracks delivery separately from another tab. If a board would exceed the storage limit, the notification change is rejected before saving.

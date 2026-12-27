@@ -142,3 +142,9 @@ Preview includes command search, widget width and drag controls, timer recovery 
 - Added configurable work time zones, a protected daily break that can fall after midnight, and optional workload balancing for multi-day plans. The preview avoids skipped or ambiguous shift boundaries.
 - Kept task times and deadlines in the device's local time. Added planning and restore validation, SLA constraints, overdue critical ticket filtering and a required-name review for untitled requests.
 - Restored keyboard focus as soon as a swap replaces the position input in a large daily plan.
+
+## V4.9 stabilization · checkpoint 17
+
+- Separated scheduled dates, deadlines and ticket SLA times. Combined reminders for the same event and respected per-type switches.
+- Paged the inbox and removed a 1,000-item read limit. Snoozed items return unread after an hour. History keeps up to 100 actions without titles.
+- Limited desktop alerts to permissioned browsers, grouped them by count, and guarded against retry duplicates when tab storage fills. Checked reminder settings on restore and the board size before saving reminder actions.

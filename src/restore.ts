@@ -1,3 +1,4 @@
+import { leadTimes } from "./notifications.ts";
 import { validateHours } from "./workHours.ts";
 import { retentionChoices } from "./retention.ts";
 import { rememberFilter } from "./premium.ts";
@@ -136,6 +137,7 @@ export function restore(raw: string, current: Doc) {
     if (p[k] != null) check(text(p[k]));
   if (b.alerts !== undefined) {
     check(object(b.alerts));
+    if (b.alerts.lead !== undefined) check(leadTimes.includes(b.alerts.lead));
     for (const k of ["desktop", "deadline", "meeting", "ticket", "task"])
       if (b.alerts[k] != null) check(typeof b.alerts[k] === "boolean");
     for (const k of ["start", "end"])

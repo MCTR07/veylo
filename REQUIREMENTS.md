@@ -4,7 +4,7 @@ Priority and next action come from BLOCKERS.md. Use the line ID in the 1,523-lin
 
 Each row inherits the matching section below, then its version or Other. Paths start at src/ and test names start at tests/. These are inspection and test targets. A path alone supplies no pass evidence. Last fully verified revision is unset for every open item. See [evidence index](EVIDENCE.md), [checkpoint evidence](PROGRESS.md) and [dependencies and next steps](BLOCKERS.md).
 
-AWAITING means implemented and awaiting independent verification. See [the tested behavior](EVIDENCE.md#checkpoint-11) at [8346603](https://github.com/MCTR07/veylo/commit/83466035e9346bcc9c5cc1013c7add1886747849) and repeat with isolated hosted accounts, real devices and a screen reader. PENDING means implementation or evidence is still owed. PARTIAL indicates code or limited checks. CONFIG requires external configuration. BLOCKED needs independent access or approval. For each row implement the stated behavior, test its positive, denied and failure paths with isolated data, check persistence and accessibility, then verify on the same hosted build. Record the exact test and commit before changing the row to VERIFIED. For exclusions, require evidence that the prohibited behavior is absent. No exceptions approved.
+AWAITING means implemented and awaiting independent verification. For L1135–1137 see [checkpoint 17](EVIDENCE.md#checkpoint-17). See [the tested behavior](EVIDENCE.md#checkpoint-11) at [8346603](https://github.com/MCTR07/veylo/commit/83466035e9346bcc9c5cc1013c7add1886747849) and repeat with isolated hosted accounts, real devices and a screen reader. PENDING means implementation or evidence is still owed. PARTIAL indicates code or limited checks. CONFIG requires external configuration. BLOCKED needs independent access or approval. For each row implement the stated behavior, test its positive, denied and failure paths with isolated data, check persistence and accessibility, then verify on the same hosted build. Record the exact test and commit before changing the row to VERIFIED. For exclusions, require evidence that the prohibited behavior is absent. No exceptions approved.
 
 |Section|Implementation or review target|Test family|Dependency|
 |---|---|---|---|
@@ -29,7 +29,7 @@ AWAITING means implemented and awaiting independent verification. See [the teste
 |4.9.4|Daily.tsx, BreakClock.tsx, Ambience.tsx | browser.py | Web|
 |4.9.5|Daily.tsx, CalendarTools.tsx, premium.ts | premium.test.mjs, exchange.test.mjs, owner_browser.py | Web|
 |4.9.6|Insights.tsx, Personal.tsx, premium.ts | premium.test.mjs, owner_browser.py | Web|
-|4.9.7|Insights.tsx, Reminders.tsx, ../public/sw.js | premium.test.mjs, owner_browser.py | Push|
+|4.9.7|Insights.tsx, notifications.ts, Reminders.tsx, ../public/sw.js | premium.test.mjs, notifications.test.mjs, large_list.py, owner_browser.py | Push|
 |4.9.8|Insights.tsx, studio.css | owner_browser.py | Web|
 |5|personal.css, v4.css, Planner.tsx | display.py, touch.py, owner_browser.py | Device|
 |6|main.tsx, Planner.tsx, WorkRows.tsx, windowing.ts | owner_browser.py, large_list.py, windowing.test.mjs, Lighthouse | Device|
@@ -52,9 +52,9 @@ AWAITING means implemented and awaiting independent verification. See [the teste
 |4.6|0|61|1|0|0|0|0|0|62|
 |4.7|0|133|0|0|0|0|0|0|133|
 |4.8|0|114|4|1|0|0|0|0|119|
-|4.9|0|147|1|0|14|0|0|0|162|
+|4.9|0|144|1|0|17|0|0|0|162|
 |Common|32|379|0|20|0|0|0|0|431|
-|All|32|895|38|21|14|0|0|0|1000|
+|All|32|892|38|21|17|0|0|0|1000|
 
 |ID|Section|State|Acceptance requirement|
 |---|---|---|---|
@@ -799,9 +799,9 @@ AWAITING means implemented and awaiting independent verification. See [the teste
 |L1132|4.9.7|PARTIAL|Ticket reminders.|
 |L1133|4.9.7|PARTIAL|Administrative announcements.|
 |L1134|4.9.7|PARTIAL|Notification history.|
-|L1135|4.9.7|PARTIAL|Mark as read.|
-|L1136|4.9.7|PARTIAL|Mark all as read.|
-|L1137|4.9.7|PARTIAL|Snooze.|
+|L1135|4.9.7|AWAITING|Mark as read.|
+|L1136|4.9.7|AWAITING|Mark all as read.|
+|L1137|4.9.7|AWAITING|Snooze.|
 |L1138|4.9.7|PARTIAL|Quiet hours.|
 |L1139|4.9.7|PARTIAL|Notification preferences.|
 |L1140|4.9.7|CONFIG|Browser push notifications where supported and properly configured.|

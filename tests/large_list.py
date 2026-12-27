@@ -1,4 +1,5 @@
 """Synthetic account, 1,900 mixed-height rows. Run on the local QA build only."""
+import datetime
 import json
 import os
 import subprocess
@@ -31,6 +32,9 @@ def mock(route):
         result={"external":{"google":False}}
     elif "/token" in req.url:
         result=dict(user=person,access_token="mock.token.only",refresh_token="fixture",expires_in=3600,token_type="bearer")
+    elif "veylo_control_state" in req.url:
+        result=dict(owner=False,elevated=False,suspended=False,maintenance=False,
+                    flags=dict(teams=True,category_suggestions=True),announcements=[])
     elif "veylo_workspaces" in req.url:
         if req.method=="GET":
             result=[stored]
@@ -46,7 +50,15 @@ with sync_playwright() as pw:
     engine=os.getenv("ENGINE","chromium")
     opts={"executable_path":os.getenv("CHROMIUM")} if engine=="chromium" else {}
     browser=getattr(pw,engine).launch(**opts)
-    page=browser.new_page(viewport=dict(width=1366,height=768),service_workers="block")
+    page=browser.new_page(viewport=dict(width=1366,height=768),service_workers="block",timezone_id="UTC")
+    page.add_init_script("""
+        window.displays=[];
+        Object.defineProperty(window,"Notification",{configurable:true,value:class {
+          static permission="denied";
+          static async requestPermission(){return this.permission}
+          constructor(title,options){displays.push([title,options])}
+        }});
+    """)
     page.set_default_timeout(15000)
     page.on("pageerror",lambda e:errors.append(str(e)))
     page.route("https://*.supabase.co/**",mock)
@@ -115,6 +127,7 @@ with sync_playwright() as pw:
     if event_probe:
         print("Observed INP samples for this scripted view (ms)",page.evaluate("samples"),flush=True)
     assert not errors,errors
+    page.clock.set_fixed_time(datetime.datetime(2026,12,27,10,tzinfo=datetime.timezone.utc))
     page.reload()
     page.set_viewport_size(dict(width=1366,height=768))
     work.click()
@@ -169,4 +182,58 @@ with sync_playwright() as pw:
     assert page.get_by_label("Task name",exact=True).first.input_value()=="Entry 1880"
     assert not errors,errors
     print("1,900-row daily spreadsheet and card paging, cross-page swaps, validation, focus and reload passed.")
+    insights=page.locator("aside").get_by_role("button",name="Insights",exact=True)
+    insights.click()
+    def counts(unread,total=count):
+        page.get_by_text(f"{unread} unread of {total}",exact=True).wait_for()
+    counts(count)
+    assert page.get_by_role("button",name="Snooze",exact=True).count()==40
+    page.get_by_label("Reminder page").select_option("47")
+    assert page.get_by_role("button",name="Snooze",exact=True).count()==20
+    page.set_viewport_size(dict(width=320,height=640))
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+    page.set_viewport_size(dict(width=1366,height=768))
+    page.get_by_text("Reminder preferences",exact=True).click()
+    button("Enable browser reminders").click()
+    page.get_by_text("Browser notifications are unavailable",exact=False).wait_for()
+    assert not stored["board"].get("alerts",{}).get("desktop")
+    page.evaluate("Notification.permission='granted'")
+    button("Enable browser reminders").click()
+    button("Saved").wait_for()
+    page.wait_for_function("()=>window.displays.length===1")
+    assert page.evaluate("displays[0][0]")=="Veylo · 1900 reminders"
+    assert "Entry" not in page.evaluate("JSON.stringify(displays)")
+    button("Mark all as read").click()
+    button("Saved").wait_for()
+    counts(0)
+    assert len(set(stored["board"]["seen"]))==count
+    assert len(stored["board"]["noticeHistory"])==100
+    assert button("Mark all as read").is_disabled()
+    button("Mark unread").click()
+    button("Saved").wait_for()
+    counts(1)
+    assert page.evaluate("displays.length")==1
+    button("Mark read").click()
+    button("Saved").wait_for()
+    button("Snooze").click()
+    button("Saved").wait_for()
+    counts(0,count-1)
+    assert len(stored["board"]["seen"])==count-1
+    assert stored["board"]["noticeHistory"][0]["action"]=="Snoozed"
+    page.reload()
+    insights.click()
+    counts(0,count-1)
+    page.clock.set_fixed_time(datetime.datetime(2026,12,27,12,tzinfo=datetime.timezone.utc))
+    page.evaluate("Notification.permission='granted'")
+    page.get_by_text("Reminder preferences",exact=True).click()
+    page.get_by_label("Advance reminder").select_option("15")
+    button("Saved").wait_for()
+    counts(1)
+    page.wait_for_function("()=>window.displays.length===1")
+    assert page.evaluate("displays[0][0]")=="Veylo · 1 reminder"
+    button("Disable browser reminders").click()
+    button("Saved").wait_for()
+    assert not stored["board"]["alerts"]["desktop"]
+    assert not errors,errors
+    print("1,900 reminders, privacy, denied and granted simulated permission, read/unread, reload and one snoozed return passed.")
     browser.close()
