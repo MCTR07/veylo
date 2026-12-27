@@ -98,3 +98,19 @@ jobs:
           trap 'kill "$server"' EXIT
           curl --fail --silent --retry 10 --retry-connrefused --retry-delay 1 "$APP/" -o /dev/null
           python tests/security_browser.py
+      - name: Require session verification when an isolated preview omits the MFA flag
+        if: matrix.engine == 'chromium'
+        env:
+          APP: http://localhost:3186
+          GUARD_ONLY: '1'
+          VERCEL_ENV: preview
+          VEYLO_STAGING_URL: https://veylotest.supabase.co
+          VEYLO_STAGING_PUBLISHABLE_KEY: sb_publishable_mock_test_only
+          VITE_WORKSPACE_MFA: ''
+        run: |
+          npm run build -- --outDir ../test-preview
+          node_modules/.bin/vite preview --outDir ../test-preview --host 127.0.0.1 --port 3186 --strictPort &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --fail --silent --retry 10 --retry-connrefused --retry-delay 1 "$APP/" -o /dev/null
+          python tests/security_browser.py

@@ -2,6 +2,7 @@ import { defineConfig, loadEnv } from "vite";
 import {
   backend,
   stagingAuth,
+  verifyWorkspaceSession,
   taskSyncEnabled,
   taskWriteEnabled,
 } from "./lib/environment.js";
@@ -11,6 +12,9 @@ export default defineConfig(({ mode }) => {
   const auth = stagingAuth(env);
   return {
     define: {
+      "import.meta.env.VITE_CHECK_WORKSPACE_SESSION": JSON.stringify(
+        verifyWorkspaceSession(env) ? "required" : "fixture",
+      ),
       "import.meta.env.VITE_PASSKEYS": JSON.stringify(
         auth.passkeys ? "enabled" : "",
       ),

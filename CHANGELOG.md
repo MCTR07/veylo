@@ -153,3 +153,9 @@ Preview includes command search, widget width and drag controls, timer recovery 
 
 - Anchored the mobile workspace editor to the visible viewport, kept active fields in view during keyboard resize and rotation, and placed the main action near the bottom. Very short screens use ordinary scrolling.
 - Added a named editor dialog, keyboard-accessible desktop width controls, a workspace-specific width preference and reset. Reject invalid font, sidebar and editor dimensions during backup restore.
+
+## V4.9 stabilization · checkpoint 19
+
+- Made workspace session verification independent of the optional MFA interface flag for connected deployments. The local test fixture is narrowly identified.
+- Rechecked idle workspaces when restored from sleep, on visibility or focus changes, and on interaction. Removed matching browser credentials on expiry and retained unsynced drafts. Added fresh sign-in and cross-account regression checks.
+- Added a CI run of the isolated preview configuration with the optional MFA flag omitted.

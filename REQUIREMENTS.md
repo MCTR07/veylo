@@ -19,9 +19,9 @@ AWAITING means implemented and awaiting independent verification. For L1135–11
 |4.6.3|Assistant.tsx, ../api/assist.js, ../supabase/proposals/ai_limits.sql | assist.test.mjs, assistant-safety.test.mjs, owner.test.mjs, owner_browser.py | AI|
 |4.7|Modules.tsx, ModuleDetails.tsx, WorkflowTools.tsx, Spaces.tsx, Personal.tsx, workspace.ts | workspace.test.mjs, workflows.test.mjs, modules.test.mjs, owner_browser.py | Web|
 |4.8|Security.tsx, OwnerCenter.tsx | owner.test.mjs | DB|
-|4.8.2|AccountAccess.tsx, Security.tsx, SignInMethods.tsx, main.tsx, StepUp.tsx, ../supabase/proposals/session_controls.sql | owner.test.mjs, isolation.test.mjs, security_browser.py, owner_browser.py | DB|
+|4.8.2|AccountAccess.tsx, Security.tsx, SignInMethods.tsx, main.tsx, StepUp.tsx, ../supabase/proposals/session_controls.sql, limits.ts, ../lib/environment.js, ../vite.config.ts | owner.test.mjs, isolation.test.mjs, security_browser.py, owner_browser.py, session-guard.test.mjs | DB|
 |4.8.3|../supabase, client.ts, draftStorage.ts, DraftReview.tsx, ../supabase/proposals/integrity.sql, ../STORAGE.md | rehearsal.test.mjs, owner.test.mjs, access.test.mjs, guard.test.mjs, draft-storage.test.mjs, conflicts.test.mjs, security_browser.py | DB|
-|4.8.4|main.tsx, ../vercel.json, client.ts, ../api/assist.js | isolation.test.mjs, assistant-safety.test.mjs, owner.test.mjs | DB|
+|4.8.4|main.tsx, ../vercel.json, client.ts, ../api/assist.js, limits.ts, ../lib/environment.js, ../vite.config.ts | isolation.test.mjs, assistant-safety.test.mjs, owner.test.mjs, session-guard.test.mjs, security_browser.py | DB|
 |4.8.5|../scripts/recovery.mjs, Connections.tsx, restore.ts, DraftReview.tsx, ArchiveReview.tsx, retention.ts | rehearsal.test.mjs, recovery.test.mjs, retention.test.mjs, restore.test.mjs, conflicts.test.mjs, browser.py | DB|
 |4.9|Planner.tsx, Personal.tsx, DraftReview.tsx, draftStorage.ts, restore.ts | daily.test.mjs, owner_browser.py, browser.py, draft-storage.test.mjs, conflicts.test.mjs | Web|
 |4.9.2|Daily.tsx, Planner.tsx, PlanningViews.tsx, usePrioritySwap.ts, WorkRows.tsx, windowing.ts, usePrinting.ts | daily.test.mjs, premium.test.mjs, browser.py, display.py, large_list.py, windowing.test.mjs | Web|

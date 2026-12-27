@@ -148,11 +148,28 @@ with sync_playwright() as pw:
     button=lambda name: page.get_by_role("button",name=name,exact=True).first
     terms=page.get_by_role("checkbox",name="I agree to the Terms and Conditions")
     page.goto(origin)
-    assert button("Sign in with a passkey").is_disabled()
+    guard_only=os.getenv("GUARD_ONLY")=="1"
+    if guard_only:
+        session_access="denied"
+        assert not button("Sign in with a passkey").count()
+    else:
+        assert button("Sign in with a passkey").is_disabled()
     page.get_by_label("Email address",exact=True).fill(person["email"])
     page.locator("input[type=password]").fill("synthetic-password")
     terms.check()
     button("Sign in").click()
+    if guard_only:
+        message=page.get_by_text("Could not verify your session.",exact=False)
+        message.wait_for()
+        assert "rpc/veylo_devices" in calls and "veylo_workspaces" not in calls
+        assert not page.locator("aside").count()
+        session_access="active"
+        button("Retry").click()
+        page.get_by_label("Preferred name",exact=True).wait_for()
+        assert "veylo_workspaces" in calls and not errors,errors
+        print("Preview without an MFA feature flag verified the session before the first workspace read.")
+        browser.close()
+        raise SystemExit(0)
     page.get_by_label("Preferred name",exact=True).fill("Security QA")
     button("Continue").click()
     button("Start planning").click()
@@ -280,4 +297,35 @@ with sync_playwright() as pw:
     button("Device draft").wait_for()
     assert not errors,errors
     print("Rejected, missing and unreachable sessions kept cached drafts closed. Retry after verification passed.")
+    # Resume after a long sleep with the auth service unavailable. The
+    # session must close locally without destroying the account's draft.
+    page.route("**/auth/v1/logout**",lambda r:r.fulfill(status=503,json={"error":"offline"}))
+    reads=calls.count("veylo_workspaces")
+    page.evaluate("""()=>{
+      const now=Date.now();
+      Date.now=()=>now+8*24*60*60*1000;
+      window.dispatchEvent(new Event("pageshow"));
+    }""")
+    page.get_by_role("heading",name="Session expired").wait_for(timeout=4000)
+    assert not page.locator("aside").count()
+    assert "Security QA" not in page.locator("body").text_content()
+    assert page.evaluate("k=>!!localStorage.getItem(k)",key)
+    assert page.evaluate("""()=>[sessionStorage,localStorage].every(store=>
+      !store.getItem("sb-veylotest-auth-token"))""")
+    button("Return to sign in").click()
+    page.get_by_label("Email address",exact=True).wait_for()
+    assert calls.count("veylo_workspaces")==reads
+    assert page.evaluate("k=>!!localStorage.getItem(k)",key)
+    assert not errors,errors
+    print("Inactivity on page restore closed the local workspace, retaining the unsynced draft without reopening it.")
+    page.evaluate("id=>localStorage.setItem('veylo.active.'+id,String(Date.now()-8*86400000))",uid)
+    page.get_by_label("Email address",exact=True).fill(person["email"])
+    page.locator("input[type=password]").fill("synthetic-password")
+    terms.check()
+    button("Sign in").click()
+    button("Device draft").wait_for()
+    assert page.evaluate("id=>Date.now()-Number(localStorage.getItem('veylo.active.'+id))<60000",uid)
+    assert page.evaluate("k=>!!localStorage.getItem(k)",key)
+    assert not errors,errors
+    print("Fresh sign-in after local expiry recovered the same account's draft.")
     browser.close()

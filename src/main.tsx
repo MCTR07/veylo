@@ -1,9 +1,16 @@
 import Challenge, { siteKey } from "./Challenge";
-import { attempts, idleLimit } from "./limits";
+import { attempts, expired } from "./limits";
 import { createRoot } from "react-dom/client";
 import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import type { User } from "@supabase/supabase-js";
-import { db, hasGoogle, loadClient, resumeAuth, configured } from "./client";
+import {
+  db,
+  hasGoogle,
+  loadClient,
+  resumeAuth,
+  configured,
+  lockIdleAccount,
+} from "./client";
 import {
   ArrowRight,
   Eye,
@@ -38,6 +45,7 @@ function Auth() {
   const [message, notify] = useState(""),
     [show, reveal] = useState(false),
     [remember, keep] = useState(localStorage.veyloRemember === "yes");
+  const [locked, lock] = useState(false);
   const [email, setEmail] = useState(""),
     [password, pass] = useState("");
   const [accepted, accept] = useState(false);
@@ -85,7 +93,11 @@ function Auth() {
             if (
               session &&
               event === "SIGNED_IN" &&
-              !localStorage.getItem("veylo.active." + session.user.id)
+              (!localStorage.getItem("veylo.active." + session.user.id) ||
+                expired(
+                  localStorage.getItem("veylo.active." + session.user.id),
+                  Date.now(),
+                ))
             )
               localStorage.setItem(
                 "veylo.active." + session.user.id,
@@ -134,30 +146,52 @@ function Auth() {
     };
   }, []);
   useEffect(() => {
-    if (!user) return;
+    if (!user || locked) return;
     const key = "veylo.active." + user.id;
-    let last = Number(localStorage.getItem(key)) || Date.now();
+    const initial = localStorage.getItem(key);
+    let last = initial === null ? Date.now() : Number(initial);
+    let ended = false;
     const activity = (event?: Event) => {
+      if (ended) return;
       const now = Date.now();
-      last = Math.max(last, Number(localStorage.getItem(key)) || 0);
-      if (now - last >= idleLimit) {
-        db?.auth.signOut({ scope: "local" }).catch(() => {});
+      const saved = localStorage.getItem(key);
+      if (saved !== null && !expired(saved, now))
+        last = Math.max(last, Number(saved));
+      if (expired(String(last), now) || expired(saved, now)) {
+        ended = true;
+        event?.stopImmediatePropagation();
+        if (event?.cancelable) event.preventDefault();
+        // Remove private UI immediately even without a working network.
+        // The expired marker also keeps a stale refresh from being resumed.
+        lock(true);
+        lockIdleAccount(user.id);
         return;
       }
-      if (event && now - last > 30000) {
+      if (
+        event &&
+        ["keydown", "pointerdown"].includes(event.type) &&
+        now - last > 30000
+      ) {
         last = now;
         localStorage.setItem(key, String(now));
       }
     };
-    if (!localStorage.getItem(key)) localStorage.setItem(key, String(last));
+    if (initial === null) localStorage.setItem(key, String(last));
+    activity();
     const id = setInterval(activity, 60000);
-    const events = ["pointerdown", "keydown", "focus"];
-    events.forEach((k) => window.addEventListener(k, activity));
+    const events = [
+      "pointerdown",
+      "keydown",
+      "focus",
+      "pageshow",
+      "visibilitychange",
+    ];
+    events.forEach((k) => window.addEventListener(k, activity, true));
     return () => {
       clearInterval(id);
-      events.forEach((k) => window.removeEventListener(k, activity));
+      events.forEach((k) => window.removeEventListener(k, activity, true));
     };
-  }, [user?.id]);
+  }, [user?.id, locked]);
   const passkeys =
     import.meta.env.VITE_PASSKEYS === "enabled" &&
     window.isSecureContext &&
@@ -278,11 +312,26 @@ function Auth() {
       wait(false);
     }
   }
+  if (locked)
+    return (
+      <main className="shell">
+        <article className="personal">
+          <h1>Session expired</h1>
+          <p>
+            Your workspace was closed after inactivity. Sign in again to
+            continue.
+          </p>
+          <button className="primary" onClick={() => location.replace("/")}>
+            Return to sign in
+          </button>
+        </article>
+      </main>
+    );
   if (loading) return <p role="status">Opening Veylo…</p>;
   if (user && mode !== "reset")
     return (
       <Suspense fallback={<p>Loading your planner…</p>}>
-        {import.meta.env.VITE_WORKSPACE_MFA === "enabled" ? (
+        {import.meta.env.VITE_CHECK_WORKSPACE_SESSION !== "fixture" ? (
           <StepUp key={user.id}>
             <Planner
               key={user.id}

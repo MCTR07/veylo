@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { expired } from "./limits";
+import { expired, forgetIdleAccount } from "./limits";
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 export const configured =
@@ -13,6 +13,13 @@ export async function hasGoogle() {
   });
   return response.ok && (await response.json()).external?.google === true;
 }
+const authKey = configured
+  ? "sb-" + new URL(url).hostname.split(".")[0] + "-auth-token"
+  : "";
+export function lockIdleAccount(owner: string) {
+  forgetIdleAccount([sessionStorage, localStorage], authKey, owner);
+}
+
 const store = () =>
   localStorage.veyloRemember === "yes" ? localStorage : sessionStorage;
 const storage = {
@@ -26,8 +33,7 @@ const storage = {
           id &&
           expired(localStorage.getItem("veylo.active." + id), Date.now())
         ) {
-          store().removeItem(k);
-          localStorage.removeItem("veylo.active." + id);
+          lockIdleAccount(id);
           return null;
         }
       } catch {
@@ -77,9 +83,7 @@ export const resumeAuth =
   (location.pathname === "/reset" ||
     !!location.search ||
     !!location.hash ||
-    !!store().getItem(
-      "sb-" + new URL(url).hostname.split(".")[0] + "-auth-token",
-    ) ||
+    !!store().getItem(authKey) ||
     sessionStorage.veyloReset === "1");
 
 export async function readBoard(owner: string, space = "") {

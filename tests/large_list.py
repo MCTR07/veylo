@@ -128,6 +128,8 @@ with sync_playwright() as pw:
         print("Observed INP samples for this scripted view (ms)",page.evaluate("samples"),flush=True)
     assert not errors,errors
     page.clock.set_fixed_time(datetime.datetime(2026,12,27,10,tzinfo=datetime.timezone.utc))
+    # Keep the fixture login on the same clock as the reminder dates.
+    page.evaluate("id=>localStorage.setItem('veylo.active.'+id,String(Date.now()))",person["id"])
     page.reload()
     page.set_viewport_size(dict(width=1366,height=768))
     work.click()

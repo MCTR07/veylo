@@ -148,3 +148,7 @@ The open workspace now groups reminders, checks permissions and observes device-
 ## Mobile and desktop panel checks · P1 · L1178, L1190, L1192, L1194
 
 Run the editor tests on physical devices with the system keyboard and alternative keyboards, different input languages, text scaling and a screen reader. Include autofill, hardware keyboard, floating keyboard, rotation, browser toolbar expansion, screen cutouts, split screen and folding. Check every form beyond Quick Add. The emulated viewport result covers a scripted geometry change. It cannot verify thumb reach, platform keyboard rendering or screen-reader output.
+
+## Hosted session verification · P0 · L0776–0779, L0791, L0861
+
+The client now requires a verified current session before showing a locally saved planner on any connected deployment. Confirm that the staged session RPC is installed, grants are restricted and a verified owner can still complete enrollment. Test valid users with and without optional MFA, enrolled owners and restricted seats, revoked sessions, blocked accounts, expired access, offline tab restore, simultaneous tabs, fresh login and recovery after a failed local storage operation. Confirm that local credential removal and server-side revocation are independently observable. No staging or live auth policies have been changed. Keep production at its approved build.

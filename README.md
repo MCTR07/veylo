@@ -126,3 +126,9 @@ Open Insights to see current announcements and reminders, review an item, snooze
 ### Editing on a small screen
 
 Use Quick Add in the bottom navigation. The editor follows the visible height and lets you scroll to the primary action when the keyboard leaves very little space. Escape or Close cancels the draft. On desktop, use Expand editor for a wider panel or set an exact width under Insights → Appearance. The setting belongs to this workspace. Returning to the original appearance also resets the editor to 455 pixels.
+
+### Session checks before local data
+
+Every connected deployment must support the session check in session_controls.sql before planner access. Install and test the complete migration sequence in BLOCKERS.md on isolated staging first. Set VITE_WORKSPACE_MFA=enabled for the matching account controls and alerts. Omitting this flag no longer skips the server check. Only the intercepted local browser fixture can run without it.
+
+The browser closes an idle workspace after seven days without a pointer or keyboard action. Returning to a sleeping tab triggers another check. Use **Return to sign in** and verify the same account to recover an existing draft. Local expiry removes that account's cached credentials from accessible browser storage. It cannot confirm server-side revocation offline. Unsynced drafts remain on the device until a successful save. Use a trusted browser profile.
