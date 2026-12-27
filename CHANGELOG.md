@@ -174,5 +174,10 @@ Preview includes command search, widget width and drag controls, timer recovery 
 ## V4.9 stabilization · checkpoint 22
 
 - Added on-demand sign-in history to Security Center. The proposed private table keeps a single record per verified session, including whether MFA was verified. It can distinguish a blocked session from one that ended.
-- Added an owner-scoped history read and a separate database maintenance routine for old receipts. Neither has been installed on hosted systems.
+- Added an account-scoped history read and a separate database maintenance routine for old receipts. Neither has been installed on hosted systems.
 - Moved the session settings interface out of the initial planner download. Kept sign-in alerts available in the workspace.
+
+## V4.9 stabilization · checkpoint 23
+
+- Moved Profile, Teams and draft comparison code out of the initial Home download. Kept the draft export and size limit checks immediately available. Teams setup now waits for Profile and moves focus to the application ID.
+- Added a loading heading and error recovery around each deferred planner screen. Suppressed the reload action when the board has pending changes. If comparison code is unavailable, retain both versions and allow separate downloads without enabling a merge.

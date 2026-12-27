@@ -1,6 +1,6 @@
 import {inputTime,manualDeadline,ticketRule} from "./ticketSla";
 import { trackEditorViewport } from "./editorViewport";
-import { storedSize } from "./restore";
+import { storedSize } from "./storedSize";
 import { WorkRows, WorkSearch } from "./WorkRows";
 import {SessionAlert} from "./SessionAlert"
 import {inkFor,rememberFilter,recordInsights,recentBoards,type RecentBoard} from "./premium"
@@ -10,21 +10,24 @@ import {recordTransitions} from "./modules"
 import { combination, ticketMatches, queues, type Queue } from "./workspace";
 import { GraduationCap, BriefcaseBusiness } from "lucide-react";
 import { defaults, initBoard as prepare } from "./dailyModel";
-import Teams, { publicId } from "./Teams";
+import { publicId } from "./teamSettings";
+import { PageLoad } from "./PageLoad";
 import { UsersRound } from "lucide-react";
-import { Home, Profile } from "./Personal";
+import { Home } from "./Personal";
 import { House, UserRound, Timer } from "lucide-react";
 import { Redo2, BookOpen } from "lucide-react";
 import { DraftReview } from "./DraftReview"
 import { DraftStorage } from "./draftStorage"
-import {download} from "./RestorePanel"
+import { download } from "./download";
 import { db, readBoard, writeBoard } from "./client";
-import { useState, useEffect, useRef, lazy, Suspense } from "react";
+import { useState, useEffect, useRef, lazy } from "react";
 import { ShieldCheck } from "lucide-react";
 import { useControl } from "./control";
 import Command from "./Command";
 import {Plug} from "lucide-react";
 import { Sparkles } from "lucide-react";
+const Profile = lazy(() => import("./Profile"));
+const Teams = lazy(() => import("./Teams"));
 const Daily = lazy(() => import("./Daily"));
 const Tour = lazy(() => import("./Daily").then(m => ({default: m.Tour})));
 const Intelligence=lazy(()=>import("./Intelligence"));
@@ -515,7 +518,9 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
       ),
     );
   }
-  function nav(p: string) {
+  const openTeams = useRef(false);
+  function nav(p: string, setupTeams = false) {
+    openTeams.current = setupTeams;
     go(p);
     setQueue("All tickets");
     if (p === "Tickets" || p === "Tasks") periodSet(0);
@@ -908,8 +913,9 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
       </section>
     );
   const profile = (
+    <PageLoad key="Profile" name="Profile" saved={readyForSwitch}>
     <Profile
-      {...{ b, owner, update, logout }}
+      {...{ b, owner, update, logout, openTeams }}
       account={() => open({ kind: "sync" })}
       replay={() => {
         nav("Home");
@@ -920,6 +926,7 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
         if (first) guide(0);
       }}
     />
+    </PageLoad>
   );
   if (!b.profile)
     return (
@@ -1122,7 +1129,7 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
           </button>
         </div>
       </aside>
-      {tour >= 0 && <Suspense fallback={<p role="status">Opening tour…</p>}><Tour {...{ tour, guide, update }} /></Suspense>}
+      {tour >= 0 && <PageLoad key="Tour" name="tour" saved={readyForSwitch}><Tour {...{ tour, guide, update }} /></PageLoad>}
       <nav className="dock" aria-label="Primary">
         <button onClick={() => nav("Home")}>
           <House />
@@ -1200,22 +1207,14 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
         )}
         {page!=="Security Center"&&<SessionAlert open={()=>nav("Security Center")}/>}
         {(control.maintenance || control.announcements.length>0) && <section className="ownerNotice" aria-label="Service notices">{control.maintenance&&<p><strong>Maintenance:</strong> cloud workspace is read-only for regular users.</p>}{control.announcements.map(a=><p key={a.id}>{a.body}</p>)}</section>}
-        {page==="Intelligence"?<Suspense fallback={<p>Loading…</p>}><Intelligence {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="My modules"?<Suspense fallback={<p>Loading…</p>}><Modules {...{b,today,edit,update,plan,nav,owner,control,space,switchSpace}} ready={["Cloud ready","Saved"].includes(sync)&&!stop&&!control.maintenance}/></Suspense>:page==="Security Center"?<Suspense fallback={<p>Loading…</p>}><Security ready={["Cloud ready","Saved"].includes(sync)&&!stop&&!control.maintenance} {...{b,today,edit,update,plan,nav,owner,control,reload}}/></Suspense>:page==="Insights"?<Suspense fallback={<p>Loading…</p>}><Insights {...{b,today,edit,update,plan,nav,owner,control}}/></Suspense>:page==="Integrations"?<Suspense fallback={<p>Loading integrations…</p>}><Connections space={space} replace={save} enabled={["Saved","Cloud ready"].includes(sync)&&!control.maintenance&&!stop} {...{b,nav,update,today}} teams={control.flags.teams}/></Suspense>:page === "Owner Control Center" ? <Suspense fallback={<p>Opening owner controls…</p>}><OwnerCenter {...{control,available,reload}}/></Suspense> : page === "Microsoft Teams" && !control.flags.teams ? <article><p>Microsoft Teams is temporarily hidden.</p></article> : page === "Microsoft Teams" ? (
+        {page==="Intelligence"?<PageLoad key="Intelligence" name="Intelligence" saved={readyForSwitch}><Intelligence {...{b,today,edit,update,plan,nav,owner,control}}/></PageLoad>:page==="My modules"?<PageLoad key="Modules" name="My modules" saved={readyForSwitch}><Modules {...{b,today,edit,update,plan,nav,owner,control,space,switchSpace}} ready={["Cloud ready","Saved"].includes(sync)&&!stop&&!control.maintenance}/></PageLoad>:page==="Security Center"?<PageLoad key="Security" name="Security Center" saved={readyForSwitch}><Security ready={["Cloud ready","Saved"].includes(sync)&&!stop&&!control.maintenance} {...{b,today,edit,update,plan,nav,owner,control,reload}}/></PageLoad>:page==="Insights"?<PageLoad key="Insights" name="Insights" saved={readyForSwitch}><Insights {...{b,today,edit,update,plan,nav,owner,control}}/></PageLoad>:page==="Integrations"?<PageLoad key="Connections" name="Integrations" saved={readyForSwitch}><Connections space={space} replace={save} enabled={["Saved","Cloud ready"].includes(sync)&&!control.maintenance&&!stop} {...{b,nav,update,today}} teams={control.flags.teams}/></PageLoad>:page === "Owner Control Center" ? <PageLoad key="OwnerCenter" name="Owner Control Center" saved={readyForSwitch}><OwnerCenter {...{control,available,reload}}/></PageLoad> : page === "Microsoft Teams" && !control.flags.teams ? <article><p>Microsoft Teams is temporarily hidden.</p></article> : page === "Microsoft Teams" ? (
+          <PageLoad key="Teams" name="Microsoft Teams" saved={readyForSwitch}>
           <Teams
             key={b.profile.teamsId || publicId}
             id={b.profile.teamsId || publicId}
-            settings={() => {
-              nav("Profile");
-              requestAnimationFrame(() => {
-                const el =
-                  document.querySelector<HTMLDetailsElement>(".teamsSetup");
-                if (el) {
-                  el.open = true;
-                  el.scrollIntoView({ block: "center" });
-                }
-              });
-            }}
+            settings={() => nav("Profile", true)}
           />
+          </PageLoad>
         ) : page === "Home" ? (
           <Home
             hideHome={() => setPrivacy(true)}
@@ -1224,8 +1223,7 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
         ) : page === "Profile" ? (
           profile
         ) : page === "Daily planner" ? (
-          <Suspense fallback={<p role="status">Opening planner…</p>}>
-          <Daily
+          <PageLoad key="Daily" name="planner" saved={readyForSwitch}><Daily
             key={visit}
             timer={timer}
             entry={entry}
@@ -1246,7 +1244,7 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
               edit,
             }}
           />
-          </Suspense>
+          </PageLoad>
         ) : (
           <article>
             <section className="hero">

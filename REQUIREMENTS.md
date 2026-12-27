@@ -9,7 +9,7 @@ AWAITING means implemented and awaiting independent verification. For recent sig
 |Section|Implementation or review target|Test family|Dependency|
 |---|---|---|---|
 |4.5|Connections.tsx, SourceInfo.tsx | owner_browser.py | OAuth|
-|4.5.1|providers.ts, Teams.tsx, CalendarPublish.tsx, calendarWrite.ts, ../supabase/proposals/calendar.sql, Connections.tsx, exchange.ts, taskRefresh.ts, modules.ts, TaskPublish.tsx, taskWrite.ts, TaskSync.tsx, taskCallback.ts, ../api/task-sync.js, ../lib/taskFeed.js, ../supabase/proposals/task_grants.sql | workspace.test.mjs, providers.test.mjs, calendar-write.test.mjs, owner.test.mjs, task-refresh.test.mjs, owner_browser.py, task-write.test.mjs, task-sync.test.mjs, grants.test.mjs, security_browser.py | OAuth|
+|4.5.1|providers.ts, Teams.tsx, teamSettings.ts, Profile.tsx, CalendarPublish.tsx, calendarWrite.ts, ../supabase/proposals/calendar.sql, Connections.tsx, exchange.ts, taskRefresh.ts, modules.ts, TaskPublish.tsx, taskWrite.ts, TaskSync.tsx, taskCallback.ts, ../api/task-sync.js, ../lib/taskFeed.js, ../supabase/proposals/task_grants.sql | workspace.test.mjs, providers.test.mjs, calendar-write.test.mjs, owner.test.mjs, task-refresh.test.mjs, owner_browser.py, task-write.test.mjs, task-sync.test.mjs, grants.test.mjs, security_browser.py | OAuth|
 |4.5.2|providers.ts, Connections.tsx, CalendarPublish.tsx, calendarWrite.ts, ../supabase/proposals/calendar.sql, exchange.ts, taskRefresh.ts, modules.ts, TaskPublish.tsx, taskWrite.ts, TaskSync.tsx, taskCallback.ts, ../api/task-sync.js, ../lib/taskFeed.js, ../supabase/proposals/task_grants.sql | providers.test.mjs, calendar-write.test.mjs, owner.test.mjs, owner_browser.py, task-refresh.test.mjs, task-write.test.mjs, task-sync.test.mjs, grants.test.mjs, security_browser.py | OAuth|
 |4.5.3|exchange.ts, Connections.tsx, Daily.tsx | exchange.test.mjs | Web|
 |4.5.4|providers.ts, exchange.ts, Connections.tsx, taskRefresh.ts, modules.ts, TaskPublish.tsx, taskWrite.ts, TaskSync.tsx, taskCallback.ts, ../api/task-sync.js, ../lib/taskFeed.js, ../supabase/proposals/task_grants.sql | providers.test.mjs, task-refresh.test.mjs, owner_browser.py, task-write.test.mjs, task-sync.test.mjs, grants.test.mjs, security_browser.py | OAuth|
@@ -17,13 +17,13 @@ AWAITING means implemented and awaiting independent verification. For recent sig
 |4.6.1|Intelligence.tsx, WorkingHours.tsx, LocalCoach.tsx, coach.ts, workHours.ts, suggest.ts | work-hours.test.mjs, suggest.test.mjs, owner_browser.py | Web|
 |4.6.2|Intelligence.tsx, WorkingHours.tsx, workHours.ts, suggest.ts, coach.ts, restore.ts | work-hours.test.mjs, suggest.test.mjs, owner_browser.py | Web|
 |4.6.3|Assistant.tsx, ../api/assist.js, ../supabase/proposals/ai_limits.sql | assist.test.mjs, assistant-safety.test.mjs, owner.test.mjs, owner_browser.py | AI|
-|4.7|Modules.tsx, ModuleDetails.tsx, WorkflowTools.tsx, Spaces.tsx, Personal.tsx, workspace.ts | workspace.test.mjs, workflows.test.mjs, modules.test.mjs, owner_browser.py | Web|
+|4.7|Modules.tsx, ModuleDetails.tsx, WorkflowTools.tsx, Spaces.tsx, Personal.tsx, Profile.tsx, homeWidgets.ts, workspace.ts | workspace.test.mjs, workflows.test.mjs, modules.test.mjs, owner_browser.py | Web|
 |4.8|Security.tsx, OwnerCenter.tsx | owner.test.mjs | DB|
 |4.8.2|AccountAccess.tsx, RecentSignIns.tsx, SessionAlert.tsx, Security.tsx, SignInMethods.tsx, main.tsx, StepUp.tsx, ../supabase/proposals/session_controls.sql, limits.ts, ../lib/environment.js, ../vite.config.ts | owner.test.mjs, sign-ins.test.mjs, isolation.test.mjs, security_browser.py, owner_browser.py, session-guard.test.mjs | DB|
 |4.8.3|../supabase, client.ts, draftStorage.ts, DraftReview.tsx, ../supabase/proposals/integrity.sql, ../STORAGE.md | rehearsal.test.mjs, owner.test.mjs, access.test.mjs, guard.test.mjs, draft-storage.test.mjs, conflicts.test.mjs, security_browser.py | DB|
 |4.8.4|main.tsx, ../vercel.json, client.ts, ../api/assist.js, limits.ts, ../lib/environment.js, ../vite.config.ts | isolation.test.mjs, assistant-safety.test.mjs, owner.test.mjs, session-guard.test.mjs, security_browser.py | DB|
-|4.8.5|../scripts/recovery.mjs, Connections.tsx, restore.ts, DraftReview.tsx, ArchiveReview.tsx, retention.ts | rehearsal.test.mjs, recovery.test.mjs, retention.test.mjs, restore.test.mjs, conflicts.test.mjs, browser.py | DB|
-|4.9|Planner.tsx, Personal.tsx, DraftReview.tsx, draftStorage.ts, restore.ts | daily.test.mjs, owner_browser.py, browser.py, draft-storage.test.mjs, conflicts.test.mjs | Web|
+|4.8.5|../scripts/recovery.mjs, Connections.tsx, restore.ts, storedSize.ts, download.ts, DraftReview.tsx, ArchiveReview.tsx, retention.ts | rehearsal.test.mjs, recovery.test.mjs, retention.test.mjs, restore.test.mjs, conflicts.test.mjs, browser.py | DB|
+|4.9|Planner.tsx, Personal.tsx, Profile.tsx, homeWidgets.ts, DraftReview.tsx, draftStorage.ts, restore.ts | daily.test.mjs, owner_browser.py, browser.py, draft-storage.test.mjs, conflicts.test.mjs | Web|
 |4.9.2|Daily.tsx, Planner.tsx, PlanningViews.tsx, usePrioritySwap.ts, WorkRows.tsx, windowing.ts, usePrinting.ts | daily.test.mjs, premium.test.mjs, browser.py, display.py, large_list.py, windowing.test.mjs | Web|
 |4.9.3|Command.tsx | owner_browser.py | Web|
 |4.9.4|Daily.tsx, BreakClock.tsx, Ambience.tsx | browser.py | Web|
@@ -32,13 +32,13 @@ AWAITING means implemented and awaiting independent verification. For recent sig
 |4.9.7|Insights.tsx, notifications.ts, Reminders.tsx, ../public/sw.js | premium.test.mjs, notifications.test.mjs, large_list.py, owner_browser.py | Push|
 |4.9.8|Insights.tsx, studio.css | owner_browser.py | Web|
 |5|personal.css, v4.css, Planner.tsx, Insights.tsx, editorViewport.ts | display.py, touch.py, owner_browser.py, restore.test.mjs | Device|
-|6|bootstrap.ts, main.tsx, Planner.tsx, Personal.tsx, WorkRows.tsx, windowing.ts, ../vite.config.ts | owner_browser.py, large_list.py, windowing.test.mjs, home-lighthouse.mjs, Lighthouse | Device|
-|7|dailyModel.ts, Personal.tsx | daily.test.mjs, owner_browser.py | Web|
+|6|bootstrap.ts, main.tsx, PageLoad.tsx, DraftReview.tsx, Planner.tsx, Personal.tsx, Profile.tsx, homeWidgets.ts, WorkRows.tsx, windowing.ts, ../vite.config.ts | browser.py, owner_browser.py, large_list.py, windowing.test.mjs, home-lighthouse.mjs, Lighthouse | Device|
+|7|dailyModel.ts, Personal.tsx, Profile.tsx, homeWidgets.ts | daily.test.mjs, owner_browser.py | Web|
 |8|../tests | all test suites | QA|
 |4|personal.css, studio.css | display.py | Web|
 |Other|../PROGRESS.md, ../README.md | review and CI | Release|
 |4.7.1|Planner.tsx, Modules.tsx, Attachments.tsx, ModuleDetails.tsx, TicketRules.tsx, ticketSla.ts, modules.ts, ../supabase/proposals/attachments.sql, ../supabase/proposals/integrity.sql | modules.test.mjs, ticket-sla.test.mjs, rehearsal.test.mjs, owner.test.mjs, browser.py, owner_browser.py | DB|
-|4.9.1|Personal.tsx, Planner.tsx, premium.ts | premium.test.mjs, owner_browser.py, display.py, home-lighthouse.mjs | Web|
+|4.9.1|Personal.tsx, Profile.tsx, homeWidgets.ts, Planner.tsx, premium.ts | premium.test.mjs, owner_browser.py, display.py, home-lighthouse.mjs | Web|
 |4.8.1|Security.tsx, Support.tsx, CalendarAccess.tsx, ../supabase/proposals/security.sql, ../supabase/proposals/support.sql, ../supabase/proposals/calendar.sql | owner.test.mjs, owner_browser.py | DB|
 |2|../PROGRESS.md, ../scripts/check-secrets.py | isolation.test.mjs, access.test.mjs | QA|
 |9|../.github/workflows, ../PROGRESS.md | register.test.mjs, review and CI | Release|

@@ -1,0 +1,16 @@
+export const widgets = [
+  "Priorities",
+  "This week",
+  "Deadlines",
+  "Quick notes",
+  "Briefing",
+  "Evening review",
+  "Activity",
+  "Spaces",
+  "Goals",
+  "Meetings",
+  "This month",
+  "Habit progress",
+  "Imports",
+  "Recently opened",
+];

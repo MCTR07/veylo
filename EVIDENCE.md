@@ -170,3 +170,12 @@ A regression covered two different instants with the same local minute. It initi
 |L1226.320–L1229.3840, L1261|The intercepted browser flow checks access denial, retry, empty, refresh, a second open and no session ID in the history list. The open list stays visible during the Security Center accessibility and width checks.|Complete device, screen-reader and network interruption checks on the hosted build.|
 
 Run `node --test tests/sign-ins.test.mjs tests/owner.test.mjs tests/rehearsal.test.mjs tests/grants.test.mjs` with Node 24. The database tests use PGlite and generated identities. The maintenance test expires 1,001 synthetic receipts across two batches, then verifies an empty pass. Run `python tests/owner_browser.py` once for each CI browser. The interface tests intercept the database requests.
+
+## Checkpoint 23
+
+|IDs|Checks|Limits|
+|---|---|---|
+|L1252, L1253, L1259, L1264|A Chromium test interrupts the first Profile code download before onboarding. It checks the error and a clean reload without writing a workspace. On a later signed-in page it checks that Profile, Teams and the restore module were absent from the initial requests. Teams setup loads its connector and opens the correct Profile field after mount.|Simulated user, local production-mode build, intercepted server. Verify actual cold and warm caches, assistive technology and slow network return on staging.|
+|L0813, L0885–0892, L1332|Interrupt the comparison module request during a draft conflict. The test downloads both separate files, parses the task title in each, checks the draft storage and cloud copy and confirms that no merge can be submitted. Reload and repeat the full stale-revision and successful merge scenarios.|Two synthetic snapshots. Confirm two simultaneous authenticated clients and backup encryption on a disposable system.|
+
+Run `python tests/browser.py` followed by `ROLE_TEST=1 python tests/browser.py` with the Chromium QA configuration in CI. Use [the Home measurement instructions](#checkpoint-20) separately. The smaller initial file size is a build observation. It cannot establish loading time on real phones.

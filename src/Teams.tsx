@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 import type { PublicClientApplication, AccountInfo } from "@azure/msal-browser";
 import { joinedTeams, type Team } from "./teamGraph";
 const scopes = ["https://graph.microsoft.com/Team.ReadBasic.All"];
-export const callback = location.origin + "/teams-callback.html";
-export const publicId = import.meta.env.VITE_TEAMS_CLIENT_ID || "";
+import { callback } from "./teamSettings";
 export default function Teams({
   id,
   settings,

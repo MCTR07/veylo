@@ -148,3 +148,7 @@ The clock runs through nights and weekends. A manual deadline takes precedence. 
 On an isolated installation with the session proposal, choose **Security Center** and expand **Recent sign-ins**. Review the time, MFA indicator and session state. Select **Refresh sign-in history** to check again. To stop another active session from using Veylo cloud services, select **Block access** beside it in the active sessions list. Review your password and authenticator if you see an unfamiliar sign-in.
 
 The history covers up to 20 sign-ins from the past 30 days that passed a Veylo session check. It cannot show failed attempts or reconstruct older sign-ins. A session missing from the provider's session table appears as ended. Blocking prevents further Veylo cloud requests. Previously saved offline copies can remain on that device.
+
+### If a page cannot open
+
+Check your connection. If your changes are saved, use **Reload to try again**. Otherwise, back up your changes before reloading or leaving. When the comparison tool cannot load, the draft review can still download the device copy and any available cloud copy separately. Store both privately. A comparison failure leaves the merge disabled.

@@ -73,7 +73,15 @@ with sync_playwright() as pw:
  assert not auth_requests
  page.locator("input[type=password]").fill("mock-password")
  terms.check()
+ if os.getenv("ROLE_TEST"):
+  # Simulate the settings download failing once on a clean first sign-in.
+  profile_part="**/assets/Profile-*.js"
+  page.route(profile_part,lambda route:route.abort(),times=1)
  btn('Sign in').click()
+ if os.getenv("ROLE_TEST"):
+  page.get_by_text("Could not open Profile.",exact=True).wait_for()
+  assert not data and not errors
+  btn("Reload to try again").click()
  label('Preferred name').fill('Rushi')
  width(320)
  if os.getenv('ROLE_TEST'):
@@ -132,9 +140,15 @@ with sync_playwright() as pw:
   btn('Saved').wait_for()
   assert data['board']['items'][-1]['space']=='College'
   assert not errors,errors
+  # Opening Teams should load the connector only when it is selected.
+  def scripts():
+   return page.evaluate("""performance.getEntriesByType('resource').map(r=>new URL(r.name).pathname).filter(p=>p.endsWith('.js'))""")
+  assert not any(p.startswith(("/assets/Teams-","/assets/Profile-","/assets/restore-")) for p in scripts())
   btn("Microsoft Teams").click()
   btn("Set up in Profile").click()
   label("Application (client) ID").wait_for()
+  assert all(any(p.startswith("/assets/"+name+"-") for p in scripts()) for name in ["Profile","Teams"])
+  print("Profile download failure, reload and delayed Teams settings navigation passed.",flush=True)
   page.get_by_text('Mix professions & features').click()
   label("IT employee").check()
   label("Bugs").uncheck()
@@ -306,6 +320,20 @@ with sync_playwright() as pw:
  data['revision']+=1
  page.reload()
  btn("Device draft").click()
+ page.route("**/assets/restore-*.js",lambda route:route.abort(),times=1)
+ btn("Review cloud changes").click()
+ page.get_by_text("Could not load the comparison tool.",exact=False).wait_for()
+ assert not btn("Save reviewed merge").count()
+ for side,title in [("device","Device title"),("cloud","Cloud title")]:
+  with page.expect_download() as receipt:
+   btn("Download "+side+" copy").click()
+  with receipt.value.path().open() as saved:
+   assert json.load(saved)["items"][0]["title"]==title
+ assert data['board']['items'][0]['title']=="Cloud title"
+ assert page.evaluate("k=>JSON.parse(localStorage.getItem(k)).items[0].title",draft_key)=="Device title"
+ print("Comparison download failure preserved separate downloadable copies and prevented a merge.",flush=True)
+ page.reload()
+ btn("Device draft").click()
  btn("Review cloud changes").click()
  btn("Save reviewed merge").wait_for()
  assert btn("Save reviewed merge").is_disabled()
@@ -351,6 +379,7 @@ with sync_playwright() as pw:
  with page.expect_download() as dl:btn('Excel CSV').click()
  assert 'Phase' in dl.value.path().read_text()
  btn('Profile').click()
+ page.get_by_role("heading",name="Your profile",level=1,exact=True).wait_for()
  width(320)
  axe()
  label('Preferred name').fill('Sam')

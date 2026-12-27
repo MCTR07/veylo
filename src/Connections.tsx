@@ -8,7 +8,7 @@ import { recordInsights } from "./premium";
 import { SourceInfo } from "./SourceInfo";
 import TaskPublish from "./TaskPublish";
 import CalendarPublish from "./CalendarPublish";
-import { callback, publicId } from "./Teams";
+import { callback, publicId } from "./teamSettings";
 import {
   pull,
   services,

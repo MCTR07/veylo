@@ -115,6 +115,7 @@ with sync_playwright() as pw:
  btn('Board').click()
  check('board')
  page.locator('aside .profile').click()
+ page.get_by_role('heading',name='Your profile',level=1,exact=True).wait_for()
  check('profile')
  print(engine,b.version,len(stages)*len(sizes),'checks',len(errors),'problem groups')
  assert not errors,str(errors)[:1200]

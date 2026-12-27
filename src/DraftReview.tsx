@@ -1,16 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { readBoard } from "./client";
-import { download } from "./RestorePanel";
-import {
-  reconcile,
-  restore,
-  reviewConflicts,
-  type Choice,
-  type Overlap,
-} from "./restore";
-
+import { download } from "./download";
+import type { Choice, Overlap } from "./restore";
 type Board = Record<string, any>;
 type Review = {
+  tools: typeof import("./restore");
   device: Board;
   cloud?: Board;
   base: Board | null;
@@ -69,7 +63,12 @@ export function DraftReview({
     const turn = request.current;
     wait(true);
     try {
-      const { board: cloud, version: revision } = await readBoard(owner, space);
+      // Keep local export ready offline. Validation is required before
+      // review and its module stays paired with the reviewed revision.
+      const [{ board: cloud, version: revision }, tools] = await Promise.all([
+        readBoard(owner, space),
+        import("./restore").catch(() => null),
+      ]);
       if (turn !== request.current) return;
       if (!cloud && (hasCloudHistory || base || revision)) {
         notify(
@@ -86,10 +85,18 @@ export function DraftReview({
           return;
         }
       }
+      if (!tools) {
+        notify(
+          "Could not load the comparison tool. Back up your changes before reloading. No changes were sent.",
+        );
+        return;
+      }
       try {
-        const conflicts = cloud ? reviewConflicts(base!, device, cloud) : [];
-        if (!cloud) restore(JSON.stringify(device), device);
-        show({ device, cloud, revision, base, conflicts });
+        const conflicts = cloud
+          ? tools.reviewConflicts(base!, device, cloud)
+          : [];
+        if (!cloud) tools.restore(JSON.stringify(device), device);
+        show({ device, cloud, revision, base, conflicts, tools });
       } catch {
         notify(
           "These copies could not be compared safely. Download both and check the workspace format.",
@@ -116,8 +123,13 @@ export function DraftReview({
     let next: Board;
     try {
       next = preview.cloud
-        ? reconcile(preview.base!, preview.device, preview.cloud, choices)
-        : restore(JSON.stringify(preview.device), preview.device);
+        ? preview.tools.reconcile(
+            preview.base!,
+            preview.device,
+            preview.cloud,
+            choices,
+          )
+        : preview.tools.restore(JSON.stringify(preview.device), preview.device);
     } catch {
       notify(
         "This combination is invalid. Check references, task order and workspace size before saving.",
