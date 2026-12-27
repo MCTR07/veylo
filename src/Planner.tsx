@@ -173,7 +173,12 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
   }
   const [b, set] = useState<any>(defaults),
     [sync, report] = useState("Connecting…"),
-    [page, go] = useState("Home"),
+    [page, go] = useState(() => {
+      const url = new URL(window.location.href);
+      const views = url.searchParams.getAll("view");
+      return url.pathname === "/" && views.length === 1 && views[0] === "insights"
+        ? "Insights" : "Home";
+    }),
     [board, mode] = useState(false),
     [q, search] = useState(""),
     [filter, F] = useState<any>({}),
@@ -184,6 +189,16 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
     [mobile, menu] = useState(false),
     [past, history] = useState<any[]>([]),
     [sizes, resize] = useState<any>({});
+  // Consume the fixed reminder destination once, after authenticated Board
+  // mounting. Preserve other query parameters and authentication fragments.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const views = url.searchParams.getAll("view");
+    if (url.pathname === "/" && views.length === 1 && views[0] === "insights") {
+      url.searchParams.delete("view");
+      window.history.replaceState(window.history.state, "", url);
+    }
+  }, []);
   // During maintenance, covering Home must still work without a database write.
   const [localPrivacy, setLocalPrivacy] = useState<boolean>();
   const covered = page === "Home" && (localPrivacy ?? b.profile?.private);

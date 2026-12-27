@@ -196,3 +196,21 @@ test("a distinct timed SLA and an untimed work day never generate spurious midni
   assert.equal(new Set(due.map((x) => x.id)).size, 3);
   assert.equal(desktopBatch(b, now, []).length, 2);
 });
+
+test("shared receipt migration does not reissue an old tab's notification and prunes expired receipts", async () => {
+  const board = create([item(1), item(2)]);
+  const key = "migration";
+  const stale = "3@2026-12-20";
+  const shared = new Map([[key, JSON.stringify([stale, "1@" + today])]]);
+  const old = new Map([[key, JSON.stringify(["2@" + today])]]);
+  let shown = 0;
+  await deliverBatch({
+    board, key, now, active: () => true,
+    storage: { getItem: k => shared.get(k) ?? null, setItem: (k,v) => shared.set(k,v) },
+    legacyStorage: { getItem: k => old.get(k) ?? null, removeItem: k => old.delete(k) },
+    show: async () => { shown++; },
+  });
+  assert.equal(shown, 0);
+  assert.equal(old.size, 0);
+  assert.deepEqual(JSON.parse(shared.get(key)), ["1@" + today, "2@" + today]);
+});

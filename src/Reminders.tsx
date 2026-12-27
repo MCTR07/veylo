@@ -12,10 +12,12 @@ export function Reminders({ b, storageId, clock, blocked }: any) {
       Notification.permission === "granted";
     if (!active()) return;
     try {
-      void deliverBatch({
+      const key = "veylo.alerts." + storageId;
+      const deliver = (shared: boolean) => deliverBatch({
         board: b,
-        storage: window.sessionStorage,
-        key: "veylo.alerts." + storageId,
+        storage: shared ? window.localStorage : window.sessionStorage,
+        legacyStorage: shared ? window.sessionStorage : undefined,
+        key,
         now: new Date(),
         active,
         show: async (title, options) => {
@@ -27,11 +29,23 @@ export function Reminders({ b, storageId, clock, blocked }: any) {
               : undefined;
           if (!active()) throw Error("Reminders paused.");
           if (reg?.active) return reg.showNotification(title, options);
-          new Notification(title, options);
+          const notice = new Notification(title, options);
+          notice.onclick = () => {
+            notice.close();
+            // Keep any existing editor or draft in its original tab.
+            window.open("/?view=insights", "_blank", "noopener,noreferrer");
+          };
         },
       });
+      // Serialize receipt reads, display and writes across same-origin tabs.
+      // Older browsers retain the previous per-tab behavior.
+      if (navigator.locks) {
+        void navigator.locks.request(key, () => deliver(true)).catch(() => {});
+      } else {
+        void deliver(false);
+      }
     } catch {
-      // A browser that disables session storage cannot deduplicate safely.
+      // A browser that disables storage cannot deduplicate safely.
     }
     return () => {
       alive = false;

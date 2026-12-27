@@ -201,3 +201,8 @@ Preserve the readable device draft when its comparison base is damaged. Invalida
 Recover the focus countdown from its absolute deadline after refresh or timer throttling. Keep the linked task fixed during a running or paused session. Ignore malformed timer receipts, avoid recording the same completed timer twice after reload, and report when timer storage is unavailable.
 
 The break timer and stopwatch also keep their elapsed time in the current workspace tab across view changes and refreshes. They never add to focus history.
+
+## Stabilization checkpoint 28
+
+- Desktop reminder clicks open a fixed Insights destination without putting task names, account details or redirect URLs in notification data. Authentication remains required; the original planner and unsaved editor are not navigated by the application.
+- Supported browsers serialize delivery and shared receipt updates across same-origin tabs for the same workspace. Migrate existing tab-local receipts and prune expired records on enabled checks. Keep legacy per-tab behavior when Web Locks are unavailable.

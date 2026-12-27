@@ -12,3 +12,11 @@ self.addEventListener("fetch", (e) => {
   )
     e.respondWith(fetch(e.request).catch(() => caches.match("/offline.html")));
 });
+
+// A reminder carries no account, workspace, task or destination information.
+// Open a separate tab rather than selecting or reloading an existing workspace.
+self.addEventListener("notificationclick", (event) => {
+  if (event.notification.tag !== "veylo-due") return;
+  event.notification.close();
+  event.waitUntil(self.clients.openWindow("/?view=insights"));
+});

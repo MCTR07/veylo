@@ -55,21 +55,30 @@ with sync_playwright() as pw:
     opts={"executable_path":os.getenv("CHROMIUM")} if engine=="chromium" else {}
     browser=getattr(pw,engine).launch(**opts)
     event_probe=os.environ.get("VITALS") if engine=="chromium" else None
-    def sign_in(now=None):
-        page=browser.new_page(viewport=dict(width=1366,height=768),service_workers="block",timezone_id="UTC")
-        page.add_init_script("""
+    def sign_in(now=None,path="/"):
+        context=browser.new_context(viewport=dict(width=1366,height=768),service_workers="block",timezone_id="UTC")
+        page=context.new_page()
+        page.context.add_init_script("""
             window.displays=[];
+            window.noticeInstances=[];
+            window.noticeClicks=[];
+            window.open=(...args)=>{noticeClicks.push(args);return null};
+
             Object.defineProperty(window,"Notification",{configurable:true,value:class {
-              static permission="denied";
+              static permission=location.search==="?view=insights"?"granted":"denied";
               static async requestPermission(){return this.permission}
-              constructor(title,options){displays.push([title,options])}
+              constructor(title,options){displays.push([title,options]);noticeInstances.push(this)}
+              close(){this.closed=true}
             }});
         """)
         page.set_default_timeout(15000)
         page.on("pageerror",lambda e:errors.append(str(e)))
-        page.route("https://*.supabase.co/**",mock)
+        page.context.route("https://*.supabase.co/**",mock)
         if now: page.clock.set_fixed_time(now)
-        page.goto(origin)
+        before_login_reads=len(reads)
+        page.goto(origin+path)
+        page.get_by_label("Email address",exact=True).wait_for()
+        assert len(reads)==before_login_reads
         button=lambda name:page.get_by_role("button",name=name,exact=True).first
         page.get_by_label("Email address",exact=True).fill(person["email"])
         page.locator('input[type="password"]').fill("test-only-password")
@@ -215,6 +224,35 @@ with sync_playwright() as pw:
     page.wait_for_function("()=>window.displays.length===1")
     assert page.evaluate("displays[0][0]")=="Veylo · 1900 reminders"
     assert "Entry" not in page.evaluate("JSON.stringify(displays)")
+    # Simulate native-click callback without allowing a real desktop popup.
+    # The originating board must not navigate or reread its cloud snapshot.
+    before_click_reads=len(reads)
+    page.evaluate("noticeInstances[0].onclick()")
+    assert page.evaluate("noticeClicks")==[["/?view=insights","_blank","noopener,noreferrer"]]
+    assert page.evaluate("noticeInstances[0].closed")
+    assert len(reads)==before_click_reads
+    page.get_by_role("heading",name="Insights",exact=True).wait_for()
+    if engine=="chromium": assert page.evaluate("!!navigator.locks")
+    if page.evaluate("!!navigator.locks"):
+        # A second tab uses the ordinary sign-in gate and its own session
+        # storage. The same account must not get the already issued alerts.
+        other=page.context.new_page()
+        other.on("pageerror",lambda e:errors.append(str(e)))
+        other.set_default_timeout(15000)
+        before_other_reads=len(reads)
+        other.goto(origin+"/?view=insights")
+        other.get_by_label("Email address",exact=True).wait_for()
+        assert len(reads)==before_other_reads
+        other.get_by_label("Email address",exact=True).fill(person["email"])
+        other.locator('input[type="password"]').fill("test-only-password")
+        other.get_by_role("checkbox",name="I agree to the Terms and Conditions").check()
+        other.get_by_role("button",name="Sign in",exact=True).first.click()
+        other.get_by_role("heading",name="Insights",exact=True).wait_for()
+        assert other.evaluate("Notification.permission")=="granted"
+        other.wait_for_timeout(750)
+        assert other.evaluate("displays.length")==0, "duplicate in second tab"
+        other.close()
+        print("Same-account second tab did not repeat delivered reminders.",flush=True)
     button("Mark all as read").click()
     button("Saved").wait_for()
     counts(0)
@@ -268,6 +306,15 @@ with sync_playwright() as pw:
     assert len(reads)==before_reads
     page.get_by_role("heading",name="Insights",exact=True).wait_for()
     print("Slow planner download and token renewal kept Insights open without a second board read.",flush=True)
+    page.goto(origin+"/?view=insights",wait_until="domcontentloaded")
+    page.get_by_role("heading",name="Insights",exact=True).wait_for()
+    counts(1)
+    assert page.evaluate("location.search")==""
+    fresh=sign_in(path="/?view=insights")
+    fresh.get_by_role("heading",name="Insights",exact=True).wait_for()
+    assert fresh.evaluate("location.search")==""
+    fresh.context.close()
+    print("Reminder click route opened authenticated Insights and consumed its navigation query.",flush=True)
     assert not errors,errors
     print("1,900 reminders, privacy, denied and granted simulated permission, read/unread, reload and one snoozed return passed.")
     browser.close()

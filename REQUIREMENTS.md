@@ -29,7 +29,7 @@ AWAITING means implemented and awaiting independent verification. For concurrent
 |4.9.4|Daily.tsx, Planner.tsx, focusClock.ts, BreakClock.tsx, breakClock.ts, Ambience.tsx | focus-clock.test.mjs, break-clock.test.mjs, browser.py | Web|
 |4.9.5|Daily.tsx, CalendarTools.tsx, premium.ts | premium.test.mjs, exchange.test.mjs, owner_browser.py | Web|
 |4.9.6|Insights.tsx, Personal.tsx, premium.ts | premium.test.mjs, owner_browser.py | Web|
-|4.9.7|Insights.tsx, notifications.ts, Reminders.tsx, ../public/sw.js | premium.test.mjs, notifications.test.mjs, large_list.py, owner_browser.py | Push|
+|4.9.7|Insights.tsx, notifications.ts, Reminders.tsx, ../public/sw.js | premium.test.mjs, notifications.test.mjs, notification-click.test.mjs, large_list.py, owner_browser.py | Push|
 |4.9.8|Insights.tsx, studio.css | owner_browser.py | Web|
 |5|personal.css, v4.css, Planner.tsx, Insights.tsx, editorViewport.ts | display.py, touch.py, owner_browser.py, restore.test.mjs | Device|
 |6|bootstrap.ts, main.tsx, PageLoad.tsx, DraftReview.tsx, Planner.tsx, Personal.tsx, Profile.tsx, homeWidgets.ts, WorkRows.tsx, windowing.ts, ../vite.config.ts | browser.py, owner_browser.py, large_list.py, windowing.test.mjs, home-lighthouse.mjs, Lighthouse | Device|

@@ -153,6 +153,7 @@ const unsaved = new Map<string, string[]>();
 export async function deliverBatch({
   board,
   storage,
+  legacyStorage,
   key,
   now,
   active,
@@ -160,6 +161,7 @@ export async function deliverBatch({
 }: {
   board: Board;
   storage: Pick<Storage, "getItem" | "setItem">;
+  legacyStorage?: Pick<Storage, "getItem" | "removeItem">;
   key: string;
   now: Date;
   active: () => boolean;
@@ -168,30 +170,21 @@ export async function deliverBatch({
   if (pending.has(key) || !active()) return;
   pending.add(key);
   try {
-    let prior: string[] = [];
-    const raw = storage.getItem(key);
-    if (raw) {
-      try {
-        const list = JSON.parse(raw);
-        if (Array.isArray(list))
-          prior = list.filter((v) => typeof v === "string");
-      } catch {
-        return;
-      }
+    function read(raw: string | null): string[] {
+      if (!raw) return [];
+      const list = JSON.parse(raw);
+      return Array.isArray(list)
+        ? list.filter((v) => typeof v === "string") : [];
     }
-    prior = unsaved.get(key) ?? prior;
+    const shared = read(storage.getItem(key));
+    const legacy = legacyStorage?.getItem(key) ?? null;
+    // Merge a prior tab's receipts on upgrade and do not lose a receipt
+    // written by another tab if this tab had a previous quota failure.
+    const prior = [...new Set([...shared, ...read(legacy), ...(unsaved.get(key) ?? [])])];
     const fresh = desktopBatch(board, now, prior);
-    if (!fresh.length || !active()) return;
-    const title =
-      "Veylo · " +
-      fresh.length +
-      (fresh.length === 1 ? " reminder" : " reminders");
-    await show(title, {
-      body: "Open Insights to review your schedule.",
-      tag: "veylo-due",
-    });
+    if (!active()) return;
     // Retain receipts through the delivery window, including after a read
-    // or a preference toggle. Only identifiers are stored in this tab.
+    // or preference toggle. Prune expired receipts even with nothing due.
     const keep = prior.filter((id) => {
       const [base, snooze] = id.split("#");
       const stamp = base.split("@")[1] || "";
@@ -200,10 +193,23 @@ export async function deliverBatch({
         : Date.parse(stamp.slice(0, 10) + "T23:59:59");
       return Math.max(Number(snooze) || 0, expiresFrom) > +now - 86400000;
     });
+    if (fresh.length) {
+      const title =
+        "Veylo · " + fresh.length +
+        (fresh.length === 1 ? " reminder" : " reminders");
+      await show(title, {
+        body: "Open Insights to review your schedule.",
+        tag: "veylo-due",
+      });
+    } else if (legacy === null && keep.length === shared.length &&
+               keep.every((id, i) => id === shared[i])) {
+      return;
+    }
     const receipts = [...keep, ...fresh];
     unsaved.set(key, receipts);
     storage.setItem(key, JSON.stringify(receipts));
     unsaved.delete(key);
+    if (legacy !== null) legacyStorage?.removeItem(key);
   } catch {
     // A failed display has no receipt and can retry on a later tick.
   } finally {
