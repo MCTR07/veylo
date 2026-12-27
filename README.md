@@ -112,3 +112,9 @@ Google Tasks supports changes to the title, completion, existing schedule and a 
 Choose Google Tasks, Microsoft To Do or Planner in Integrations. **Authorize read-only task checks** is a separate opt-in from signing in, one-time import and task updates. Choose manual, 15, 30 or 60 minute checks. A check reads the default Google list, up to 20 To Do lists or assigned Planner tasks. Checks are limited to 1,000 tasks and run only while the service stays open. The server keeps encrypted renewal credentials separately from your board. Pending reviews and failed reads pause automatic checks. Preview items before importing. The server limits manual reads to one per minute.
 
 Use **Disconnect task checks** to remove the saved grant and keep previously imported items. **Clear session** clears the current preview and one-time browser authorization. It leaves the server grant intact. Google has an additional explicit revocation option. Review Microsoft consent in My Apps. See [staging configuration and verification](BLOCKERS.md) before enabling this option.
+
+### Planning across time zones
+
+In Intelligence, open **Work hours, time zone and workload**. Choose a city such as Asia/Kolkata or leave the zone blank to follow this device. Shift hours and the optional daily break use that work zone. Working days come from Profile. A shift can finish the next day. Saving these settings leaves existing appointments and task times unchanged.
+
+Preview times and deadlines use this device's local time. Review dates when a shift crosses midnight or when changing devices. If a shift or break boundary has no unique time during a clock change, choose another time for that date. Optional balancing spreads flexible work over available days. It keeps the earlier plan when moving work would lose a proposed slot. Check the results, skip or lock individual items, then choose **Apply suggested times**. Use Undo in the toolbar to reverse that change.

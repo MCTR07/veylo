@@ -1,8 +1,9 @@
+import WorkingHours from "./WorkingHours";
 import { availableWindows } from "./coach";
 import { Breakdown, PriorityReview } from "./LocalCoach";
 import Assistant from "./Assistant";
 import { useState, useMemo } from "react";
-import { capture, suggest, horizon } from "./suggest";
+import { capture, suggest, horizon, overdueCritical } from "./suggest";
 import { validDay } from "./exchange";
 import "./studio.css";
 
@@ -22,7 +23,8 @@ export default function Intelligence({
     [carry, include] = useState(false),
     [query, show] = useState("");
   const [skip, reject] = useState<number[]>([]);
-  const { minutes, capacity, work, focus } = suggest(
+  const device = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const { minutes, capacity, work, focus, issue } = suggest(
     b.items,
     b.profile,
     day,
@@ -48,6 +50,8 @@ export default function Intelligence({
   );
   const free = availableWindows(b.items, b.profile, day, new Date(), rest);
   const proposed = slots.filter((s) => s.time);
+  const critical =
+    query === "critical" ? overdueCritical(pending, today, new Date()) : [];
   function ask() {
     const request = raw.trim().toLowerCase();
     say("");
@@ -84,7 +88,11 @@ export default function Intelligence({
     }
     try {
       const draft = capture(raw, today);
-      if (!draft.title || !validDay(draft.date)) throw Error();
+      const untitledRequest =
+        /^(add|create|schedule) (a )?task\b/.test(request) &&
+        !!(draft.time || draft.deadline || draft.date !== today);
+      if ((!draft.title && !untitledRequest) || !validDay(draft.date))
+        throw Error();
       edit({ ...draft, type: "Task", group: "auto", owner: "Me", status: 0 });
     } catch {
       say("Include a title, a valid date and a time like 10 AM.");
@@ -151,7 +159,8 @@ export default function Intelligence({
             <h3>Free time on {day}</h3>
             <p>
               Based on timed commitments in this workspace, including your
-              selected breaks. Unscheduled work is excluded.
+              selected breaks. The times below use {device}. Unscheduled work is
+              excluded.
             </p>
             {!free.length && <p>No free working time on this date.</p>}
             {free.map((slot) => (
@@ -197,10 +206,11 @@ export default function Intelligence({
         )}
         {["critical", "open"].includes(query) && (
           <div className="actions">
-            {(query === "open"
-              ? pending
-              : late.filter((r: any) => r.type === "Ticket" && r.priority === 0)
-            ).map((r: any) => (
+            {query === "critical" && !critical.length && (
+              <p>No overdue critical tickets.</p>
+            )}
+            {query === "open" && !pending.length && <p>No unfinished tasks.</p>}
+            {(query === "open" ? pending : critical).map((r: any) => (
               <button key={r.id} onClick={() => edit(r)}>
                 {r.date} · {r.title}
               </button>
@@ -212,6 +222,7 @@ export default function Intelligence({
       </section>
       <section>
         <h2>Find time for your tasks</h2>
+        <WorkingHours profile={b.profile} update={update} />
         <div className="actions">
           <label>
             Planning date
@@ -263,12 +274,16 @@ export default function Intelligence({
           {minutes > capacity ? "Work exceeds your budget." : ""}
         </p>
         <p>
-          Uses your Profile hours in{" "}
-          {Intl.DateTimeFormat().resolvedOptions().timeZone}. Timed items and
-          meetings stay fixed. Tasks without estimates use 30 minutes. Overflow
-          moves to the next working day in this preview.
+          Working days and hours use {b.profile.planningZone || device}.
+          Suggested times and deadlines use this device’s time zone ({device}).
+          Check the date before applying a shift across time zones. Timed items
+          and meetings stay fixed. Tasks without estimates use 30 minutes.
         </p>
-        {!work && <p>Outside your working days.</p>}
+        {issue ? (
+          <p role="alert">{issue}</p>
+        ) : (
+          !work && <p>Outside your working days.</p>
+        )}
         {focus && (
           <p>
             Next 25-minute focus opportunity after today’s proposed tasks ·{" "}

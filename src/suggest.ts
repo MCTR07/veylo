@@ -1,3 +1,4 @@
+import { workHours } from "./workHours.ts";
 type Task = {
   id: number;
   title: string;
@@ -9,13 +10,13 @@ type Task = {
   archived?: boolean;
   locked?: boolean;
   deadline?: string;
+  type?: string;
+  sla?: string;
   dependencies?: number[];
   meeting?: boolean;
 };
 const pad = (x: number) => String(x).padStart(2, "0");
 const clock = (x: number) => pad(Math.floor(x / 60)) + ":" + pad(x % 60);
-const minute = (t: string) =>
-  Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 export function capture(raw: string, today: string) {
   let deadline = "";
   let date = today,
@@ -24,6 +25,10 @@ export function capture(raw: string, today: string) {
     minutes = 30;
   const title = raw
     .trim()
+    .replace(
+      /(\b(?:am|pm|tomorrow|today|minutes|mins|sunday|monday|tuesday|wednesday|thursday|friday|saturday)|\d\d:\d\d|\d{4}-\d\d-\d\d)[.!?]$/i,
+      "$1",
+    )
     .replace(/^(?:add|create|schedule) (?:a )?(?:task )?/i, "")
     .replace(
       /\b(before|by) (Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|\d{4}-\d\d-\d\d)\b/i,
@@ -104,19 +109,41 @@ const dayOf = (t: number) => {
   const d = new Date(t * 60000);
   return [d.getFullYear(), pad(d.getMonth() + 1), pad(d.getDate())].join("-");
 };
+function slaLimit(task: Task) {
+  const time =
+    task.type === "Ticket" && task.sla
+      ? Date.parse(task.sla) / 60000
+      : Infinity;
+  return Number.isFinite(time) ? time : Infinity;
+}
+function dueLimit(task: Task) {
+  return Math.min(
+    slaLimit(task),
+    task.deadline ? when(shiftDay(task.deadline, 1), "00:00") : Infinity,
+  );
+}
+export function overdueCritical(items: Task[], today: string, now: Date) {
+  return items.filter((r) => {
+    if (r.type !== "Ticket" || r.priority !== 0 || r.status === 3 || r.archived)
+      return false;
+    const due = dueLimit(r);
+    return Number.isFinite(due)
+      ? due <= now.valueOf() / 60000
+      : !!r.date && r.date < today;
+  });
+}
 export function suggest(
   items: Task[],
   profile: any,
   day: string,
   now: Date,
   rest = 5,
+  targetMinutes = Infinity,
 ) {
-  const weekday = new Date(day + "T12:00").getDay();
-  const work = (profile.days || [1, 2, 3, 4, 5]).includes(weekday);
-  const from = profile.start || "09:00",
-    until = profile.end || "17:00";
-  const start = when(day, from),
-    end = when(shiftDay(day, minute(until) < minute(from) ? 1 : 0), until);
+  const { windows, capacity, issue } = workHours(day, profile);
+  const work = windows.length > 0;
+  const start = windows[0]?.start ?? Infinity;
+  const end = windows.at(-1)?.end ?? -Infinity;
   const floor = Math.max(start, Math.ceil(now.valueOf() / 300000) * 5);
   const active = items.filter((r) => !r.archived && r.status !== 3);
   const planned = active.filter((r) => r.date === day);
@@ -137,19 +164,33 @@ export function suggest(
   );
   const todo = planned
     .filter((r) => !r.time && !r.locked && !r.meeting)
-    .sort(
-      (a, b) =>
-        (a.deadline || "9999").localeCompare(b.deadline || "9999") ||
-        a.priority - b.priority,
-    );
+    .sort((a, b) => dueLimit(a) - dueLimit(b) || a.priority - b.priority);
   const slots: (Task & { reason?: string })[] = [];
+  let load = occupied.reduce(
+    (sum, [a, b]) => sum + Math.max(0, Math.min(b, end) - Math.max(a, start)),
+    0,
+  );
   function find(min: number, duration: number) {
-    let at = min;
-    for (const [a, b] of occupied.sort((a, b) => a[0] - b[0])) {
-      if (at + duration + rest <= a) break;
-      if (at < b + rest) at = b + rest;
+    occupied.sort((a, b) => a[0] - b[0]);
+    for (const window of windows) {
+      let at = Math.max(min, window.start);
+      while (at + duration <= window.end) {
+        for (const [a, b] of occupied) {
+          if (at + duration + rest <= a) break;
+          if (at < b + rest) at = b + rest;
+        }
+        if (at + duration > window.end) break;
+        // A second copy of a repeated device-local time cannot be saved unambiguously.
+        const date = new Date(at * 60000);
+        if (
+          when(dayOf(at), clock(date.getHours() * 60 + date.getMinutes())) ===
+          at
+        )
+          return at;
+        at++;
+      }
     }
-    return at;
+    return Infinity;
   }
   while (todo.length) {
     const index = todo.findIndex((r) =>
@@ -166,6 +207,10 @@ export function suggest(
       break;
     }
     const r = todo.splice(index, 1)[0];
+    if (!Number.isFinite(dueLimit(r)) && load >= targetMinutes) {
+      slots.push({ ...r, time: "", reason: "Later work period" });
+      continue;
+    }
     const earliest = (r.dependencies || []).reduce(
       (min, id) =>
         Math.max(min, complete.has(id) ? min : fixed.get(id)! + rest),
@@ -173,15 +218,25 @@ export function suggest(
     );
     const at = find(earliest, lengthOf(r)),
       finish = at + lengthOf(r);
-    const late = r.deadline && finish > when(shiftDay(r.deadline, 1), "00:00");
+    const deadline = dueLimit(r);
+    const late =
+      Number.isFinite(deadline) &&
+      (Number.isFinite(finish) ? finish : earliest + lengthOf(r)) > deadline;
     if (!work || finish > end || late) {
       slots.push({
         ...r,
         time: "",
-        reason: late ? "Deadline at risk" : "No slot",
+        reason:
+          issue ||
+          (!late
+            ? "No slot"
+            : slaLimit(r) === deadline
+              ? "SLA at risk"
+              : "Deadline at risk"),
       });
       continue;
     }
+    load += lengthOf(r);
     occupied.push([at, finish]);
     fixed.set(r.id, finish);
     const d = new Date(at * 60000);
@@ -196,7 +251,8 @@ export function suggest(
     slots,
     work,
     minutes: planned.reduce((s, r) => s + lengthOf(r), 0),
-    capacity: work ? Math.max(0, end - start) : 0,
+    capacity,
+    issue,
     focus:
       work && free + 25 <= end ? new Date(free * 60000).toLocaleString() : null,
   };
@@ -211,6 +267,32 @@ export function horizon(
   now: Date,
   rest: number,
   carry = false,
+): ReturnType<typeof suggest>["slots"] {
+  if (profile.balanceWork && count > 1) {
+    const normal = horizon(
+      items,
+      { ...profile, balanceWork: false },
+      day,
+      count,
+      now,
+      rest,
+      carry,
+    );
+    const even = planPeriod(items, profile, day, count, now, rest, carry);
+    const offered = new Set(even.filter((x) => x.time).map((x) => x.id));
+    // A gentler workload must never cost a feasible task its slot.
+    return normal.every((x) => !x.time || offered.has(x.id)) ? even : normal;
+  }
+  return planPeriod(items, profile, day, count, now, rest, carry);
+}
+function planPeriod(
+  items: Task[],
+  profile: any,
+  day: string,
+  count: number,
+  now: Date,
+  rest: number,
+  carry: boolean,
 ) {
   const working = items.map((r) => ({ ...r }));
   const limit = shiftDay(day, count);
@@ -227,12 +309,41 @@ export function horizon(
   );
   const result: ReturnType<typeof suggest>["slots"] = [];
   const reasons = new Map();
+  const indexed = new Map(queue.map((r) => [r.id, r]));
+  const periods =
+    profile.balanceWork && count > 1
+      ? Array.from({ length: count }, (_, i) =>
+          workHours(shiftDay(day, i), profile),
+        ).filter((p) => p.windows.some((w) => w.end * 60000 > now.valueOf()))
+      : [];
+
   for (let i = 0; i < count; i++) {
     const target = shiftDay(day, i);
     for (const r of queue) if (!r.time && r.date < target) r.date = target;
-    const { slots } = suggest(working, profile, target, now, rest);
+    let budget = Infinity;
+    if (periods.length) {
+      const start = workHours(target, profile).windows[0]?.start;
+      const remaining = periods.filter((p) => p.windows[0].start >= start);
+      if (remaining.length > 1) {
+        const limit = remaining.at(-1)!.windows.at(-1)!.end;
+        const fixed = working.filter(
+          (r) =>
+            r.time &&
+            !r.archived &&
+            r.status !== 3 &&
+            when(r.date, r.time) >= start &&
+            when(r.date, r.time) < limit,
+        );
+        const total = [...fixed, ...queue.filter((r) => !r.time)].reduce(
+          (sum, r) => sum + lengthOf(r),
+          0,
+        );
+        budget = Math.ceil(total / remaining.length);
+      }
+    }
+    const { slots } = suggest(working, profile, target, now, rest, budget);
     for (const slot of slots) {
-      const r = queue.find((x) => x.id === slot.id);
+      const r = indexed.get(slot.id);
       if (!r) continue;
       if (!slot.time) {
         reasons.set(r.id, slot.reason);

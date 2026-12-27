@@ -1,3 +1,4 @@
+import {validateHours} from "./workHours";
 import { publicId, callback } from "./Teams";
 import { combination, switches, workspace, professions } from "./workspace";
 import { useState } from "react";
@@ -226,6 +227,10 @@ export function Profile({
         onSubmit={(e) => {
           e.preventDefault();
           if (!p.name?.trim()) return;
+          if ((p.workPause || p.planningZone || p.balanceWork) && validateHours(p)) {
+            alert(validateHours(p)+" Adjust your work hours or update the break in Intelligence.");
+            return;
+          }
           update((n: Row) => {
             n.profile = { ...p, name: p.name.trim() };
             n.v4 = true;
@@ -394,6 +399,10 @@ export function Profile({
             {field("start", "Work starts", "time")}
             {field("end", "Work ends", "time")}
           </div>
+          {(p.planningZone || p.workPause) && <p>
+            Planning hours use {p.planningZone || Intl.DateTimeFormat().resolvedOptions().timeZone}.
+            {p.workPause && " Reserved break "+p.workPause.start+"–"+p.workPause.end+"."} Edit these preferences in Intelligence.
+          </p>}
           <p>Working days</p>
           <div className="days41">
             {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d, i) => (

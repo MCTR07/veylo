@@ -265,6 +265,15 @@ with sync_playwright() as pw:
     page.get_by_text("<b>Synthetic plan</b>",exact=True).wait_for()
     assert len(ai_requests)==1 and btn("Send request").is_disabled()
     assert not page.get_by_text("Owner usage settings",exact=True).count()
+   page.get_by_label("Describe a task").fill("Add a task tomorrow at 10 AM.")
+   btn("Review task").click()
+   assert page.get_by_label("Name",exact=True).first.input_value()==""
+   assert page.get_by_label("Start time",exact=True).first.input_value()=="10:00"
+   assert page.get_by_label("Name",exact=True).first.evaluate("e=>!e.validity.valid")
+   page.keyboard.press("Escape")
+   page.get_by_label("Describe a task").fill("Find overdue critical tickets.")
+   btn("Review task").click()
+   page.get_by_text("No overdue critical tickets.",exact=True).wait_for()
    page.get_by_label("Describe a task").fill("Read tomorrow at 10 AM")
    btn("Review task").click()
    assert page.get_by_label("Name",exact=True).first.input_value()=="Read"
@@ -280,6 +289,29 @@ with sync_playwright() as pw:
     page.get_by_label("Describe a task").fill(phrase)
     btn("Review task").click()
     page.get_by_role("heading",name=result).wait_for()
+   page.get_by_text("Work hours, time zone and workload",exact=True).click()
+   page.get_by_label("Work time zone",exact=True).fill("Invalid/City")
+   assert btn("Save planning hours").is_disabled()
+   page.get_by_label("Work time zone",exact=True).fill("Asia/Kolkata")
+   page.get_by_label("Shift start",exact=True).fill("09:00")
+   page.get_by_label("Shift end",exact=True).fill("17:00")
+   page.get_by_label("Reserve a daily break").check()
+   page.get_by_label("Break end",exact=True).fill("18:00")
+   assert btn("Save planning hours").is_disabled()
+   page.get_by_label("Break end",exact=True).fill("13:00")
+   page.get_by_label("Spread flexible work").check()
+   before=json.dumps(record["board"]["items"],sort_keys=True)
+   btn("Save planning hours").click()
+   btn("Saved").wait_for()
+   assert record["board"]["profile"]["workPause"]=={"start":"12:00","end":"13:00"}
+   assert record["board"]["profile"]["planningZone"]=="Asia/Kolkata" and record["board"]["profile"]["balanceWork"]
+   assert json.dumps(record["board"]["items"],sort_keys=True)==before
+   btn("Home").click()
+   page.locator("aside").get_by_role("button",name="Intelligence",exact=True).click()
+   page.get_by_text("Work hours, time zone and workload",exact=True).click()
+   assert page.get_by_label("Work time zone",exact=True).input_value()=="Asia/Kolkata"
+   assert page.get_by_label("Reserve a daily break").is_checked()
+   print("Work zone, split hours, balancing, invalid boundaries and unchanged commitments passed.",flush=True)
   if section=="My modules":
    page.get_by_text("Customize modules",exact=True).click()
    page.get_by_label("New module",exact=True).fill("Study QA")

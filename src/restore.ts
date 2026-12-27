@@ -1,3 +1,4 @@
+import { validateHours } from "./workHours.ts";
 import { retentionChoices } from "./retention.ts";
 import { rememberFilter } from "./premium.ts";
 type Doc = Record<string, any>;
@@ -71,6 +72,12 @@ export function restore(raw: string, current: Doc) {
       b.counter > 0,
   );
   const p = b.profile;
+  if (
+    p.planningZone !== undefined ||
+    p.workPause !== undefined ||
+    p.balanceWork !== undefined
+  )
+    check(!validateHours(p));
   if (b.retentionDays !== undefined)
     check(retentionChoices.includes(b.retentionDays));
   if (b.importDays !== undefined)

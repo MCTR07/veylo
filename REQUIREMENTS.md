@@ -14,8 +14,8 @@ AWAITING means implemented and awaiting independent verification. See [the teste
 |4.5.3|exchange.ts, Connections.tsx, Daily.tsx | exchange.test.mjs | Web|
 |4.5.4|providers.ts, exchange.ts, Connections.tsx, taskRefresh.ts, modules.ts, TaskPublish.tsx, taskWrite.ts, TaskSync.tsx, taskCallback.ts, ../api/task-sync.js, ../lib/taskFeed.js, ../supabase/proposals/task_grants.sql | providers.test.mjs, task-refresh.test.mjs, owner_browser.py, task-write.test.mjs, task-sync.test.mjs, grants.test.mjs, security_browser.py | OAuth|
 |4.6|Assistant.tsx, Intelligence.tsx | assist.test.mjs | AI|
-|4.6.1|Intelligence.tsx, LocalCoach.tsx, coach.ts | suggest.test.mjs, owner_browser.py | Web|
-|4.6.2|suggest.ts | suggest.test.mjs | Web|
+|4.6.1|Intelligence.tsx, WorkingHours.tsx, LocalCoach.tsx, coach.ts, workHours.ts, suggest.ts | work-hours.test.mjs, suggest.test.mjs, owner_browser.py | Web|
+|4.6.2|Intelligence.tsx, WorkingHours.tsx, workHours.ts, suggest.ts, coach.ts, restore.ts | work-hours.test.mjs, suggest.test.mjs, owner_browser.py | Web|
 |4.6.3|Assistant.tsx, ../api/assist.js, ../supabase/proposals/ai_limits.sql | assist.test.mjs, assistant-safety.test.mjs, owner.test.mjs, owner_browser.py | AI|
 |4.7|Modules.tsx, ModuleDetails.tsx, WorkflowTools.tsx, Spaces.tsx, Personal.tsx, workspace.ts | workspace.test.mjs, workflows.test.mjs, modules.test.mjs, owner_browser.py | Web|
 |4.8|Security.tsx, OwnerCenter.tsx | owner.test.mjs | DB|

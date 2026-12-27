@@ -136,3 +136,7 @@ The fresh review is limited to 20 lists and 1,000 records. It uses provider task
 6. Disabling VITE_TASK_SYNC prevents new use. Before removing the staging service, disconnect test grants, revoke them at the providers and verify removal from the isolated database. The 10-minute pending state and 30-day grants expire server-side. Expired rows are removed on account access. Verify long-term cleanup and encrypted backup handling separately. A scheduled server worker for closed browsers, persistent change cursors and consent for other services are outstanding.
 
 No staging secrets have been configured by this change. The ordinary one-time imports and conditional write previews are independent browser flows.
+
+## Scheduled work acceptance · L0413–0441 and L0451–0473
+
+Use two isolated devices with different system time zones. Verify that the displayed date, suggested time and accepted shift agree across reload and device changes. Repeat near daylight saving transitions, with overnight work, a break, simultaneous meetings, a locked item and an expiring ticket. Confirm the proposal before applying and compare the board after Undo. The current model stores local date and time strings. It does not preserve a universal timestamp for every appointment when the device time zone changes. One daily break is supported. More complex calendars and real provider time zone conversions still require acceptance.

@@ -136,3 +136,9 @@ Preview includes command search, widget width and drag controls, timer recovery 
 - Added a ninth staging proposal with server-only access, versioned updates, check intervals, expiry and removal. Rehearsed the combined proposal set in an isolated database.
 - Added manual and timed checks with review before import, cancellation, disconnect and optional Google revocation. The selected integration must remain open.
 - Added role and account tests, server request simulations and a Chromium authorization callback exercise under the existing virtual MFA flow.
+
+## V4.9 stabilization · checkpoint 16
+
+- Added configurable work time zones, a protected daily break that can fall after midnight, and optional workload balancing for multi-day plans. The preview avoids skipped or ambiguous shift boundaries.
+- Kept task times and deadlines in the device's local time. Added planning and restore validation, SLA constraints, overdue critical ticket filtering and a required-name review for untitled requests.
+- Restored keyboard focus as soon as a swap replaces the position input in a large daily plan.

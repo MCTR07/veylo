@@ -7,7 +7,7 @@ import BreakClock from "./BreakClock"
 import { workspace } from "./workspace";
 import { budgetFor } from "./dailyModel";
 import { usePrioritySwap } from "./usePrioritySwap";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -243,6 +243,15 @@ export default function Daily({
   const minutes = (d: string) =>
     rows(d).reduce((sum, r) => sum + (Number(r.minutes) || 0), 0);
   const names = [...new Set(all.map((r) => r.title))];
+  // Restore focus in the same commit that replaces a paged position input.
+  // Waiting for the next animation frame can leave focus on the page body.
+  const moveFocusTo = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const id = moveFocusTo.current;
+    if (id === null) return;
+    moveFocusTo.current = null;
+    document.querySelector<HTMLInputElement>('[data-swap-id="' + id + '"]')?.focus();
+  });
   const printing = usePrinting();
   const [taskPages, setTaskPages] = useState<Record<string,number>>({});
   function showPage(date: string, page: number) {
@@ -383,14 +392,8 @@ export default function Daily({
               const target = list[el.valueAsNumber - 1];
               el.value = String(number);
               if (target && target.id !== r.id) {
+                moveFocusTo.current = target.id;
                 rank.swap(d, r.id, target.id);
-                requestAnimationFrame(() => {
-                  document
-                    .querySelector<HTMLInputElement>(
-                      '[data-swap-id="' + target.id + '"]',
-                    )
-                    ?.focus();
-                });
               }
               return;
             }
@@ -405,11 +408,7 @@ export default function Daily({
             if (!list[next]) return;
             if (next < first || next >= end)
               showPage(d, Math.floor(next / daySize));
-            requestAnimationFrame(() => {
-              document
-                .querySelector<HTMLInputElement>('[data-swap-id="' + r.id + '"]')
-                ?.focus();
-            });
+            moveFocusTo.current = r.id;
           }}
         />
       );

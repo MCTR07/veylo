@@ -1,4 +1,5 @@
 import { shiftDay } from "./suggest.ts";
+import { workHours } from "./workHours.ts";
 type Row = Record<string, any>;
 const minutes = (stamp: number) => Math.round(stamp / 60000);
 function label(at: number) {
@@ -19,13 +20,9 @@ export function availableWindows(
   now: Date,
   rest: number,
 ) {
-  const weekday = new Date(date + "T12:00").getDay();
-  if (!(profile.days || [1, 2, 3, 4, 5]).includes(weekday)) return [];
-  const from = profile.start || "09:00",
-    to = profile.end || "17:00";
-  const start = minutes(Date.parse(date + "T" + from));
-  const end = minutes(Date.parse(shiftDay(date, to < from ? 1 : 0) + "T" + to));
-  let cursor = Math.max(start, Math.ceil(now.valueOf() / 60000));
+  const { windows } = workHours(date, profile);
+  if (!windows.length) return [];
+  const floor = Math.ceil(now.valueOf() / 60000);
   const busy = items
     .filter((r) => !r.archived && r.status !== 3 && r.time && r.date)
     .map((r) => {
@@ -35,17 +32,23 @@ export function availableWindows(
         end: at + Math.max(1, +r.minutes || 30) + rest,
       };
     })
-    .filter((x) => x.end > cursor && x.start < end)
+    .filter((x) => x.end > floor)
     .sort((a, b) => a.start - b.start);
   const gaps = [];
-  for (const block of [...busy, { start: end, end }]) {
-    if (cursor < block.start)
-      gaps.push({
-        start: label(cursor),
-        end: label(block.start),
-        minutes: block.start - cursor,
-      });
-    cursor = Math.max(cursor, block.end);
+  for (const { start, end } of windows) {
+    let cursor = Math.max(start, floor);
+    for (const block of [
+      ...busy.filter((x) => x.start < end && x.end > cursor),
+      { start: end, end },
+    ]) {
+      if (cursor < block.start)
+        gaps.push({
+          start: label(cursor),
+          end: label(block.start),
+          minutes: block.start - cursor,
+        });
+      cursor = Math.max(cursor, block.end);
+    }
   }
   return gaps;
 }
