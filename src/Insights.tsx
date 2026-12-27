@@ -345,9 +345,22 @@ export default function Insights({
             }
           />
         </label>
+        <label>
+          Desktop editor · {b.editorWidth || 455} px
+          <input
+            type="range"
+            min={455}
+            max={900}
+            value={b.editorWidth || 455}
+            onChange={(e) =>
+              update((n: any) => (n.editorWidth = +e.target.value))
+            }
+          />
+        </label>
         <button
           onClick={() =>
             update((n: any) => {
+              delete n.editorWidth;
               delete n.accent;
               delete n.fontSize;
               delete n.sidebarWidth;

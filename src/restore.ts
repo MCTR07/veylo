@@ -123,6 +123,12 @@ export function restore(raw: string, current: Doc) {
     check(
       object(b.snooze) && Object.values(b.snooze).every(Number.isSafeInteger),
     );
+  for (const [key,min,max] of [
+    ["editorWidth",455,900],["sidebarWidth",215,340],["fontSize",14,22],
+  ] as const) {
+    const value=b[key];
+    if (value !== undefined) check(Number.isInteger(value) && value>=min && value<=max);
+  }
   if (b.accent) check(/^#[0-9a-f]{6}$/i.test(b.accent));
   for (const k of [
     "profession",

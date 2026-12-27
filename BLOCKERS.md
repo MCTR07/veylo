@@ -144,3 +144,7 @@ Use two isolated devices with different system time zones. Verify that the displ
 ## Reminder delivery · P1 · L1128–L1143
 
 The open workspace now groups reminders, checks permissions and observes device-local quiet hours. Read state and snooze times travel in the board. Delivery receipts are tab-local and cannot coordinate separate tabs or devices. The production browser notification service remains unconfigured. A separate staging origin needs private subscription storage, a server-side push sender, a scheduled worker, a user opt-in and a revocation flow. Verify delivery, duplicate prevention, permission denial, account switching, suspension, quiet hours, stale subscriptions and deletion in real browsers with the app open, backgrounded and closed. Keep subscription endpoints and private signing keys out of UI logs and source control. Do not send task titles to a notification service.
+
+## Mobile and desktop panel checks · P1 · L1178, L1190, L1192, L1194
+
+Run the editor tests on physical devices with the system keyboard and alternative keyboards, different input languages, text scaling and a screen reader. Include autofill, hardware keyboard, floating keyboard, rotation, browser toolbar expansion, screen cutouts, split screen and folding. Check every form beyond Quick Add. The emulated viewport result covers a scripted geometry change. It cannot verify thumb reach, platform keyboard rendering or screen-reader output.

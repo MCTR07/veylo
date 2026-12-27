@@ -122,3 +122,7 @@ Preview times and deadlines use this device's local time. Review dates when a sh
 ### Reminders on the development branch
 
 Open Insights to see current announcements and reminders, review an item, snooze it for one hour, or mark all pages as read. The first 40 messages appear on each page. Choose types, advance time and quiet hours in Reminder preferences. Times here follow the device clock. Browser alerts require permission and an open workspace. Alerts show a count and leave task details inside the app. An open tab tracks delivery separately from another tab. If a board would exceed the storage limit, the notification change is rejected before saving.
+
+### Editing on a small screen
+
+Use Quick Add in the bottom navigation. The editor follows the visible height and lets you scroll to the primary action when the keyboard leaves very little space. Escape or Close cancels the draft. On desktop, use Expand editor for a wider panel or set an exact width under Insights → Appearance. The setting belongs to this workspace. Returning to the original appearance also resets the editor to 455 pixels.

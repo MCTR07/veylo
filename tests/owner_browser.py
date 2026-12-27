@@ -140,6 +140,86 @@ with sync_playwright() as pw:
  page.get_by_role("checkbox",name="I agree to the Terms and Conditions").check();btn("Sign in").click()
  page.get_by_label("Preferred name",exact=True).fill("Owner QA");btn("Continue").click();btn("Start planning").click()
  btn("Dismiss").click()
+ # These are viewport event simulations. They don't open a real on-screen keyboard.
+ page.set_viewport_size(dict(width=390,height=844))
+ page.evaluate("""()=>{
+   const vv=new EventTarget();
+   Object.assign(vv,{height:844,offsetTop:0,scale:1});
+   window.restoreViewport=()=>{delete window.visualViewport};
+   Object.defineProperty(window,"visualViewport",{configurable:true,value:vv});
+   window.fitTestViewport=(height,offsetTop=0,scale=1)=>{
+     Object.assign(vv,{height,offsetTop,scale});
+     vv.dispatchEvent(new Event("resize"));vv.dispatchEvent(new Event("scroll"));
+   };
+ }""")
+ dock=page.get_by_role("navigation",name="Primary")
+ assert dock.get_by_role("button").all_inner_texts()==["Home","Tasks","Quick Add","Calendar","Profile"]
+ dock.get_by_role("button",name="Quick Add").click()
+ sheet=page.locator("dialog[open]")
+ sheet.wait_for()
+ def fit_sheet(height,offset=0):
+  page.evaluate("([h,y])=>fitTestViewport(h,y)",[height,offset])
+  page.wait_for_function("""([h,y])=>{
+    const box=document.querySelector('dialog[open]');
+    const r=box.getBoundingClientRect();
+    return r.top>=y-1&&Math.abs(r.bottom-(h+y))<=1&&r.left>=-1&&r.right<=innerWidth+1;
+  }""",arg=[height,offset],timeout=2500)
+ fit_sheet(844)
+ assert sheet.get_attribute("aria-labelledby")=="editor-title"
+ name=sheet.get_by_label("Name",exact=True)
+ name.fill("Keep my unsaved text")
+ person=sheet.get_by_label("Assignee",exact=True)
+ person.focus()
+ fit_sheet(340,40)
+ def focused_visible():
+  page.wait_for_function("""()=>{
+    const b=document.querySelector("dialog[open]").getBoundingClientRect();
+    const f=document.activeElement.getBoundingClientRect();
+    const c=document.querySelector('dialog[open] form > button.primary').getBoundingClientRect();
+    return f.top>=b.top-1&&f.bottom<=Math.min(b.bottom,c.top)+1;
+  }""",timeout=2500)
+ focused_visible()
+ assert person.evaluate("el=>el===document.activeElement")
+ page.set_viewport_size(dict(width=844,height=390))
+ fit_sheet(210,20)
+ focused_visible()
+ assert name.input_value()=="Keep my unsaved text"
+ page.set_viewport_size(dict(width=320,height=640))
+ fit_sheet(640)
+ name.focus()
+ focused_visible()
+ submit=sheet.get_by_role("button",name="Create")
+ assert submit.evaluate("b=>b.getBoundingClientRect().bottom<=innerHeight&&b.getBoundingClientRect().height>=44")
+ page.keyboard.press("Escape")
+ sheet.wait_for(state="hidden")
+ assert not any(t["title"]=="Keep my unsaved text" for t in record["board"]["items"])
+ page.evaluate("restoreViewport()")
+ page.set_viewport_size(dict(width=1366,height=850))
+ print("Quick Add, keyboard resize, focus, rotation, safe dismissal and preserved draft passed.",flush=True)
+ page.keyboard.press("Alt+n")
+ sheet.wait_for()
+ assert abs(sheet.bounding_box()["width"]-455)<=1
+ name.fill("Unsaved wide draft")
+ expand=sheet.get_by_role("button",name="Expand editor")
+ expand.focus()
+ page.keyboard.press("Space")
+ page.wait_for_function("()=>document.querySelector('dialog[open]').offsetWidth===760")
+ assert name.input_value()=="Unsaved wide draft"
+ page.keyboard.press("Escape")
+ btn("Saved").wait_for()
+ assert record["board"]["editorWidth"]==760
+ page.reload()
+ page.locator("aside").get_by_role("button",name="Home",exact=True).wait_for()
+ page.keyboard.press("Alt+n")
+ sheet.wait_for()
+ assert abs(sheet.bounding_box()["width"]-760)<=1
+ assert name.input_value()==""
+ sheet.get_by_role("button",name="Restore editor width").click()
+ assert abs(sheet.bounding_box()["width"]-455)<=1
+ page.keyboard.press("Escape")
+ btn("Saved").wait_for()
+ assert record["board"]["editorWidth"]==455
+ print("Keyboard resizing, unsaved form isolation, saved editor width and reset passed.",flush=True)
  checks=0
  for section in ["Integrations","Intelligence","My modules","Security Center","Insights"]:
   page.set_viewport_size({"width":1366,"height":850})

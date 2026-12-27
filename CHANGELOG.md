@@ -148,3 +148,8 @@ Preview includes command search, widget width and drag controls, timer recovery 
 - Separated scheduled dates, deadlines and ticket SLA times. Combined reminders for the same event and respected per-type switches.
 - Paged the inbox and removed a 1,000-item read limit. Snoozed items return unread after an hour. History keeps up to 100 actions without titles.
 - Limited desktop alerts to permissioned browsers, grouped them by count, and guarded against retry duplicates when tab storage fills. Checked reminder settings on restore and the board size before saving reminder actions.
+
+## V4.9 stabilization · checkpoint 18
+
+- Anchored the mobile workspace editor to the visible viewport, kept active fields in view during keyboard resize and rotation, and placed the main action near the bottom. Very short screens use ordinary scrolling.
+- Added a named editor dialog, keyboard-accessible desktop width controls, a workspace-specific width preference and reset. Reject invalid font, sidebar and editor dimensions during backup restore.

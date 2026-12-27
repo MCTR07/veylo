@@ -31,7 +31,7 @@ AWAITING means implemented and awaiting independent verification. For L1135–11
 |4.9.6|Insights.tsx, Personal.tsx, premium.ts | premium.test.mjs, owner_browser.py | Web|
 |4.9.7|Insights.tsx, notifications.ts, Reminders.tsx, ../public/sw.js | premium.test.mjs, notifications.test.mjs, large_list.py, owner_browser.py | Push|
 |4.9.8|Insights.tsx, studio.css | owner_browser.py | Web|
-|5|personal.css, v4.css, Planner.tsx | display.py, touch.py, owner_browser.py | Device|
+|5|personal.css, v4.css, Planner.tsx, Insights.tsx, editorViewport.ts | display.py, touch.py, owner_browser.py, restore.test.mjs | Device|
 |6|main.tsx, Planner.tsx, WorkRows.tsx, windowing.ts | owner_browser.py, large_list.py, windowing.test.mjs, Lighthouse | Device|
 |7|dailyModel.ts, Personal.tsx | daily.test.mjs, owner_browser.py | Web|
 |8|../tests | all test suites | QA|
@@ -53,8 +53,8 @@ AWAITING means implemented and awaiting independent verification. For L1135–11
 |4.7|0|133|0|0|0|0|0|0|133|
 |4.8|0|114|4|1|0|0|0|0|119|
 |4.9|0|144|1|0|17|0|0|0|162|
-|Common|32|379|0|20|0|0|0|0|431|
-|All|32|892|38|21|17|0|0|0|1000|
+|Common|28|383|0|20|0|0|0|0|431|
+|All|28|896|38|21|17|0|0|0|1000|
 
 |ID|Section|State|Acceptance requirement|
 |---|---|---|---|
@@ -823,7 +823,7 @@ AWAITING means implemented and awaiting independent verification. For L1135–11
 |L1175|5|PARTIAL|Advanced spreadsheet controls.|
 |L1176|5|PARTIAL|Multi-column homepage.|
 |L1177|5|PARTIAL|Keyboard shortcuts.|
-|L1178|5|PENDING|Resizable panels.|
+|L1178|5|PARTIAL|Resizable panels.|
 |L1179|5|PARTIAL|Wide monitor optimization.|
 |L1183|5|PARTIAL|Task cards by default.|
 |L1184|5|PARTIAL|Optional spreadsheet mode.|
@@ -832,11 +832,11 @@ AWAITING means implemented and awaiting independent verification. For L1135–11
 |L1187|5|PARTIAL|Swipe actions.|
 |L1188|5|PARTIAL|Long-press rearrangement.|
 |L1189|5|PARTIAL|Expandable cards.|
-|L1190|5|PENDING|Bottom sheets.|
+|L1190|5|PARTIAL|Bottom sheets.|
 |L1191|5|PARTIAL|Large touch targets.|
-|L1192|5|PENDING|One-handed navigation.|
+|L1192|5|PARTIAL|One-handed navigation.|
 |L1193|5|PARTIAL|Safe-area support.|
-|L1194|5|PENDING|Virtual keyboard handling.|
+|L1194|5|PARTIAL|Virtual keyboard handling.|
 |L1195|5|PARTIAL|Minimal horizontal overflow.|
 |L1196|5|PARTIAL|Portrait and landscape support.|
 |L1200|5|PARTIAL|Preserve mobile navigation — Home|

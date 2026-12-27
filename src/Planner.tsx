@@ -1,3 +1,4 @@
+import { trackEditorViewport } from "./editorViewport";
 import { storedSize } from "./restore";
 import { WorkRows, WorkSearch } from "./WorkRows";
 import {SessionAlert} from "./AccountAccess"
@@ -39,6 +40,8 @@ import {
   CalendarRange,
   LayoutList,
   Columns3Cog,
+  Minimize2,
+  Maximize2,
   Repeat2,
   Tickets,
   SquareCheckBig,
@@ -381,9 +384,18 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
     load();
   }, []);
   useEffect(() => {
-    if (dialog) box.current?.showModal();
-    else box.current?.close();
-  }, [dialog]);
+    const editor = box.current;
+    if (!editor) return;
+    if (!dialog) {
+      editor.close();
+      return;
+    }
+    if (!editor.open) {
+      editor.showModal();
+      editor.scrollTop = 0;
+    }
+    return trackEditorViewport(editor);
+  }, [dialog?.kind]);
   function save(next: any, undo = false) {
     if(control.suspended || (control.maintenance && !control.elevated)){report("Read-only maintenance");return;}
     const before = current.current;
@@ -488,7 +500,7 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
     recordTransitions(current.current.items,n.items,Date.now())
     recordInsights(current.current,n,new Date())
     if (checkCapacity && storedSize(n) > 2_000_000) {
-      alert("This reminder change would exceed the workspace limit. Free space and try again.");
+      alert("This change would exceed the workspace limit. Free space and try again.");
       return;
     }
     save(n);
@@ -935,7 +947,7 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
   const done = filtered.filter((r: any) => r.status === 3).length;
   return (
     <div
-      style={{"--accent":b.accent||undefined,"--accent-ink":b.accent?inkFor(b.accent):undefined,"--sideWidth":Math.min(340,Math.max(215,+b.sidebarWidth||231))+"px",fontSize:Math.min(22,Math.max(14,+b.fontSize||14))+"px"} as React.CSSProperties}
+      style={{"--editorWidth":Math.min(900,Math.max(455,+b.editorWidth||455))+"px","--accent":b.accent||undefined,"--accent-ink":b.accent?inkFor(b.accent):undefined,"--sideWidth":Math.min(340,Math.max(215,+b.sidebarWidth||231))+"px",fontSize:Math.min(22,Math.max(14,+b.fontSize||14))+"px"} as React.CSSProperties}
       data-custom={b.accent?"yes":undefined}
       data-tone={b.appearance} className={"shell "+(b.calm?"calm ":"")+(b.compact?"compact ":"")+ (darkMode ? "night " : "") + (mobile ? "toggle" : "")}
     >
@@ -1824,11 +1836,11 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
           </article>
         )}
       </main>
-      <dialog ref={box} onCancel={() => open(null)}>
+      <dialog className="editor" aria-labelledby="editor-title" ref={box} onCancel={() => open(null)}>
         {dialog && (
           <form onSubmit={submit}>
             <div className="line">
-              <h2>
+              <h2 id="editor-title">
                 {kind === "item"
                   ? v.id
                     ? b.prefix + "-" + v.id
@@ -1854,6 +1866,17 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
                               : "Edit selection"}
               </h2>
               <div className="push" />
+              <button
+                className="editorWidth"
+                type="button"
+                aria-label={b.editorWidth > 455 ? "Restore editor width" : "Expand editor"}
+                title={b.editorWidth > 455 ? "Restore editor width" : "Expand editor"}
+                onClick={() => update((n) => {
+                  n.editorWidth = n.editorWidth > 455 ? 455 : 760;
+                }, true)}
+              >
+                {b.editorWidth > 455 ? <Minimize2 /> : <Maximize2 />}
+              </button>
               <button
                 aria-label="Close"
                 type="button"

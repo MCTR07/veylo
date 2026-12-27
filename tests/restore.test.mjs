@@ -62,6 +62,10 @@ test("reject malformed optional workspace structures and do not import notificat
   for (const fields of [
     { options: { custom4: {} } },
     { accent: "var(--external)" },
+    { editorWidth: "760" },
+    { editorWidth: 100000 },
+    { sidebarWidth: -1 },
+    { fontSize: 2.5 },
     { savedFilters: [{ name: "Broken", rules: { status: "99" } }] },
     { layouts: [{ name: "No" }] },
     { items: [{ ...board.items[0], details: { Client: [] } }] },
