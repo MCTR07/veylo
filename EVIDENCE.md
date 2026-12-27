@@ -129,3 +129,22 @@ For L0776–L0779, L0791, L0804 and L0861 run `node --test tests/session-guard.t
 The last two Chromium steps in [.github/workflows/check.yml](.github/workflows/check.yml) build separate local clients. In the first, `python tests/security_browser.py` advances the clock by eight days, simulates restoration from sleep with logout unavailable, and checks that the board is hidden, saved credentials removed and the unsent draft retained. Reopening the sign-in page alone cannot read the board. A new synthetic sign-in restores the same draft. For the second build, set VERCEL_ENV=preview, the synthetic staging URL and dummy publishable key shown in the workflow, and omit VITE_WORKSPACE_MFA. Run `GUARD_ONLY=1 python tests/security_browser.py` with APP pointing to the local preview. The intercepted denial must precede any workspace call, followed by a successful retry. No live accounts or provider sessions are involved.
 
 Local inactivity is a client privacy measure. Real provider expiry, revocation, multiple tabs on different profiles, unsupported storage modes and hosted database policies still require isolated testing. The client does not remove unsent drafts on inactivity.
+
+## Checkpoint 20
+
+L0934–L0943 and L1244–L1249. The initial Chromium Home run measured 90 performance, 3,693 ms LCP and zero layout shift with the mobile preset. The desktop preset measured 99, 895 ms and 0.0104. Both accessibility scores were 100, but the unweighted label-content-name-mismatch audit flagged widget buttons. The visible action now begins each widget's accessible name. The owner suite tests both states. React code and the sign-in client can download together, but the session check still runs before a connected workspace read. A date-only import no longer pulls the ICS parser into Home. The daily view and tour load on demand.
+
+Reproduce locally from the repository root with the regular, intercepted test build from the first browser step in the workflow, Node 24 and a disposable Chromium test environment. Only use the synthetic URL and dummy key in that job. Run the first command in a separate terminal. Set CHROMIUM to the test browser executable. Keep the temporary tools separate from the application's dependencies.
+
+```sh
+node_modules/.bin/vite preview --host 127.0.0.1 --port 3189 --strictPort
+```
+
+```sh
+qa_dir=$(mktemp -d)
+npm install --ignore-scripts --no-save --prefix "$qa_dir" lighthouse@13.9.1 puppeteer-core@26.3.0
+cp tests/home-lighthouse.mjs "$qa_dir/home.mjs"
+node "$qa_dir/home.mjs"
+```
+
+This harness uses an isolated browser, a local page, 50 synthetic tasks, an intercepted session and mocked workspace responses. It checks for the actual Home elements and a workspace read, and rejects unexpected test API paths and page errors. It cannot establish provider latency, hosted MFA performance, physical device experience or field INP. The authentication regression uses separate builds and checks failed permission before a read. The lab profile does not load the real Supabase project.

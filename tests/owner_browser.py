@@ -140,6 +140,17 @@ with sync_playwright() as pw:
  page.get_by_role("checkbox",name="I agree to the Terms and Conditions").check();btn("Sign in").click()
  page.get_by_label("Preferred name",exact=True).fill("Owner QA");btn("Continue").click();btn("Start planning").click()
  btn("Dismiss").click()
+ widgets=page.locator("button.widgetSizing")
+ widgets.first.wait_for()
+ for button in widgets.all():
+  assert button.inner_text().lower() in button.get_attribute("aria-label").lower()
+ first=widgets.first
+ first.click()
+ btn("Saved").wait_for()
+ assert first.inner_text()=="Standard width" and "Standard width" in first.get_attribute("aria-label")
+ first.click()
+ btn("Saved").wait_for()
+ assert first.inner_text()=="Full width" and "Full width" in first.get_attribute("aria-label")
  # These are viewport event simulations. They don't open a real on-screen keyboard.
  page.set_viewport_size(dict(width=390,height=844))
  page.evaluate("""()=>{

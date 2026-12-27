@@ -159,3 +159,8 @@ Preview includes command search, widget width and drag controls, timer recovery 
 - Made workspace session verification independent of the optional MFA interface flag for connected deployments. The local test fixture is narrowly identified.
 - Rechecked idle workspaces when restored from sleep, on visibility or focus changes, and on interaction. Removed matching browser credentials on expiry and retained unsynced drafts. Added fresh sign-in and cross-account regression checks.
 - Added a CI run of the isolated preview configuration with the optional MFA flag omitted.
+
+## V4.9 stabilization · checkpoint 20
+
+- Started returning-session downloads in parallel and removed a duplicate initial control request. Moved the daily view, tour and ICS parser off the initial Home download. Added a retry action if the main application cannot be downloaded.
+- Corrected widget action names for voice and screen-reader access. Added a reproducible Lighthouse test for Home with synthetic tasks and regression checks for both width states.

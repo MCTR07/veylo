@@ -152,3 +152,7 @@ Run the editor tests on physical devices with the system keyboard and alternativ
 ## Hosted session verification · P0 · L0776–0779, L0791, L0861
 
 The client now requires a verified current session before showing a locally saved planner on any connected deployment. Confirm that the staged session RPC is installed, grants are restricted and a verified owner can still complete enrollment. Test valid users with and without optional MFA, enrolled owners and restricted seats, revoked sessions, blocked accounts, expired access, offline tab restore, simultaneous tabs, fresh login and recovery after a failed local storage operation. Confirm that local credential removal and server-side revocation are independently observable. No staging or live auth policies have been changed. Keep production at its approved build.
+
+## Performance on Home · P1 · L1244–L1249
+
+Repeat both Lighthouse presets on the authenticated staging build with isolated accounts, then collect field measurements and test real phones. The local Home fixture isolates application work from real provider and session latency. Keep the mobile LCP gate open until reproducible authenticated runs meet the target. Review the network chain before changing the timing of workspace reads. Session verification must stay ahead of private data.

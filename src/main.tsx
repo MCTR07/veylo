@@ -19,14 +19,27 @@ import {
   Check,
   Layers,
 } from "lucide-react";
-import "./planner.css";
-import "./auth.css";
-import "./v4.css";
-import "./personal.css";
 if (import.meta.env.PROD && "serviceWorker" in navigator)
   navigator.serviceWorker.register("/sw.js").catch(() => {});
-const StepUp = lazy(() => import("./StepUp"));
-const Planner = lazy(() => import("./Planner"));
+const loadGate = () => import("./StepUp");
+const loadPlanner = () => import("./Planner");
+const LazyGate = lazy(loadGate);
+const LazyPlanner = lazy(loadPlanner);
+let loadedGate: typeof import("./StepUp").default | undefined;
+let loadedPlanner: typeof import("./Planner").default | undefined;
+if (resumeAuth) {
+  void loadPlanner()
+    .then((m) => {
+      loadedPlanner = m.default;
+    })
+    .catch(() => {});
+  if (import.meta.env.VITE_CHECK_WORKSPACE_SESSION !== "fixture")
+    void loadGate()
+      .then((m) => {
+        loadedGate = m.default;
+      })
+      .catch(() => {});
+}
 type Mode = "login" | "signup" | "forgot" | "reset";
 const modes = {
   login: "Welcome back",
@@ -62,10 +75,13 @@ function Auth() {
     setMode(next);
   }
   useEffect(() => {
-    if (!configured) return;
+    if (user || loading || !configured) return;
     hasGoogle()
       .then(google)
       .catch(() => google(false));
+  }, [user, loading]);
+  useEffect(() => {
+    if (!configured) return;
     const recovery =
       location.pathname === "/reset" ||
       new URLSearchParams(location.search).get("flow") === "reset" ||
@@ -328,6 +344,8 @@ function Auth() {
       </main>
     );
   if (loading) return <p role="status">Opening Veylo…</p>;
+  const Planner = loadedPlanner ?? LazyPlanner;
+  const StepUp = loadedGate ?? LazyGate;
   if (user && mode !== "reset")
     return (
       <Suspense fallback={<p>Loading your planner…</p>}>

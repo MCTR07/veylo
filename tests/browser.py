@@ -214,6 +214,9 @@ with sync_playwright() as pw:
  btn('Saved').wait_for()
  page.reload()
  btn('Open daily planner').click()
+ # Wait for the daily view to mount after a fresh navigation. Assert every
+ # persisted row immediately once its input surface is ready.
+ page.locator('input[name=task]').wait_for()
  order('DECAB')
  btn('Next').click()
  order('XY')

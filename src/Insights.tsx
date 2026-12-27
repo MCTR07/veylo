@@ -3,7 +3,7 @@ import { Preferences } from "./Reminders";
 import { noticesDue, stats, inkFor } from "./premium";
 import { activityStreak } from "./modules";
 import { useState } from "react";
-import { localDay } from "./exchange";
+import { localDay } from "./calendarDate";
 import "./studio.css";
 export default function Insights({
   b,

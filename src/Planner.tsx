@@ -13,7 +13,6 @@ import Teams, { publicId } from "./Teams";
 import { UsersRound } from "lucide-react";
 import { Home, Profile } from "./Personal";
 import { House, UserRound, Timer } from "lucide-react";
-import Daily, { Tour } from "./Daily";
 import { Redo2, BookOpen } from "lucide-react";
 import { DraftReview } from "./DraftReview"
 import { DraftStorage } from "./draftStorage"
@@ -25,6 +24,8 @@ import { useControl } from "./control";
 import Command from "./Command";
 import {Plug} from "lucide-react";
 import { Sparkles } from "lucide-react";
+const Daily = lazy(() => import("./Daily"));
+const Tour = lazy(() => import("./Daily").then(m => ({default: m.Tour})));
 const Intelligence=lazy(()=>import("./Intelligence"));
 import { Layers2 } from "lucide-react";
 const Modules=lazy(()=>import("./Modules"));
@@ -1116,7 +1117,7 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
           </button>
         </div>
       </aside>
-      {tour >= 0 && <Tour {...{ tour, guide, update }} />}
+      {tour >= 0 && <Suspense fallback={<p role="status">Opening tour…</p>}><Tour {...{ tour, guide, update }} /></Suspense>}
       <nav className="dock" aria-label="Primary">
         <button onClick={() => nav("Home")}>
           <House />
@@ -1218,6 +1219,7 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
         ) : page === "Profile" ? (
           profile
         ) : page === "Daily planner" ? (
+          <Suspense fallback={<p role="status">Opening planner…</p>}>
           <Daily
             key={visit}
             timer={timer}
@@ -1239,6 +1241,7 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
               edit,
             }}
           />
+          </Suspense>
         ) : (
           <article>
             <section className="hero">

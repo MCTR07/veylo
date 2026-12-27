@@ -1,3 +1,4 @@
+import { localDay, validDay } from "./calendarDate.ts";
 import {
   changesToTask,
   type TaskSnapshot,
@@ -22,14 +23,7 @@ export type Draft = {
   deadline?: string;
   sourceTask?: TaskSnapshot;
 };
-export function localDay(d: Date) {
-  return [d.getFullYear(), d.getMonth() + 1, d.getDate()]
-    .map((x) => String(x).padStart(2, "0"))
-    .join("-");
-}
-export function validDay(d: string) {
-  return /^\d{4}-\d\d-\d\d$/.test(d) && localDay(new Date(d + "T12:00")) === d;
-}
+export { localDay, validDay };
 export function clean(rows: Draft[], existing: Draft[]) {
   const keys = new Set(existing.map(key));
   function key(r: Draft) {

@@ -132,3 +132,7 @@ Use Quick Add in the bottom navigation. The editor follows the visible height an
 Every connected deployment must support the session check in session_controls.sql before planner access. Install and test the complete migration sequence in BLOCKERS.md on isolated staging first. Set VITE_WORKSPACE_MFA=enabled for the matching account controls and alerts. Omitting this flag no longer skips the server check. Only the intercepted local browser fixture can run without it.
 
 The browser closes an idle workspace after seven days without a pointer or keyboard action. Returning to a sleeping tab triggers another check. Use **Return to sign in** and verify the same account to recover an existing draft. Local expiry removes that account's cached credentials from accessible browser storage. It cannot confirm server-side revocation offline. Unsynced drafts remain on the device until a successful save. Use a trusted browser profile.
+
+### Measuring Home
+
+Use the [Home measurement steps](EVIDENCE.md#checkpoint-20) to check both Lighthouse profiles with 50 fake tasks. These local measurements are separate from sign-in page results. The daily planner and quick tour load when opened, and integrations load calendar import code only where needed.

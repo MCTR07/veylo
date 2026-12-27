@@ -11,6 +11,39 @@ export default defineConfig(({ mode }) => {
   const target = backend(env);
   const auth = stagingAuth(env);
   return {
+    plugins: [
+      {
+        name: "veylo-entry-preload",
+        transformIndexHtml(_html, context) {
+          if (context.path !== "/index.html") return;
+          const tags = [];
+          if (target)
+            tags.push({
+              tag: "link",
+              attrs: {
+                rel: "preconnect",
+                href: target.url,
+                crossorigin: "anonymous",
+              },
+            });
+          for (const part of Object.values(context.bundle ?? {})) {
+            if (
+              part.type === "chunk" &&
+              part.facadeModuleId?.endsWith("/src/main.tsx")
+            )
+              tags.push({
+                tag: "link",
+                attrs: {
+                  rel: "modulepreload",
+                  href: "/" + part.fileName,
+                  crossorigin: "anonymous",
+                },
+              });
+          }
+          return tags;
+        },
+      },
+    ],
     define: {
       "import.meta.env.VITE_CHECK_WORKSPACE_SESSION": JSON.stringify(
         verifyWorkspaceSession(env) ? "required" : "fixture",

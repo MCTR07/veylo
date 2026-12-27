@@ -24,7 +24,10 @@ export function useControl() {
     }
     void load();
     const timer=setInterval(load,30000);
-    const {data}=db!.auth.onAuthStateChange(()=>{setTimeout(()=>{if(active) void load()},0)});
+    const {data}=db!.auth.onAuthStateChange((event)=>{
+      // The initial request above already covers the current identity.
+      if(event!=="INITIAL_SESSION") setTimeout(()=>{if(active) void load()},0);
+    });
     window.addEventListener("focus",load);
     return ()=>{active=false;clearInterval(timer);data.subscription.unsubscribe();window.removeEventListener("focus",load)};
   },[]);

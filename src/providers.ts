@@ -1,4 +1,5 @@
-import { localDay, validDay, type Draft } from "./exchange.ts";
+import { localDay, validDay } from "./calendarDate.ts";
+import type { Draft } from "./exchange.ts";
 export const services = {
   "Outlook Calendar": ["Calendars.Read", "calendarView"],
   "Microsoft To Do": ["Tasks.Read", "todo/lists"],

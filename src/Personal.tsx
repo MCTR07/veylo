@@ -871,7 +871,7 @@ export function Home({
               update((n:Row)=>n.profile.widgets=order)
             }} className={p.wide?.[x]?"wideWidget":""}>
             <h2>{x}</h2>
-            <button className="widgetSizing" aria-label={"Resize "+x} aria-pressed={!!p.wide?.[x]} onClick={()=>update((n:Row)=>n.profile.wide={...n.profile.wide,[x]:!n.profile.wide?.[x]})}>{p.wide?.[x]?"Standard width":"Full width"}</button>
+            <button className="widgetSizing" aria-label={(p.wide?.[x]?"Standard width":"Full width")+" for "+x} onClick={()=>update((n:Row)=>n.profile.wide={...n.profile.wide,[x]:!n.profile.wide?.[x]})}>{p.wide?.[x]?"Standard width":"Full width"}</button>
             {widget(x)}
           </section>
         ))}

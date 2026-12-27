@@ -4,7 +4,7 @@ import { Breakdown, PriorityReview } from "./LocalCoach";
 import Assistant from "./Assistant";
 import { useState, useMemo } from "react";
 import { capture, suggest, horizon, overdueCritical } from "./suggest";
-import { validDay } from "./exchange";
+import { validDay } from "./calendarDate";
 import "./studio.css";
 
 export default function Intelligence({

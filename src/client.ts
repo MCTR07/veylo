@@ -58,9 +58,10 @@ const storage = {
 };
 export let db: SupabaseClient | null = null;
 let pending: Promise<SupabaseClient> | undefined;
+export const warmClient = () => import("@supabase/supabase-js");
 export function loadClient() {
   if (!configured) throw Error("Database unavailable");
-  return (pending ??= import("@supabase/supabase-js")
+  return (pending ??= warmClient()
     .then(({ createClient }) => {
       db = createClient(url, key, {
         auth: {

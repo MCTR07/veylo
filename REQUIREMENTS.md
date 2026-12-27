@@ -32,13 +32,13 @@ AWAITING means implemented and awaiting independent verification. For L1135–11
 |4.9.7|Insights.tsx, notifications.ts, Reminders.tsx, ../public/sw.js | premium.test.mjs, notifications.test.mjs, large_list.py, owner_browser.py | Push|
 |4.9.8|Insights.tsx, studio.css | owner_browser.py | Web|
 |5|personal.css, v4.css, Planner.tsx, Insights.tsx, editorViewport.ts | display.py, touch.py, owner_browser.py, restore.test.mjs | Device|
-|6|main.tsx, Planner.tsx, WorkRows.tsx, windowing.ts | owner_browser.py, large_list.py, windowing.test.mjs, Lighthouse | Device|
+|6|bootstrap.ts, main.tsx, Planner.tsx, Personal.tsx, WorkRows.tsx, windowing.ts, ../vite.config.ts | owner_browser.py, large_list.py, windowing.test.mjs, home-lighthouse.mjs, Lighthouse | Device|
 |7|dailyModel.ts, Personal.tsx | daily.test.mjs, owner_browser.py | Web|
 |8|../tests | all test suites | QA|
 |4|personal.css, studio.css | display.py | Web|
 |Other|../PROGRESS.md, ../README.md | review and CI | Release|
 |4.7.1|Modules.tsx, Attachments.tsx, ModuleDetails.tsx, ../supabase/proposals/attachments.sql | modules.test.mjs, owner.test.mjs, browser.py | DB|
-|4.9.1|Personal.tsx, Planner.tsx, premium.ts | premium.test.mjs, owner_browser.py, display.py | Web|
+|4.9.1|Personal.tsx, Planner.tsx, premium.ts | premium.test.mjs, owner_browser.py, display.py, home-lighthouse.mjs | Web|
 |4.8.1|Security.tsx, Support.tsx, CalendarAccess.tsx, ../supabase/proposals/security.sql, ../supabase/proposals/support.sql, ../supabase/proposals/calendar.sql | owner.test.mjs, owner_browser.py | DB|
 |2|../PROGRESS.md, ../scripts/check-secrets.py | isolation.test.mjs, access.test.mjs | QA|
 |9|../.github/workflows, ../PROGRESS.md | register.test.mjs, review and CI | Release|
