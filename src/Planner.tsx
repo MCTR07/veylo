@@ -1,3 +1,4 @@
+import { recoverFocusTimer, remainingFocusSeconds, focusTaskLocked, hasFocusSession } from "./focusClock";
 import {inputTime,manualDeadline,ticketRule} from "./ticketSla";
 import { trackEditorViewport } from "./editorViewport";
 import { storedSize } from "./storedSize";
@@ -162,7 +163,10 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
   const [drafts] = useState(() => new DraftStorage(draftKey, localStorage, sessionStorage));
   const {control,available,reload}=useControl();
   async function logout() {
-    sessionStorage.removeItem("veylo.timer."+storageId);
+    for (const key of ["veylo.timer.", "veylo.break."]) {
+      try { sessionStorage.removeItem(key + storageId); }
+      catch { /* Storage restrictions must not prevent sign-out. */ }
+    }
     await tail.current;
     const { error } = await db!.auth.signOut({ scope: "local" });
     if (error) alert("Could not sign out. Check your connection and retry.");
@@ -276,15 +280,22 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
   const today = dayKey(new Date());
   const timerKey="veylo.timer."+storageId;
   const [initialTimer]=useState(()=>{
-    try{return JSON.parse(sessionStorage.getItem(timerKey)||"null")}catch{return null}
+    try { return recoverFocusTimer(sessionStorage.getItem(timerKey), Date.now()); }
+    catch { return recoverFocusTimer(null, Date.now()); }
   })
-  const [duration, setDuration] = useState<number>(initialTimer?.duration??25),
-    [focus, pin] = useState<number>(initialTimer?.focus??0),
-    [left, tick] = useState<number>(initialTimer?.left??1500),
-    [stop, run] = useState<number>(initialTimer?.stop??0);
+  const [duration, setDuration] = useState(initialTimer.duration),
+    [focus, setFocus] = useState(initialTimer.focus),
+    [left, tick] = useState(initialTimer.left),
+    [stop, run] = useState(initialTimer.stop),
+    [timerRecoverable, timerStored] = useState(true);
   useEffect(()=>{
-    if(stop||left!==duration*60)sessionStorage.setItem(timerKey,JSON.stringify({duration,focus,left,stop}))
-    else sessionStorage.removeItem(timerKey)
+    try {
+      if(stop||left!==duration*60)sessionStorage.setItem(timerKey,JSON.stringify({duration,focus,left,stop}))
+      else sessionStorage.removeItem(timerKey)
+      timerStored(true);
+    } catch {
+      timerStored(false);
+    }
   },[duration,focus,stop,left]);
   const readyForSwitch=["Cloud ready","Saved"].includes(sync)&&!stop&&!control.maintenance&&!control.suspended
   useEffect(()=>{
@@ -292,32 +303,43 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
   },[readyForSwitch,space,b.name,!!b.profile])
   const recentSpaces=recent.filter(s=>s.id!==space)
   const visitSpace=(id:string)=>{if(readyForSwitch&&recentSpaces.some(x=>x.id===id))switchSpace(id)}
-  const timer = { duration, setDuration, focus, pin, left, tick, stop, run };
-  useEffect(() => {
-    if (!stop || sync==="Connecting…" || !b.profile) return;
-    const t = setInterval(() => {
-      const seconds = Math.max(0, Math.ceil((stop - Date.now()) / 1000));
+  const lockedTask = focusTaskLocked({ duration, focus, left, stop });
+  function pin(task: number) {
+    if (!lockedTask) setFocus(task);
+  }
+  function toggleFocus() {
+    if (stop) {
+      // The last rendered second can be stale after a throttled background tab.
+      const seconds = remainingFocusSeconds(stop, duration, Date.now());
       tick(seconds);
-      if (!seconds) {
-        if(control.maintenance&&!control.elevated)return;
-        clearInterval(t);
-        run(0);
-        update(
-          (n) =>
-            (n.sessions = [
-              ...(n.sessions || []),
-              {
-                date: dayKey(new Date(stop)),
-                minutes: duration,
-                task: focus,
-                at: stop,
-              },
-            ]),
-        );
+      if (seconds) run(0);
+      // A timer already due must finish through the guarded completion path.
+    } else if (left > 0) run(Date.now() + left * 1000);
+  }
+  const timer = { duration, setDuration, focus, pin, left, tick, stop, run,
+    toggleFocus, lockedTask, recoverable: timerRecoverable, breakKey: "veylo.break."+storageId };
+  useEffect(() => {
+    if (!stop || sync==="Connecting…" || sync==="Draft needs recovery" || !b.profile) return;
+    const finish = () => {
+      const seconds = remainingFocusSeconds(stop, duration, Date.now());
+      tick(seconds);
+      if (seconds || control.suspended || (control.maintenance&&!control.elevated)) return;
+      if (!hasFocusSession(current.current.sessions, { stop, focus, duration })) {
+        update((n) => (n.sessions = [
+          ...(n.sessions || []),
+          { date: dayKey(new Date(stop)), minutes: duration, task: focus, at: stop },
+        ]));
       }
-    }, 500);
+      // A completed session may be in memory while a cloud write is pending.
+      // Keep its timer receipt until the board has a durable copy.
+      if (drafts.location === "memory") return;
+      clearInterval(t);
+      run(0);
+    };
+    const t = setInterval(finish, 500);
+    finish();
     return () => clearInterval(t);
-  }, [stop,sync,control.maintenance,control.elevated]);
+  }, [stop,duration,focus,sync,control.maintenance,control.elevated,control.suspended,!!b.profile]);
   const [start, end] = span(anchor, period);
   function periodGo(i: number, day = anchor) {
     periodSet(i);
@@ -1154,7 +1176,7 @@ function Board({owner,email,space,switchSpace,recent,remember}:Identity&{space:s
       </nav>
       <main>
         <header>
-          <Command {...{b,nav,plan,edit,today,quick,update,recentSpaces,visitSpace,readyForSwitch}} startFocus={()=>{plan(today,"Focus");if(!stop&&left>0)run(Date.now()+left*1000)}} blocked={!!dialog||tour>=0}/>
+          <Command {...{b,nav,plan,edit,today,quick,update,recentSpaces,visitSpace,readyForSwitch}} startFocus={()=>{plan(today,"Focus");if(!stop&&left>0)toggleFocus()}} blocked={!!dialog||tour>=0}/>
           <button aria-label="Toggle menu" onClick={() => menu(!mobile)}>
             <PanelLeft />
           </button>

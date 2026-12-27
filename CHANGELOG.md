@@ -195,3 +195,9 @@ Recheck access after reconnects that overlap an earlier session request. A denie
 ## Stabilization checkpoint 26
 
 Preserve the readable device draft when its comparison base is damaged. Invalidate a changed base before replacing the draft so a failed storage operation cannot attach an unrelated prior base to new data.
+
+## Stabilization checkpoint 27
+
+Recover the focus countdown from its absolute deadline after refresh or timer throttling. Keep the linked task fixed during a running or paused session. Ignore malformed timer receipts, avoid recording the same completed timer twice after reload, and report when timer storage is unavailable.
+
+The break timer and stopwatch also keep their elapsed time in the current workspace tab across view changes and refreshes. They never add to focus history.

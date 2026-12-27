@@ -190,3 +190,7 @@ The authorized separate Mumbai project was quoted at zero monthly cost but creat
 ## Unavailable comparison base · L0813, L0861, L1332
 
 A readable draft with an invalid or absent base can be backed up along with its cloud copy. Do not automatically reconcile those copies. Complete the same scenario with isolated hosted accounts and storage failures.
+
+## Focus countdown and completion · L1060, L1065, L1066, L1328
+
+Repeat checkpoint 27 on isolated hosted accounts and physical devices. Verify a completed but unacknowledged session through real network loss, browser storage exhaustion, maintenance and session revocation. One tab's timer is usable with its existing authenticated workspace; it does not guarantee completion while the browser is closed. The independent break timer and stopwatch now recover in the same tab. Repeat those checks with actual mobile backgrounding, storage restrictions and account or workspace switching.

@@ -26,7 +26,7 @@ AWAITING means implemented and awaiting independent verification. For concurrent
 |4.9|Planner.tsx, Personal.tsx, Profile.tsx, homeWidgets.ts, DraftReview.tsx, draftStorage.ts, restore.ts | daily.test.mjs, owner_browser.py, browser.py, draft-storage.test.mjs, conflicts.test.mjs | Web|
 |4.9.2|Daily.tsx, Planner.tsx, PlanningViews.tsx, usePrioritySwap.ts, WorkRows.tsx, windowing.ts, usePrinting.ts | daily.test.mjs, premium.test.mjs, browser.py, display.py, large_list.py, windowing.test.mjs | Web|
 |4.9.3|Command.tsx | owner_browser.py | Web|
-|4.9.4|Daily.tsx, BreakClock.tsx, Ambience.tsx | browser.py | Web|
+|4.9.4|Daily.tsx, Planner.tsx, focusClock.ts, BreakClock.tsx, breakClock.ts, Ambience.tsx | focus-clock.test.mjs, break-clock.test.mjs, browser.py | Web|
 |4.9.5|Daily.tsx, CalendarTools.tsx, premium.ts | premium.test.mjs, exchange.test.mjs, owner_browser.py | Web|
 |4.9.6|Insights.tsx, Personal.tsx, premium.ts | premium.test.mjs, owner_browser.py | Web|
 |4.9.7|Insights.tsx, notifications.ts, Reminders.tsx, ../public/sw.js | premium.test.mjs, notifications.test.mjs, large_list.py, owner_browser.py | Push|

@@ -193,3 +193,9 @@ L0777, L0778, L0813, L0861 and L1332. In tests/security_browser.py hold a succes
 ## Checkpoint 26
 
 L0813, L0861 and L1332. Run `node --test tests/draft-storage.test.mjs` for failed base removal, failed replacement after quota exhaustion and invalid base shapes. Run both modes of tests/browser.py with the mock backend. Corrupt an existing device draft's separate base, reload, review cloud changes, confirm no save action is available and download both exact copies. Restore the original fixture base, then exercise the existing comparison download failure and reviewed merge. Repeat storage failures and recovery against the isolated hosted project when available. The checks use synthetic data and do not exercise real Supabase sessions.
+
+## Checkpoint 27
+
+L1060, L1061, L1065, L1066 and L1328. Run `node --test tests/focus-clock.test.mjs` for stale display correction, invalid stored timer values, recovered expiry, task selection locking and repeated completion receipts. Run tests/browser.py with the CI fixture. The test shifts the clock without delivering interval callbacks, pauses with approximately 25 seconds left, reloads, resumes and records one session. Replaying the expired timer receipt after the cloud write must not add a second session. Hosted sessions, actual device suspension and browser lifecycle behavior remain to be tested.
+
+L1055–1057 and L1065–1066. Run `node --test tests/break-clock.test.mjs`. The separate break clock uses absolute timestamps and stored accumulated milliseconds, caps a finished break, handles invalid receipts and retains pause/resume state. The browser workflow starts a five-minute break, leaves Focus, returns, pauses, refreshes, resets and confirms no additional focus record.

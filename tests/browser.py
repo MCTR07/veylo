@@ -392,8 +392,58 @@ with sync_playwright() as pw:
  label('Custom minutes').fill('1')
  page.clock.install()
  btn('Start').click()
- page.clock.fast_forward(61000)
+ timer_key="veylo.timer."+user['id']
+ running=page.evaluate("k=>JSON.parse(sessionStorage.getItem(k))",timer_key)
+ # Changing the clock without delivering timer callbacks models a throttled tab.
+ page.clock.set_system_time((running['stop']-25000)/1000)
+ btn('Pause').evaluate("e=>e.click()")
+ paused=page.evaluate("k=>JSON.parse(sessionStorage.getItem(k))",timer_key)
+ assert paused and paused['stop']==0 and 24<=paused['left']<=25,paused
+ page.reload()
+ btn('Open daily planner').click()
+ btn('Focus').click()
+ assert page.get_by_role('heading',name='0:'+str(paused['left'])).is_visible()
+ assert label('Focus task').is_disabled()
+ btn('Start').click()
+ running=page.evaluate("k=>JSON.parse(sessionStorage.getItem(k))",timer_key)
+ page.clock.fast_forward(26000)
  page.get_by_text('1 minutes',exact=False).first.wait_for()
+ btn('Saved').wait_for()
+ assert len(data['board']['sessions'])==1
+ # Simulate a refresh after the cloud write but before the timer receipt cleared.
+ page.evaluate("([k,v])=>sessionStorage.setItem(k,JSON.stringify(v))",[timer_key,running])
+ page.reload()
+ btn('Open daily planner').click()
+ btn('Focus').click()
+ page.clock.fast_forward(1500)
+ assert len(data['board']['sessions'])==1
+ print("Wall-clock pause, paused reload and duplicate completion prevention passed.",flush=True)
+ # The independent break clock must survive view changes and not add focus history.
+ page.get_by_text("Break timer & stopwatch",exact=True).click()
+ btn("5 min break").click()
+ btn("Start clock").click()
+ page.clock.fast_forward(35000)
+ btn('Tools').click()
+ btn('Focus').click()
+ page.get_by_text("Break timer & stopwatch",exact=True).click()
+ btn("Pause clock").wait_for()
+ clock=page.get_by_role("timer")
+ value=clock.inner_text()
+ minutes,seconds=map(int,value.split(":"))
+ assert 0<minutes*60+seconds<=265,value
+ btn("Pause clock").click()
+ btn("Start clock").wait_for()
+ paused_break=clock.inner_text()
+ page.reload()
+ btn("Open daily planner").click()
+ btn("Focus").click()
+ page.get_by_text("Break timer & stopwatch",exact=True).click()
+ btn("Start clock").wait_for()
+ assert page.get_by_role("timer").inner_text()==paused_break
+ assert len(data['board']['sessions'])==1
+ btn("Reset clock").click()
+ assert page.get_by_role("timer").inner_text()=="5:00"
+ print("Break clock retained timing across navigation and refresh and stayed outside focus history.",flush=True)
  btn('Tools').click()
  with page.expect_download() as dl:btn('Excel CSV').click()
  assert 'Phase' in dl.value.path().read_text()

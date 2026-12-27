@@ -202,7 +202,7 @@ export default function Daily({
     return () => media.removeEventListener("change", resize);
   }, []);
   const cards = small ? (b.phoneCards ?? true) : (b.desktopCards ?? false);
-  const { duration, setDuration, focus, pin, left, tick, stop, run } = timer;
+  const { duration, setDuration, focus, pin, left, tick, stop, run, toggleFocus, lockedTask, recoverable } = timer;
   const touch = useRef([0, 0]);
   const [until, end] = useState(""),
     [menu, choose] = useState(0),
@@ -953,7 +953,7 @@ export default function Daily({
         <section className="dayblock focus">
           {document.fullscreenEnabled&&<button onClick={e=>{void (document.fullscreenElement?document.exitFullscreen():e.currentTarget.parentElement!.requestFullscreen()).catch(()=>{})}}>Toggle full screen</button>}
           <select
-            disabled={!!stop}
+            disabled={lockedTask}
             aria-label="Focus task"
             value={focus}
             onChange={(e) => pin(+e.target.value)}
@@ -972,13 +972,14 @@ export default function Daily({
             <button
               className="solid"
               disabled={!left}
-              onClick={() => run(stop ? 0 : Date.now() + left * 1000)}
+              onClick={toggleFocus}
             >
               {stop ? "Pause" : "Start"}
             </button>
             {[5, 25, 50].map((m) => (
               <button
                 key={m}
+                disabled={!!stop&&!left}
                 onClick={() => {
                   run(0);
                   setDuration(m);
@@ -1008,12 +1009,16 @@ export default function Daily({
             />
           </label>
           <p>
-            The timer recovers after a refresh in this tab. Keep the tab open to record your session.
+            {recoverable
+              ? "The timer recovers after a refresh in this tab. Keep the tab open to record your session."
+              : "Timer storage is unavailable. Keep this tab open to preserve your session."}
           </p>
+          {lockedTask && <p>Reset the timer to choose a different focus task.</p>}
+          {stop > 0 && !left && <p role="status">Session complete. Waiting for workspace access or a recoverable save.</p>}
           <label>Daily focus goal (minutes)<input type="number" min="0" max="1440" defaultValue={b.focusGoal||""} onBlur={e=>{const value=+e.target.value;if(e.target.validity.valid&&value!==(b.focusGoal||0))update((n:Row)=>n.focusGoal=value)}}/></label>
           {b.focusGoal>0&&<p>{(b.sessions||[]).filter((x:Row)=>x.date===today).reduce((s:number,x:Row)=>s+x.minutes,0)} of {b.focusGoal} min today</p>}
           <Ambience/>
-          <BreakClock/>
+          <BreakClock storageKey={timer.breakKey}/>
           <h2>Session history</h2>
           {(b.sessions || [])
             .slice(-30)
