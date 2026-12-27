@@ -160,3 +160,13 @@ This harness uses an isolated browser, a local page, 50 synthetic tasks, an inte
 Run `node --test tests/ticket-sla.test.mjs tests/modules.test.mjs tests/notifications.test.mjs tests/rehearsal.test.mjs`. Run `python tests/owner_browser.py` in each of the three CI browser jobs. These tests exercise the local private service desk. They create no external tickets.
 
 A regression covered two different instants with the same local minute. It initially missed the earlier reminder. Both alerts now appear at the correct times, changing the device zone retains the deadline ID, and a manual change to the deadline produces a new ID. See the final test in ticket-sla.test.mjs.
+
+## Checkpoint 22
+
+|IDs|Implemented and tested in isolation|Still required|
+|---|---|---|
+|L0780, L0777, L0781|A session that passes account checks leaves one server-timed receipt. Security Center can show current, other active, expired, blocked and ended sessions. Upgrading to verified MFA updates the same receipt. Reopening the view refetches it.|Use separate hosted sessions and new synthetic accounts. Check sign-out, renewal, account changes, concurrent sign-ins, MFA, notification behavior and the actual retention job. Failed sign-in attempts and external alerts are outside this record.|
+|L0801, L0802, L0803, L0804, L0811, L0812|The history endpoint has no user argument and returns three fields. Isolated checks cover owner separation, a second user, anonymous denial, missing assurance, a third-party session, direct table read and delete denial, expired access, blocking, cleanup and account deletion. Real role grants are unverified.|Verify against hosted Auth and PostgREST in staging, including two simultaneous tabs and the database maintenance role. Do not change production.|
+|L1226.320–L1229.3840, L1261|The intercepted browser flow checks access denial, retry, empty, refresh, a second open and no session ID in the history list. The open list stays visible during the Security Center accessibility and width checks.|Complete device, screen-reader and network interruption checks on the hosted build.|
+
+Run `node --test tests/sign-ins.test.mjs tests/owner.test.mjs tests/rehearsal.test.mjs tests/grants.test.mjs` with Node 24. The database tests use PGlite and generated identities. The maintenance test expires 1,001 synthetic receipts across two batches, then verifies an empty pass. Run `python tests/owner_browser.py` once for each CI browser. The interface tests intercept the database requests.

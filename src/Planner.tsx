@@ -2,7 +2,7 @@ import {inputTime,manualDeadline,ticketRule} from "./ticketSla";
 import { trackEditorViewport } from "./editorViewport";
 import { storedSize } from "./restore";
 import { WorkRows, WorkSearch } from "./WorkRows";
-import {SessionAlert} from "./AccountAccess"
+import {SessionAlert} from "./SessionAlert"
 import {inkFor,rememberFilter,recordInsights,recentBoards,type RecentBoard} from "./premium"
 import {Reminders} from "./Reminders"
 import {ModuleFields} from "./ModuleDetails"

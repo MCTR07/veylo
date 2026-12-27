@@ -9,6 +9,7 @@ with sync_playwright() as pw:
  page=browser.new_page(viewport={"width":1366,"height":850},has_touch=True,service_workers="block")
  page.set_default_timeout(7000)
  uid=str(uuid.uuid4());other=str(uuid.uuid4());user={"id":uid,"email":"owner@example.test"};record={};spaces={};requests=[]
+ history_reads=[]
  devices=[dict(id=str(uuid.uuid4()),current=True,started="2026-12-26T10:00Z",mfa=True,recognized=False),dict(id=str(uuid.uuid4()),current=False,started="2026-12-25T10:00Z",mfa=True,recognized=False)]
  ai_requests=[];ai_settings=dict(enabled=True,daily=10,monthly=20,platform_daily=20,platform_monthly=40,used_today=2,used_month=5)
  calendar_rules=[dict(service="Google Calendar",enabled=True,revision=1),dict(service="Outlook Calendar",enabled=False,revision=1)]
@@ -29,6 +30,14 @@ with sync_playwright() as pw:
    if op=="publish":announcements.append(dict(id=str(uuid.uuid4()),body=payload["value"],published_at="2026-12-25"))
    out=None
   elif "veylo_devices" in url:out=devices
+  elif "veylo_sign_ins" in url:
+   assert not payload
+   history_reads.append(1)
+   if len(history_reads)==1:
+    route.fulfill(status=403,json={"message":"Security history unavailable"})
+    return
+   if len(history_reads)==2:out=[]
+   else:out=[dict(started="2026-12-26T10:00Z",mfa=True,state="current"),dict(started="2026-12-25T10:00Z",mfa=False,state="ended"),dict(started="2026-12-23T07:30Z",mfa=True,state="blocked")]
   elif "veylo_recognize_session" in url:
    assert payload["target"]==devices[1]["id"]
    devices[1]["recognized"]=True;out=None
@@ -507,6 +516,23 @@ with sync_playwright() as pw:
    btn("I recognize this session").click()
    page.get_by_text("Recognized on this sign-in",exact=True).wait_for()
    assert not devices[0]["recognized"] and devices[1]["recognized"]
+   assert not history_reads
+   page.get_by_text("Recent sign-ins",exact=True).click()
+   page.get_by_text("Could not load sign-in history.",exact=True).wait_for()
+   btn("Retry sign-in history").click()
+   page.get_by_text("No recent verified sign-ins.",exact=True).wait_for()
+   btn("Refresh sign-in history").click()
+   activity=page.get_by_role("list",name="Recent sign-ins")
+   activity.get_by_text("Session ended",exact=True).wait_for()
+   assert activity.get_by_role("listitem").count()==3
+   assert activity.get_by_text("MFA verified",exact=True).count()==2
+   assert all(d["id"] not in activity.inner_text() for d in devices)
+   page.get_by_text("Recent sign-ins",exact=True).click()
+   activity.wait_for(state="detached")
+   page.get_by_text("Recent sign-ins",exact=True).click()
+   activity.get_by_text("Access blocked",exact=True).wait_for()
+   assert len(history_reads)==4
+   print("Sign-in history remained closed until requested. Denied, retry, empty, refresh and reopened history passed.",flush=True)
    page.get_by_text("New request",exact=True).click()
    page.get_by_label("Message for support").fill("Test interface <b>issue</b>")
    page.once("dialog",lambda d:d.dismiss())

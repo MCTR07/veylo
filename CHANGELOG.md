@@ -170,3 +170,9 @@ Preview includes command search, widget width and drag controls, timer recovery 
 - Added per-workspace priority and severity overrides to the Service desk, with a visible fallback, manual adjustments and deadline history. Preserved the original deadline on reopen.
 - Fixed a reminder collision when two events occur an hour apart in a repeated local minute. New SLA reminder identifiers follow the absolute deadline across time zones.
 - Added restore checks and a staging integrity proposal for rule values. Covered invalid settings, time changes and the ticket lifecycle in automated tests.
+
+## V4.9 stabilization · checkpoint 22
+
+- Added on-demand sign-in history to Security Center. The proposed private table keeps a single record per verified session, including whether MFA was verified. It can distinguish a blocked session from one that ended.
+- Added an owner-scoped history read and a separate database maintenance routine for old receipts. Neither has been installed on hosted systems.
+- Moved the session settings interface out of the initial planner download. Kept sign-in alerts available in the workspace.

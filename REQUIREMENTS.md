@@ -4,7 +4,7 @@ Priority and next action come from BLOCKERS.md. Use the line ID in the 1,523-lin
 
 Each row inherits the matching section below, then its version or Other. Paths start at src/ and test names start at tests/. These are inspection and test targets. A path alone supplies no pass evidence. Last fully verified revision is unset for every open item. See [evidence index](EVIDENCE.md), [checkpoint evidence](PROGRESS.md) and [dependencies and next steps](BLOCKERS.md).
 
-AWAITING means implemented and awaiting independent verification. For ticket SLAs see [checkpoint 21](EVIDENCE.md#checkpoint-21). For L1135–1137 see [checkpoint 17](EVIDENCE.md#checkpoint-17). See [the tested behavior](EVIDENCE.md#checkpoint-11) at [8346603](https://github.com/MCTR07/veylo/commit/83466035e9346bcc9c5cc1013c7add1886747849) and repeat with isolated hosted accounts, real devices and a screen reader. PENDING means implementation or evidence is still owed. PARTIAL indicates code or limited checks. CONFIG requires external configuration. BLOCKED needs independent access or approval. For each row implement the stated behavior, test its positive, denied and failure paths with isolated data, check persistence and accessibility, then verify on the same hosted build. Record the exact test and commit before changing the row to VERIFIED. For exclusions, require evidence that the prohibited behavior is absent. No exceptions approved.
+AWAITING means implemented and awaiting independent verification. For recent sign-ins see [checkpoint 22](EVIDENCE.md#checkpoint-22). For ticket SLAs see [checkpoint 21](EVIDENCE.md#checkpoint-21). For L1135–1137 see [checkpoint 17](EVIDENCE.md#checkpoint-17). See [the tested behavior](EVIDENCE.md#checkpoint-11) at [8346603](https://github.com/MCTR07/veylo/commit/83466035e9346bcc9c5cc1013c7add1886747849) and repeat with isolated hosted accounts, real devices and a screen reader. PENDING means implementation or evidence is still owed. PARTIAL indicates code or limited checks. CONFIG requires external configuration. BLOCKED needs independent access or approval. For each row implement the stated behavior, test its positive, denied and failure paths with isolated data, check persistence and accessibility, then verify on the same hosted build. Record the exact test and commit before changing the row to VERIFIED. For exclusions, require evidence that the prohibited behavior is absent. No exceptions approved.
 
 |Section|Implementation or review target|Test family|Dependency|
 |---|---|---|---|
@@ -19,7 +19,7 @@ AWAITING means implemented and awaiting independent verification. For ticket SLA
 |4.6.3|Assistant.tsx, ../api/assist.js, ../supabase/proposals/ai_limits.sql | assist.test.mjs, assistant-safety.test.mjs, owner.test.mjs, owner_browser.py | AI|
 |4.7|Modules.tsx, ModuleDetails.tsx, WorkflowTools.tsx, Spaces.tsx, Personal.tsx, workspace.ts | workspace.test.mjs, workflows.test.mjs, modules.test.mjs, owner_browser.py | Web|
 |4.8|Security.tsx, OwnerCenter.tsx | owner.test.mjs | DB|
-|4.8.2|AccountAccess.tsx, Security.tsx, SignInMethods.tsx, main.tsx, StepUp.tsx, ../supabase/proposals/session_controls.sql, limits.ts, ../lib/environment.js, ../vite.config.ts | owner.test.mjs, isolation.test.mjs, security_browser.py, owner_browser.py, session-guard.test.mjs | DB|
+|4.8.2|AccountAccess.tsx, RecentSignIns.tsx, SessionAlert.tsx, Security.tsx, SignInMethods.tsx, main.tsx, StepUp.tsx, ../supabase/proposals/session_controls.sql, limits.ts, ../lib/environment.js, ../vite.config.ts | owner.test.mjs, sign-ins.test.mjs, isolation.test.mjs, security_browser.py, owner_browser.py, session-guard.test.mjs | DB|
 |4.8.3|../supabase, client.ts, draftStorage.ts, DraftReview.tsx, ../supabase/proposals/integrity.sql, ../STORAGE.md | rehearsal.test.mjs, owner.test.mjs, access.test.mjs, guard.test.mjs, draft-storage.test.mjs, conflicts.test.mjs, security_browser.py | DB|
 |4.8.4|main.tsx, ../vercel.json, client.ts, ../api/assist.js, limits.ts, ../lib/environment.js, ../vite.config.ts | isolation.test.mjs, assistant-safety.test.mjs, owner.test.mjs, session-guard.test.mjs, security_browser.py | DB|
 |4.8.5|../scripts/recovery.mjs, Connections.tsx, restore.ts, DraftReview.tsx, ArchiveReview.tsx, retention.ts | rehearsal.test.mjs, recovery.test.mjs, retention.test.mjs, restore.test.mjs, conflicts.test.mjs, browser.py | DB|
@@ -51,10 +51,10 @@ AWAITING means implemented and awaiting independent verification. For ticket SLA
 |4.5|0|61|32|0|0|0|0|0|93|
 |4.6|0|61|1|0|0|0|0|0|62|
 |4.7|0|128|0|0|5|0|0|0|133|
-|4.8|0|114|4|1|0|0|0|0|119|
+|4.8|0|113|4|1|1|0|0|0|119|
 |4.9|0|144|1|0|17|0|0|0|162|
 |Common|28|383|0|20|0|0|0|0|431|
-|All|28|891|38|21|22|0|0|0|1000|
+|All|28|890|38|21|23|0|0|0|1000|
 
 |ID|Section|State|Acceptance requirement|
 |---|---|---|---|
@@ -576,7 +576,7 @@ AWAITING means implemented and awaiting independent verification. For ticket SLA
 |L0777|4.8.2|PARTIAL|Active sessions.|
 |L0778|4.8.2|PARTIAL|Sign out of selected sessions.|
 |L0779|4.8.2|PARTIAL|Sign out of all devices.|
-|L0780|4.8.2|PARTIAL|Recent login activity.|
+|L0780|4.8.2|AWAITING|Recent login activity.|
 |L0781|4.8.2|PARTIAL|Suspicious login notifications.|
 |L0782|4.8.2|PARTIAL|Password change.|
 |L0783|4.8.2|PARTIAL|Email change.|

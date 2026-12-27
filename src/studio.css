@@ -90,3 +90,6 @@
   column-gap: 1rem;
   align-items: end;
 }
+
+.studio .signIns { padding-inline-start: 1.4rem; }
+.studio .signIns li { padding: .7rem 0; border-bottom: 1px solid var(--line); line-height: 1.55; }
