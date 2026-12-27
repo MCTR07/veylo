@@ -252,3 +252,9 @@ Lighthouse 13.9.1 on Chromium 158 with 50 synthetic tasks recorded the following
 The separate sign-in page measured 100 performance and 100 accessibility on both presets, with LCP 763 ms mobile and 206 ms desktop. CLS was 0 and 0.003. Network request chains and mobile render blocking remain in the diagnostic report.
 
 Three separate 1,900-item Chromium runs passed mixed height, edits, focus, daily paging, swapping and reminders. Peak scripted interaction samples were 72, 72 and 136 ms. Field INP remains unmeasured.
+
+## Stabilization checkpoint 24 · 27 December 2026
+
+[Checkpoint 23](https://github.com/MCTR07/veylo/commit/6d41ea85f9a9ab28089fb033f3a9ea82a6fd3511) passed 148 Node tests and Firefox and WebKit. [Chromium failed](https://github.com/MCTR07/veylo/actions/runs/52086128871) waiting for Saved after reminder changes. In two of three local reproductions the write succeeded but a refreshed session reopened Home. The [preview](https://veylo-f1gbuzlu9-mctr1.vercel.app/) served the shell and callbacks. Main and production stayed at 166286d.
+
+The test now deliberately delays the planner until login has finished and triggers a token refresh during the reminder update. The previous build failed this test. The corrected build keeps the component identity stable for each signed-in account. Chromium 158 and Firefox 153 passed with 1,900 items and no extra workspace read. The virtual authenticator and isolated preview guard passed locally. No hosted database or production changes.

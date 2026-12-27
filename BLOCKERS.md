@@ -172,3 +172,7 @@ The database owner can run `select veylo_internal.prune_sign_ins()` in a mainten
 ## Connection loss during navigation · P1 · L1252–1253, L1261, L1264, L1332
 
 Test cold navigation, an update between page loads, and recovery on isolated hosted accounts with slow or interrupted connections. Check that switching screens never clears a pending draft and no automatic reload occurs. If comparison is unavailable, save each copy separately before reloading. Include storage exhaustion, identical and conflicting edits on two devices, screen readers, Profile focus when opening Teams, and a live service-worker update. Do not import either backup as a shortcut around conflict review.
+
+## Renewal after slow startup · L0777, L1260, L1332
+
+Repeat the delayed planner test on staging with real token renewal, MFA, account changes, revoked sessions and unsaved edits. Local interception cannot verify hosted revocation.

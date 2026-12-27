@@ -25,18 +25,22 @@ board.update(v4=True,example=False,counter=count+1,items=tasks,
              profile=dict(name="Test",theme="system",days=[1,2,3,4,5]))
 stored = dict(owner=person["id"],revision=1,board=board)
 errors=[]
+renewals=[]
+reads=[]
 
 def mock(route):
     req=route.request
     if "settings" in req.url:
         result={"external":{"google":False}}
     elif "/token" in req.url:
+        if "grant_type=refresh_token" in req.url: renewals.append(True)
         result=dict(user=person,access_token="mock.token.only",refresh_token="fixture",expires_in=3600,token_type="bearer")
     elif "veylo_control_state" in req.url:
         result=dict(owner=False,elevated=False,suspended=False,maintenance=False,
                     flags=dict(teams=True,category_suggestions=True),announcements=[])
     elif "veylo_workspaces" in req.url:
         if req.method=="GET":
+            reads.append(True)
             result=[stored]
         else:
             assert req.method=="PATCH" and "revision=eq."+str(stored["revision"]) in req.url
@@ -50,25 +54,30 @@ with sync_playwright() as pw:
     engine=os.getenv("ENGINE","chromium")
     opts={"executable_path":os.getenv("CHROMIUM")} if engine=="chromium" else {}
     browser=getattr(pw,engine).launch(**opts)
-    page=browser.new_page(viewport=dict(width=1366,height=768),service_workers="block",timezone_id="UTC")
-    page.add_init_script("""
-        window.displays=[];
-        Object.defineProperty(window,"Notification",{configurable:true,value:class {
-          static permission="denied";
-          static async requestPermission(){return this.permission}
-          constructor(title,options){displays.push([title,options])}
-        }});
-    """)
-    page.set_default_timeout(15000)
-    page.on("pageerror",lambda e:errors.append(str(e)))
-    page.route("https://*.supabase.co/**",mock)
     event_probe=os.environ.get("VITALS") if engine=="chromium" else None
-    page.goto(origin)
+    def sign_in(now=None):
+        page=browser.new_page(viewport=dict(width=1366,height=768),service_workers="block",timezone_id="UTC")
+        page.add_init_script("""
+            window.displays=[];
+            Object.defineProperty(window,"Notification",{configurable:true,value:class {
+              static permission="denied";
+              static async requestPermission(){return this.permission}
+              constructor(title,options){displays.push([title,options])}
+            }});
+        """)
+        page.set_default_timeout(15000)
+        page.on("pageerror",lambda e:errors.append(str(e)))
+        page.route("https://*.supabase.co/**",mock)
+        if now: page.clock.set_fixed_time(now)
+        page.goto(origin)
+        button=lambda name:page.get_by_role("button",name=name,exact=True).first
+        page.get_by_label("Email address",exact=True).fill(person["email"])
+        page.locator('input[type="password"]').fill("test-only-password")
+        page.get_by_role("checkbox",name="I agree to the Terms and Conditions").check()
+        button("Sign in").click()
+        return page
+    page=sign_in()
     button=lambda name:page.get_by_role("button",name=name,exact=True).first
-    page.get_by_label("Email address",exact=True).fill(person["email"])
-    page.locator('input[type="password"]').fill("test-only-password")
-    page.get_by_role("checkbox",name="I agree to the Terms and Conditions").check()
-    button("Sign in").click()
     work=page.locator("aside").get_by_role("button",name="All work")
     work.wait_for()
     if event_probe:
@@ -127,9 +136,6 @@ with sync_playwright() as pw:
     if event_probe:
         print("Observed INP samples for this scripted view (ms)",page.evaluate("samples"),flush=True)
     assert not errors,errors
-    page.clock.set_fixed_time(datetime.datetime(2026,12,27,10,tzinfo=datetime.timezone.utc))
-    # Keep the fixture login on the same clock as the reminder dates.
-    page.evaluate("id=>localStorage.setItem('veylo.active.'+id,String(Date.now()))",person["id"])
     page.reload()
     page.set_viewport_size(dict(width=1366,height=768))
     work.click()
@@ -140,6 +146,10 @@ with sync_playwright() as pw:
     assert names.first.input_value()=="Last row changed"
     print("Mixed heights, focus retention, first and last edits, search, bulk selection, mobile and reload passed.")
 
+    # Keep real interaction timings above. This new synthetic session uses
+    # a fixed clock for both the login and the one-hour reminder snooze.
+    page.close()
+    page=sign_in(datetime.datetime(2026,12,27,10,tzinfo=datetime.timezone.utc))
     daily=page.locator("aside").get_by_role("button",name="Daily planner")
     def open_day():
         daily.click()
@@ -222,20 +232,33 @@ with sync_playwright() as pw:
     counts(0,count-1)
     assert len(stored["board"]["seen"])==count-1
     assert stored["board"]["noticeHistory"][0]["action"]=="Snoozed"
-    page.reload()
+    # Authentication can finish first on a cold cache. Hold the planner
+    # script until React has actually mounted the loading view.
+    held=[]
+    page.route("**/assets/Planner-*.js",lambda route:held.append(route),times=1)
+    page.reload(wait_until="domcontentloaded")
+    page.get_by_text("Loading your planner…",exact=True).wait_for()
+    assert len(held)==1
+    held[0].continue_()
     insights.click()
     counts(0,count-1)
+    before_reads, before_renewals=len(reads),len(renewals)
     page.clock.set_fixed_time(datetime.datetime(2026,12,27,12,tzinfo=datetime.timezone.utc))
     page.evaluate("Notification.permission='granted'")
     page.get_by_text("Reminder preferences",exact=True).click()
     page.get_by_label("Advance reminder").select_option("15")
     button("Saved").wait_for()
+    assert stored["board"]["alerts"]["lead"]==15
     counts(1)
     page.wait_for_function("()=>window.displays.length===1")
     assert page.evaluate("displays[0][0]")=="Veylo · 1 reminder"
     button("Disable browser reminders").click()
     button("Saved").wait_for()
     assert not stored["board"]["alerts"]["desktop"]
+    assert len(renewals)>before_renewals
+    assert len(reads)==before_reads
+    page.get_by_role("heading",name="Insights",exact=True).wait_for()
+    print("Slow planner download and token renewal kept Insights open without a second board read.",flush=True)
     assert not errors,errors
     print("1,900 reminders, privacy, denied and granted simulated permission, read/unread, reload and one snoozed return passed.")
     browser.close()

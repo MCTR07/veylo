@@ -40,6 +40,27 @@ if (resumeAuth) {
       })
       .catch(() => {});
 }
+// Keep the same component types throughout one sign-in. Switching a lazy
+// component to the resolved export on TOKEN_REFRESHED remounts the planner
+// and can discard the current screen and edits. A new account gets a new key.
+function SignedIn({ user }: { user: User }) {
+  const [{ Planner, StepUp }] = useState(() => ({
+    Planner: loadedPlanner ?? LazyPlanner,
+    StepUp: loadedGate ?? LazyGate,
+  }));
+  const workspace = (
+    <Planner owner={user.id} email={user.email || "Signed in"} />
+  );
+  return (
+    <Suspense fallback={<p>Loading your planner…</p>}>
+      {import.meta.env.VITE_CHECK_WORKSPACE_SESSION !== "fixture" ? (
+        <StepUp>{workspace}</StepUp>
+      ) : (
+        workspace
+      )}
+    </Suspense>
+  );
+}
 type Mode = "login" | "signup" | "forgot" | "reset";
 const modes = {
   login: "Welcome back",
@@ -344,28 +365,7 @@ function Auth() {
       </main>
     );
   if (loading) return <p role="status">Opening Veylo…</p>;
-  const Planner = loadedPlanner ?? LazyPlanner;
-  const StepUp = loadedGate ?? LazyGate;
-  if (user && mode !== "reset")
-    return (
-      <Suspense fallback={<p>Loading your planner…</p>}>
-        {import.meta.env.VITE_CHECK_WORKSPACE_SESSION !== "fixture" ? (
-          <StepUp key={user.id}>
-            <Planner
-              key={user.id}
-              owner={user.id}
-              email={user.email || "Signed in"}
-            />
-          </StepUp>
-        ) : (
-          <Planner
-            key={user.id}
-            owner={user.id}
-            email={user.email || "Signed in"}
-          />
-        )}
-      </Suspense>
-    );
+  if (user && mode !== "reset") return <SignedIn key={user.id} user={user} />;
   return (
     <main className="auth">
       <section className="splash">

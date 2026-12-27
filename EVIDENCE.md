@@ -179,3 +179,7 @@ Run `node --test tests/sign-ins.test.mjs tests/owner.test.mjs tests/rehearsal.te
 |L0813, L0885–0892, L1332|Interrupt the comparison module request during a draft conflict. The test downloads both separate files, parses the task title in each, checks the draft storage and cloud copy and confirms that no merge can be submitted. Reload and repeat the full stale-revision and successful merge scenarios.|Two synthetic snapshots. Confirm two simultaneous authenticated clients and backup encryption on a disposable system.|
 
 Run `python tests/browser.py` followed by `ROLE_TEST=1 python tests/browser.py` with the Chromium QA configuration in CI. Use [the Home measurement instructions](#checkpoint-20) separately. The smaller initial file size is a build observation. It cannot establish loading time on real phones.
+
+## Checkpoint 24
+
+L0777, L1135–1137, L1260 and L1332. Run tests/large_list.py with the CI fixtures. The test requires an actual simulated token renewal, the saved reminder preference, one snoozed return, Insights remaining visible and no second board read. The separate sign-in keeps the fixed clock out of the interaction timing probe. Repeat on isolated staging with real session expiry.

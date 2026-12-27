@@ -181,3 +181,7 @@ Preview includes command search, widget width and drag controls, timer recovery 
 
 - Moved Profile, Teams and draft comparison code out of the initial Home download. Kept the draft export and size limit checks immediately available. Teams setup now waits for Profile and moves focus to the application ID.
 - Added a loading heading and error recovery around each deferred planner screen. Suppressed the reload action when the board has pending changes. If comparison code is unavailable, retain both versions and allow separate downloads without enabling a merge.
+
+## Stabilization checkpoint 24
+
+Preserved the current planner screen through session renewal after a slow initial download. Switching accounts still creates a fresh workspace view.
